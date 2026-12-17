@@ -4,7 +4,7 @@
 
 - Pasta do projeto: `/home/andre/projects/roadmap-app` (Windows: `\\wsl.localhost\Ubuntu\home\andre\projects\roadmap-app`).
 - Rodar tudo **dentro do WSL Ubuntu**: Rust (via `rustup`), Node LTS, Docker.
-- `docker compose up -d` sobe banco, API e web juntos, **sem passos manuais** ([ADR-0008](./adr/0008-docker-compose-completo.md)). O serviço `web` entra com o esqueleto do frontend (plano M1, PR 4).
+- `docker compose up -d` sobe banco, API e web juntos, **sem passos manuais** ([ADR-0008](./adr/0008-docker-compose-completo.md)).
 - Segredos nunca no Git: `.env` no `.gitignore` e `.env.example` versionado com valores falsos.
 
 Ferramentas de linha de comando:
@@ -82,11 +82,33 @@ services:
       retries: 5
       start_period: 5s
 
+  web:
+    build: ./frontend
+    container_name: roadmap-web
+    restart: unless-stopped
+    init: true
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
 volumes:
   roadmap-db-data:
 ```
 
-O serviço `web` entra no PR do esqueleto do frontend, com o servidor do Vite e o código montado como volume. A imagem da API é definida em `backend/Dockerfile`.
+As imagens são definidas em `backend/Dockerfile` e `frontend/Dockerfile`. O `web` é o servidor de desenvolvimento do Vite com `src/` e `public/` montados como volume: mudanças nessas pastas aparecem na hora. Mudanças no backend, nas dependências ou na configuração do frontend exigem `--build`.
 
 ## 4. Variáveis de ambiente
 
@@ -125,7 +147,7 @@ VITE_API_BASE_URL=http://localhost:8080
 | Ação | Comando |
 |---|---|
 | Subir tudo | `docker compose up -d` |
-| Subir tudo após mudar o backend | `docker compose up -d --build` |
+| Subir tudo após mudar o backend ou as dependências do frontend | `docker compose up -d --build` |
 | Subir só o banco | `docker compose up -d db` |
 | Ver logs da API | `docker compose logs -f api` |
 | Aplicar migrations | `cd backend && sqlx migrate run` |
@@ -133,7 +155,7 @@ VITE_API_BASE_URL=http://localhost:8080
 | Rodar API fora do Docker | `docker compose stop api && cd backend && cargo run -p api` |
 | Testes backend | `cd backend && cargo test --workspace` |
 | Atualizar metadados offline do sqlx | `cd backend && cargo sqlx prepare --workspace` |
-| Rodar web | `cd frontend && npm run dev` |
+| Rodar web fora do Docker | `docker compose stop web && cd frontend && npm install && npm run dev` |
 | Testes web | `cd frontend && npm test` |
 | Parar tudo | `docker compose down` (dados preservados no volume) |
 | Zerar banco local | `docker compose down -v` (apaga o volume) |
