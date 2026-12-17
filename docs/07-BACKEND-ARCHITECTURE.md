@@ -488,4 +488,4 @@ Cada crate herda com `[lints] workspace = true`. No CI: `cargo clippy --workspac
 - Migrations em `backend/migrations/` (`sqlx migrate add <nome>`), SQL puro, nunca editar migration já mesclada na `development`; criar outra.
 - `cargo sqlx prepare --workspace` gera `.sqlx/` para o CI compilar sem banco (modo offline). O CI confere com `--check`.
 - Restrições de integridade importantes também no banco (índices únicos parciais, `CHECK`), não só no código.
-- Timestamps em `timestamptz` (UTC), ids `uuid` gerados pela aplicação (`Uuid::now_v7()`).
+- Timestamps em `timestamptz` (UTC), ids `uuid` v4 gerados pela aplicação (`Uuid::new_v4()`, [ADR-0004](./adr/0004-banco-e-isolamento.md)).

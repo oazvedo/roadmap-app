@@ -131,7 +131,7 @@ DATABASE_URL=postgres://roadmap:change-me@localhost:5432/roadmap
 # API
 API_PORT=8080
 CORS_ALLOWED_ORIGIN=http://localhost:5173
-SESSION_TTL_DAYS=14
+SESSION_TTL_HOURS=24
 
 # BYOK (RNF-01): chave mestra (KEK) em base64, 32 bytes. Nunca reaproveitar entre ambientes.
 KEK_BASE64=

@@ -25,9 +25,10 @@ O RF-01 pede cadastro e login com e-mail e senha (login social ficou fora do MVP
 **Sessão no servidor (opção 1).**
 - Token de 32 bytes aleatórios (gerador criptográfico do sistema), enviado ao navegador em base64url no cookie `sessao`.
 - O banco guarda só o **SHA-256 do token** (tabela `sessions`, [04 §2.17](../04-DATA-MODEL.md)). Quem ler o banco não consegue usar as sessões.
-- Validade de 14 dias a partir do login (`SESSION_TTL_DAYS`), sem renovação automática. Depois disso, novo login.
+- Validade de 24 horas a partir do login (`SESSION_TTL_HOURS`), sem renovação automática. Depois disso, novo login.
 - Cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sem `Domain`, com `Max-Age` igual à validade.
 - Sair apaga a sessão no banco e expira o cookie. Sessões vencidas são apagadas no próximo login do mesmo usuário.
+- Sem refresh token: com a sessão no servidor, o cookie é a única credencial e expirar ou revogar é apagar uma linha.
 - JWT foi descartado: não dá para revogar antes de expirar (sair, trocar senha, excluir conta) sem criar uma lista de revogação, e o app não precisa de autenticação sem estado.
 
 **Senha com Argon2id**, crate `argon2`, parâmetros mínimos recomendados pela OWASP (19 MiB de memória, 2 iterações, paralelismo 1), salvo no formato PHC (o próprio texto do hash carrega algoritmo e parâmetros). Senha de 10 a 128 caracteres; o limite superior evita hashes caros de propósito. A senha nunca é logada nem devolvida (CA-01.2).
