@@ -1,0 +1,15 @@
+title = "Career Roadmap AI"
+
+[extend]
+useDefault = true
+
+# Chaves de LLM que os usuários configuram no app (BYOK, RNF-01 a RNF-03).
+[[rules]]
+id = "chave-llm"
+description = "Chave de API de provedor de LLM (Anthropic, OpenAI ou xAI)"
+regex = '''\b(?:sk-ant-|sk-proj-|sk-|xai-)[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-", "xai-"]
+
+[[rules.allowlists]]
+description = "Chaves falsas de testes e exemplos devem conter FALSA ou FAKE"
+regexes = ['''(?i)falsa|fake''']

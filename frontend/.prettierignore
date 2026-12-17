@@ -1,0 +1,11 @@
+dist
+coverage
+package-lock.json
+
+# Gerado pela CLI do Untitled UI
+.prettierrc
+tsconfig*.json
+src/components
+src/providers
+src/styles
+src/utils

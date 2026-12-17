@@ -23,7 +23,8 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 | [08-FRONTEND-ARCHITECTURE.md](./08-FRONTEND-ARCHITECTURE.md) | React + Untitled UI, arquitetura baseada em features, guia de legibilidade, testes | Ao escrever ou revisar código do frontend |
 | [09-ENVIRONMENT-AND-DOCKER.md](./09-ENVIRONMENT-AND-DOCKER.md) | WSL, Postgres no Docker, `.env`, comandos do dia a dia | Ao configurar o ambiente ou rodar o projeto |
 | [10-PRACTICES.md](./10-PRACTICES.md) | Git, tamanho de PR, paginação, idempotência, template de PR, ADRs e fluxo | Em todo PR |
-| [adr/](./adr/) | Architecture Decision Records (ADR-0001: stack e arquitetura; ADR-0002: código em português) | Antes de mudar tecnologia, padrão ou estrutura |
+| [11-VISUAL-IDENTITY.md](./11-VISUAL-IDENTITY.md) | Paleta Sinal, tipografia, componentes e layout das telas públicas | Ao desenhar ou implementar qualquer tela |
+| [adr/](./adr/) | Architecture Decision Records (ADR-0001: stack e arquitetura; ADR-0002: código em português; ADR-0009: identidade visual) | Antes de mudar tecnologia, padrão ou estrutura |
 
 ## 3. Convenções de IDs
 

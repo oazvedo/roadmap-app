@@ -1,0 +1,61 @@
+use axum::Router;
+use axum::body::Body;
+use axum::http::{HeaderValue, Method, Request, header};
+use axum::routing::get;
+use tower::ServiceBuilder;
+use tower_http::cors::CorsLayer;
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
+use tower_http::trace::{DefaultOnResponse, TraceLayer};
+use tracing::{Level, Span};
+
+use crate::endpoints::saude;
+use crate::estado_app::EstadoApp;
+
+const CABECALHO_ID_REQUISICAO: &str = "x-request-id";
+
+pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
+    let camada_de_log = TraceLayer::new_for_http()
+        .make_span_with(criar_span_da_requisicao)
+        .on_response(DefaultOnResponse::new().level(Level::INFO));
+
+    // Ordem importa: o id é criado antes do log da requisição e devolvido na resposta (RNF-18).
+    let camadas_http = ServiceBuilder::new()
+        .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
+        .layer(camada_de_log)
+        .layer(PropagateRequestIdLayer::x_request_id())
+        .layer(criar_camada_cors(origem_cors));
+
+    Router::new()
+        .route("/health", get(saude::handlers::verificar_saude))
+        .layer(camadas_http)
+        .with_state(estado)
+}
+
+fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {
+    let id_requisicao = ler_id_requisicao(requisicao);
+
+    tracing::info_span!(
+        "requisicao",
+        request_id = %id_requisicao,
+        metodo = %requisicao.method(),
+        rota = %requisicao.uri().path(),
+    )
+}
+
+fn ler_id_requisicao(requisicao: &Request<Body>) -> String {
+    let Some(valor) = requisicao.headers().get(CABECALHO_ID_REQUISICAO) else {
+        return String::from("ausente");
+    };
+
+    match valor.to_str() {
+        Ok(texto) => texto.to_string(),
+        Err(_) => String::from("invalido"),
+    }
+}
+
+fn criar_camada_cors(origem: HeaderValue) -> CorsLayer {
+    CorsLayer::new()
+        .allow_origin(origem)
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers([header::CONTENT_TYPE])
+}

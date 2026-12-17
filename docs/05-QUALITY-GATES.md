@@ -27,30 +27,14 @@ edição -> QG-01 (pre-commit) -> push/PR -> QG-02 (CI) -> QG-04 (evals, se IA) 
 | 1.1 | Lint | `cargo clippy --workspace --all-targets -- -D warnings` | `npm run lint` | 0 erros e 0 avisos |
 | 1.2 | Formatação | `cargo fmt --all -- --check` | `npm run format:check` | 0 arquivos fora do padrão |
 | 1.3 | Type check / compilação | `cargo check --workspace --all-targets` | `npm run typecheck` (`tsc --noEmit`) | 0 erros |
-| 1.4 | Secret scanning | `gitleaks protect --staged` | (mesmo comando) | 0 segredos detectados |
+| 1.4 | Secret scanning | `gitleaks git --staged` | (mesmo comando) | 0 segredos detectados |
 | 1.5 | Testes rápidos | `cargo test -p domain -p application` | `npm run test -- --changed` | 100% passando |
 
 O guia de legibilidade ([07 §6](./07-BACKEND-ARCHITECTURE.md#6-guia-de-legibilidade-obrigatório)) é verificado em parte pelos lints do clippy (`unwrap_used`, `expect_used`, `too_many_lines`...) e pelas regras de fronteira entre features do ESLint ([08 §3](./08-FRONTEND-ARCHITECTURE.md#3-regras-de-dependência)).
 
-**Configuração sugerida (lefthook, funciona para Rust e Node no mesmo repositório):**
+**Configuração:** [`lefthook.yml`](../lefthook.yml) roda essas verificações no pre-commit, só para a parte (backend ou frontend) que mudou. Cada clone ativa os hooks uma vez com `lefthook install` (ver [09 §1](./09-ENVIRONMENT-AND-DOCKER.md#1-ambiente)).
 
-~~~yaml
-# lefthook.yml
-pre-commit:
-  parallel: true
-  commands:
-    secrets:
-      run: gitleaks protect --staged --redact
-    rust-fmt:
-      glob: "backend/**/*.rs"
-      run: cd backend && cargo fmt --all -- --check
-    rust-clippy:
-      glob: "backend/**/*.rs"
-      run: cd backend && cargo clippy --workspace --all-targets -- -D warnings
-    web-lint:
-      glob: "frontend/**/*.{ts,tsx}"
-      run: cd frontend && npm run lint && npm run format:check && npm run typecheck
-~~~
+O `gitleaks` usa [`.gitleaks.toml`](../.gitleaks.toml), que acrescenta às regras padrão as chaves de LLM (`sk-`, `sk-ant-`, `xai-`). Chaves falsas em testes devem conter `FALSA` ou `FAKE`.
 
 **Regras adicionais**
 - `.env*` (exceto `.env.example`) no `.gitignore`.
@@ -73,7 +57,7 @@ pre-commit:
 | 2.6 | Cobertura geral | `cargo llvm-cov --workspace --fail-under-lines 70` | thresholds do Vitest | **≥ 70%** de linhas (branches quando a ferramenta suportar) |
 | 2.7 | Cobertura de módulos críticos | `scripts/check-critical-coverage` sobre o relatório JSON do `cargo llvm-cov` | — | **≥ 85%** em cada módulo crítico |
 | 2.8 | Segurança de dependências | `cargo deny check advisories` | `npm audit --audit-level=high` | 0 vulnerabilidades high/critical sem justificativa registrada |
-| 2.9 | Secret scanning no histórico do PR | `gitleaks detect` | (mesmo) | 0 segredos |
+| 2.9 | Secret scanning no histórico do PR | `gitleaks git` | (mesmo) | 0 segredos |
 | 2.10 | SAST (opcional recomendado) | CodeQL / Semgrep | CodeQL / Semgrep | 0 achados high/critical novos |
 | 2.11 | Build | `cargo build --workspace --release` | `npm run build` | Sucesso |
 | 2.12 | Migrations | `sqlx migrate run` em banco limpo | — | Sucesso |
@@ -98,61 +82,15 @@ coverage: {
 }
 ~~~
 
-**Exemplo de workflow (GitHub Actions):**
+**Workflow:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), com os jobs `backend`, `frontend` e `segredos`.
 
-~~~yaml
-name: ci
-on: [pull_request]
-jobs:
-  backend:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env: { POSTGRES_USER: roadmap, POSTGRES_PASSWORD: roadmap, POSTGRES_DB: roadmap }
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U roadmap" --health-interval 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://roadmap:roadmap@localhost:5432/roadmap
-    defaults:
-      run: { working-directory: backend }
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: dtolnay/rust-toolchain@stable
-        with: { components: "clippy, rustfmt, llvm-tools-preview" }
-      - uses: Swatinem/rust-cache@v2
-        with: { workspaces: backend }
-      - run: cargo install sqlx-cli cargo-llvm-cov cargo-deny --locked
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: sqlx migrate run
-      - run: cargo sqlx prepare --workspace --check
-      - run: cargo llvm-cov --workspace --fail-under-lines 70
-      - run: cargo deny check advisories
-      - run: cargo build --workspace --release
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run: { working-directory: frontend }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm test -- --coverage
-      - run: npm audit --audit-level=high
-      - run: npm run build
-  secrets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v2
-~~~
+Verificações que entram no workflow quando existir o que verificar:
+
+| # | Entra com |
+|---|---|
+| 2.7 Cobertura de módulos críticos | O primeiro módulo crítico (RF-02) |
+| 2.12 Migrations e 2.13 metadados do sqlx | A primeira migration (RF-01) |
+| 2.14 Tamanho do PR | Por enquanto, conferido no checklist do PR |
 
 **Testes de integração obrigatórios**
 - Acesso cruzado entre usuários para cada entidade (RNF-09).

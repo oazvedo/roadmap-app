@@ -1,6 +1,7 @@
 # 08 — Arquitetura do Frontend (React)
 
-> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack) e [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português).
+> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack), [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português) e [ADR-0009](./adr/0009-identidade-visual-sinal.md) (identidade visual).
+> Cores, tipografia, componentes e layout das telas seguem [11 — Identidade Visual](./11-VISUAL-IDENTITY.md).
 > Arquitetura **baseada em features** (*feature-based architecture*): o código é agrupado pelo que ele faz para o usuário (roadmaps, notas, skills...), não pelo tipo de arquivo.
 
 ## 1. Stack
@@ -12,19 +13,21 @@
 | UI | React | |
 | Componentes | [Untitled UI React](https://www.untitledui.com/react) | Componentes open-source sobre Tailwind CSS e React Aria (acessibilidade pronta, ajuda no RNF-17). Os componentes são **copiados para o projeto** pela CLI, não importados de um pacote fechado |
 | Ícones | `@untitledui/icons` | Mesma família visual dos componentes |
-| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS |
+| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS. Tema com a paleta Sinal ([11](./11-VISUAL-IDENTITY.md)), não o roxo padrão |
 | Rotas | React Router | |
 | Estado do servidor | TanStack Query | Cache, loading/erro, paginação, invalidação |
 | Formulários | React Hook Form + Zod | Schemas Zod espelham as validações do backend |
 | Testes | Vitest + Testing Library + MSW (mock de HTTP) | |
-| Lint/format | ESLint + Prettier | |
+| Lint/format | ESLint 9 + Prettier | O ESLint 10 ainda não é aceito pelas dependências do plugin de fronteiras |
 
 Setup do Untitled UI (confira o comando atual na documentação oficial antes de rodar):
 
 ```bash
-npx untitledui@latest init      # configura Tailwind, tema e pastas
-npx untitledui@latest add button input select modal table pagination
+npx untitledui@latest init frontend --vite --yes   # projeto Vite com Tailwind e tema (usado uma vez, no M1)
+cd frontend && npx untitledui@latest add select modal table pagination
 ```
+
+O `init` traz o starter kit com todos os componentes. Ficam no projeto só os componentes em uso; os demais entram com `add` quando uma tela precisar.
 
 ## 2. Estrutura de pastas
 
@@ -37,7 +40,8 @@ frontend/
       rotas.tsx                 # todas as rotas, apontando para as páginas das features
       provedores.tsx            # QueryClientProvider, RouterProvider, tema
       layouts/                  # LayoutApp (menu lateral, cabeçalho), LayoutAutenticacao
-      estilos/globais.css
+    types/                      # tipos globais (variáveis de ambiente do Vite)
+    providers/ styles/ utils/   # apoio ao Untitled UI (gerado pela CLI): tema, CSS global, cx
     components/                 # Untitled UI (gerado pela CLI, nomes em inglês). Design system, sem regra de negócio
       base/                     # button, input, select, badge...
       application/              # table, modal, pagination, empty-state...
@@ -95,7 +99,7 @@ app  ──►  features  ──►  compartilhado  ──►  components (Untit
 1. `app` importa as **páginas** das features (via `index.ts`) para montar as rotas.
 2. Uma feature **não importa arquivos internos de outra feature**. Se precisar de algo, importa do `index.ts` dela. Se muitas features precisam, o código vai para `compartilhado`.
 3. `compartilhado` e `components` **nunca** importam de `features`.
-4. Regra garantida por lint (`eslint-plugin-boundaries` ou `import/no-restricted-paths`) no QG-01.
+4. Regra garantida por lint (`eslint-plugin-boundaries`, em `frontend/eslint.config.js`) no QG-01.
 
 ## 4. Responsabilidades
 
