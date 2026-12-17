@@ -3,6 +3,7 @@
 ## Antes de codar
 - Leia `docs/00-INDEX.md` e `docs/10-PRACTICES.md`. Depois, o arquivo de spec da feature (`docs/02` a `docs/04`) e o plano em `docs/plans/`.
 - A spec é a fonte da verdade. Se o código precisar divergir, atualize a spec PRIMEIRO, no mesmo PR ou num PR `docs:` anterior.
+- Skills de terceiros em `.claude/skills/` são guias gerais: em conflito, a spec prevalece (ver `.claude/skills/README.md`).
 - Não implemente nada listado como "Fora de escopo" em `docs/01-VISION-AND-SCOPE.md` §5 nem fora do escopo do plano.
 
 ## Código
