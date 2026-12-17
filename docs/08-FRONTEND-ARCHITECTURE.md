@@ -17,7 +17,7 @@
 | Estado do servidor | TanStack Query | Cache, loading/erro, paginação, invalidação |
 | Formulários | React Hook Form + Zod | Schemas Zod espelham as validações do backend |
 | Testes | Vitest + Testing Library + MSW (mock de HTTP) | |
-| Lint/format | ESLint + Prettier | |
+| Lint/format | ESLint 9 + Prettier | O ESLint 10 ainda não é aceito pelas dependências do plugin de fronteiras |
 
 Setup do Untitled UI (confira o comando atual na documentação oficial antes de rodar):
 
@@ -39,7 +39,8 @@ frontend/
       rotas.tsx                 # todas as rotas, apontando para as páginas das features
       provedores.tsx            # QueryClientProvider, RouterProvider, tema
       layouts/                  # LayoutApp (menu lateral, cabeçalho), LayoutAutenticacao
-      estilos/globais.css
+    types/                      # tipos globais (variáveis de ambiente do Vite)
+    providers/ styles/ utils/   # apoio ao Untitled UI (gerado pela CLI): tema, CSS global, cx
     components/                 # Untitled UI (gerado pela CLI, nomes em inglês). Design system, sem regra de negócio
       base/                     # button, input, select, badge...
       application/              # table, modal, pagination, empty-state...
@@ -97,7 +98,7 @@ app  ──►  features  ──►  compartilhado  ──►  components (Untit
 1. `app` importa as **páginas** das features (via `index.ts`) para montar as rotas.
 2. Uma feature **não importa arquivos internos de outra feature**. Se precisar de algo, importa do `index.ts` dela. Se muitas features precisam, o código vai para `compartilhado`.
 3. `compartilhado` e `components` **nunca** importam de `features`.
-4. Regra garantida por lint (`eslint-plugin-boundaries` ou `import/no-restricted-paths`) no QG-01.
+4. Regra garantida por lint (`eslint-plugin-boundaries`, em `frontend/eslint.config.js`) no QG-01.
 
 ## 4. Responsabilidades
 
