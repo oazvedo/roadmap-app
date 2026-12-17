@@ -1,0 +1,117 @@
+# 09 — Ambiente de Desenvolvimento e Docker
+
+## 1. Ambiente
+
+- Pasta do projeto: `/home/andre/projects/roadmap-app` (Windows: `\\wsl.localhost\Ubuntu\home\andre\projects\roadmap-app`).
+- Rodar tudo **dentro do WSL Ubuntu**: Rust (via `rustup`), Node LTS, Docker.
+- `docker compose up -d` deve subir o Postgres (e, quando existirem, API e web) **sem passos manuais**.
+- Segredos nunca no Git: `.env` no `.gitignore` e `.env.example` versionado com valores falsos.
+
+Ferramentas de linha de comando:
+
+```bash
+rustup component add clippy rustfmt llvm-tools-preview
+cargo install sqlx-cli --no-default-features --features rustls,postgres
+cargo install cargo-llvm-cov cargo-deny
+```
+
+## 2. Estrutura do repositório
+
+```text
+roadmap-app/
+  backend/                      # workspace Rust (ver 07)
+  frontend/                     # React + Vite (ver 08)
+  docs/                         # specs, ADRs, práticas
+  evals/                        # golden datasets de IA (QG-04)
+  prompts/                      # prompts versionados (RNF-12)
+  schemas/                      # JSON Schemas de saída de LLM (RNF-13)
+  docker-compose.yml
+  .env.example
+  .gitignore
+  .github/
+    workflows/ci.yml
+    pull_request_template.md
+  CLAUDE.md                     # instruções para agentes, apontando para docs/
+```
+
+## 3. Postgres no Docker
+
+```yaml
+# docker-compose.yml
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: roadmap-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - roadmap-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  roadmap-db-data:
+```
+
+Quando a API e o frontend forem dockerizados, entram como serviços `api` (com `depends_on: db: condition: service_healthy`) e `web`, registrados em ADR.
+
+## 4. Variáveis de ambiente
+
+```dotenv
+# .env.example — copie para .env e troque os valores
+POSTGRES_USER=roadmap
+POSTGRES_PASSWORD=change-me
+POSTGRES_DB=roadmap
+POSTGRES_PORT=5432
+
+# usado pelo backend e pelo sqlx-cli
+DATABASE_URL=postgres://roadmap:change-me@localhost:5432/roadmap
+
+# API
+API_PORT=8080
+CORS_ALLOWED_ORIGIN=http://localhost:5173
+SESSION_SECRET=change-me-with-64-random-bytes
+
+# BYOK (RNF-01): chave mestra (KEK) em base64, 32 bytes. Nunca reaproveitar entre ambientes.
+KEK_BASE64=
+KEK_VERSION=1
+
+# Logs
+RUST_LOG=info
+
+# Frontend (Vite)
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+- Gerar uma KEK local: `openssl rand -base64 32`.
+- A KEK de produção fica no secret manager da hospedagem, nunca em arquivo.
+- Chave de LLM para evals no CI fica em *secret* do GitHub, nunca é chave BYOK de usuário (QG-04).
+
+## 5. Comandos do dia a dia
+
+| Ação | Comando |
+|---|---|
+| Subir banco | `docker compose up -d db` |
+| Aplicar migrations | `cd backend && sqlx migrate run` |
+| Nova migration | `cd backend && sqlx migrate add create_notes` |
+| Rodar API | `cd backend && cargo run -p api` |
+| Testes backend | `cd backend && cargo test --workspace` |
+| Atualizar metadados offline do sqlx | `cd backend && cargo sqlx prepare --workspace` |
+| Rodar web | `cd frontend && npm run dev` |
+| Testes web | `cd frontend && npm test` |
+| Parar tudo | `docker compose down` (dados preservados no volume) |
+| Zerar banco local | `docker compose down -v` (apaga o volume) |
+
+## 6. Testes de integração com banco
+
+- `#[sqlx::test]` cria um banco temporário por teste, aplica as migrations e apaga no fim. Usa o `DATABASE_URL` (o Postgres do Docker local ou o *service container* do CI).
+- O usuário do banco de desenvolvimento precisa de permissão para criar bancos (o usuário padrão da imagem já tem).
+- No CI, o Postgres sobe como `services: postgres` no GitHub Actions (ver [05](./05-QUALITY-GATES.md)).

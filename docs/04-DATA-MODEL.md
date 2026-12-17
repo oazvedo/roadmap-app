@@ -1,0 +1,508 @@
+# 04 — Modelo de Dados
+
+> Modelo lógico, independente de banco. Referência recomendada: PostgreSQL (tipos equivalentes em outros bancos são aceitáveis).
+> Convenções: PK `id` UUID; todas as entidades de domínio têm `user_id` (direto ou via pai) para isolamento (RNF-09); timestamps em UTC (`timestamptz`).
+
+## 1. Diagrama ER
+
+~~~mermaid
+erDiagram
+    USER ||--o{ LLM_PROVIDER_CONFIG : "configura"
+    USER ||--o{ ROADMAP : "possui"
+    USER ||--o{ NOTE : "escreve"
+    USER ||--o{ INTERVIEW_SESSION : "realiza"
+    USER ||--o{ LLM_USAGE_LOG : "gera"
+
+    ROADMAP ||--|{ PHASE : "contém"
+    PHASE ||--o{ TASK : "contém"
+    PHASE ||--o{ SKILL : "contém"
+    PHASE ||--o{ PORTFOLIO_SUMMARY : "gera"
+    PHASE ||--o{ INTERVIEW_SESSION : "referencia"
+
+    NOTE }o--o{ TASK : "vinculada a (NOTE_TASK)"
+    NOTE }o--o{ SKILL : "menciona (NOTE_SKILL)"
+
+    SKILL ||--o{ SKILL_VALIDATION : "comprovada por"
+    TASK ||--o{ BLOCKER : "pode ter"
+    SKILL ||--o{ BLOCKER : "pode ter"
+
+    INTERVIEW_SESSION ||--o{ INTERVIEW_MESSAGE : "contém"
+
+    USER {
+        uuid id PK
+        varchar email UK
+        varchar password_hash
+        varchar display_name
+        varchar locale
+        timestamptz created_at
+        timestamptz deleted_at
+    }
+    LLM_PROVIDER_CONFIG {
+        uuid id PK
+        uuid user_id FK
+        varchar provider
+        varchar model
+        varchar base_url
+        bytea api_key_ciphertext
+        bytea api_key_iv
+        bytea api_key_auth_tag
+        bytea encrypted_dek
+        int kek_version
+        varchar masked_key
+        varchar status
+        boolean is_active
+    }
+    ROADMAP {
+        uuid id PK
+        uuid user_id FK
+        varchar target_role
+        varchar current_role
+        varchar status
+        varchar prompt_version
+        timestamptz created_at
+    }
+    PHASE {
+        uuid id PK
+        uuid roadmap_id FK
+        int order_index
+        varchar title
+        text objective
+        varchar status
+        int estimated_weeks
+        timestamptz accepted_at
+        timestamptz completed_at
+    }
+    TASK {
+        uuid id PK
+        uuid phase_id FK
+        int order_index
+        varchar title
+        varchar type
+        varchar status
+        boolean is_required
+        timestamptz completed_at
+    }
+    NOTE {
+        uuid id PK
+        uuid user_id FK
+        uuid roadmap_id FK
+        text content
+        date note_date
+        varchar mood
+        timestamptz created_at
+    }
+    NOTE_TASK {
+        uuid note_id FK
+        uuid task_id FK
+    }
+    NOTE_SKILL {
+        uuid note_id FK
+        uuid skill_id FK
+    }
+    SKILL {
+        uuid id PK
+        uuid phase_id FK
+        varchar name
+        varchar category
+        varchar status
+        varchar status_source
+        timestamptz evaluated_at
+    }
+    SKILL_VALIDATION {
+        uuid id PK
+        uuid skill_id FK
+        uuid user_id FK
+        text url
+        varchar evidence_type
+        varchar verdict
+        numeric confidence
+        text justification
+        timestamptz created_at
+    }
+    BLOCKER {
+        uuid id PK
+        uuid user_id FK
+        uuid roadmap_id FK
+        uuid task_id FK
+        uuid skill_id FK
+        varchar severity
+        varchar status
+        text summary
+        jsonb evidence_note_ids
+        jsonb suggestions
+        timestamptz detected_at
+    }
+    INTERVIEW_SESSION {
+        uuid id PK
+        uuid user_id FK
+        uuid roadmap_id FK
+        uuid phase_id FK
+        varchar type
+        varchar level
+        int question_count
+        varchar status
+        numeric overall_score
+        varchar recommendation
+        jsonb final_feedback
+    }
+    INTERVIEW_MESSAGE {
+        uuid id PK
+        uuid session_id FK
+        int sequence
+        varchar role
+        varchar kind
+        text content
+        jsonb feedback
+    }
+    PORTFOLIO_SUMMARY {
+        uuid id PK
+        uuid phase_id FK
+        uuid user_id FK
+        varchar format
+        varchar tone
+        text content
+        text edited_content
+        varchar prompt_version
+    }
+    LLM_USAGE_LOG {
+        uuid id PK
+        uuid user_id FK
+        varchar feature
+        varchar provider
+        varchar model
+        int input_tokens
+        int output_tokens
+        int latency_ms
+        varchar status
+    }
+~~~
+
+> `NOTE_TASK`, `NOTE_SKILL`, `BLOCKER` e `LLM_USAGE_LOG` são entidades de apoio. Elas não estavam na lista mínima, mas são necessárias para RF-05, RF-06 e RNF-15.
+
+---
+
+## 2. Entidades
+
+### 2.1 User
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| email | VARCHAR(254) | NOT NULL, UNIQUE, lowercase |
+| password_hash | VARCHAR(255) | NULL se login social |
+| display_name | VARCHAR(120) | NULL |
+| locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
+| weekly_hours_default | SMALLINT | NULL, 1–60 |
+| consent_privacy_at | TIMESTAMPTZ | NOT NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+| deleted_at | TIMESTAMPTZ | NULL (soft delete opcional antes da exclusão definitiva) |
+
+**Índices:** `UNIQUE(email)`.
+
+### 2.2 LlmProviderConfig
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| provider | VARCHAR(30) | NOT NULL, IN (`anthropic`, `openai`, `xai`, `openai_compatible`) |
+| model | VARCHAR(100) | NULL (usa padrão do provedor) |
+| base_url | VARCHAR(500) | NULL; obrigatório se `provider = openai_compatible`; apenas https |
+| api_key_ciphertext | BYTEA | NOT NULL |
+| api_key_iv | BYTEA(12) | NOT NULL |
+| api_key_auth_tag | BYTEA(16) | NOT NULL |
+| encrypted_dek | BYTEA | NOT NULL |
+| dek_iv | BYTEA(12) | NOT NULL |
+| dek_auth_tag | BYTEA(16) | NOT NULL |
+| kek_version | INT | NOT NULL |
+| masked_key | VARCHAR(20) | NOT NULL (ex.: `sk-ant-••••7f3a`) |
+| status | VARCHAR(20) | NOT NULL, IN (`valid`, `invalid`, `unverified`), default `unverified` |
+| is_active | BOOLEAN | NOT NULL, default true |
+| last_tested_at | TIMESTAMPTZ | NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Regras:** no máximo **uma** configuração ativa por usuário (índice único parcial). Nenhuma coluna guarda a chave em texto puro.
+
+**Índices:** `INDEX(user_id)`; `UNIQUE(user_id) WHERE is_active = true`; `INDEX(kek_version)` (para rotação de KEK).
+
+### 2.3 Roadmap
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| target_role | VARCHAR(120) | NOT NULL, 3–120 caracteres |
+| current_role | VARCHAR(120) | NOT NULL |
+| experience_years | SMALLINT | NULL, 0–50 |
+| current_stack | JSONB | NULL, array de strings (máx. 20) |
+| weekly_hours | SMALLINT | NULL, 1–60 |
+| target_date | DATE | NULL, futura na criação |
+| goals | TEXT | NULL, ≤ 2.000 caracteres |
+| language | VARCHAR(10) | NOT NULL, default `pt-BR` |
+| status | VARCHAR(20) | NOT NULL, IN (`draft`, `active`, `completed`, `archived`), default `draft` |
+| prompt_version | VARCHAR(20) | NOT NULL |
+| provider / model | VARCHAR | NOT NULL (usado na geração) |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `INDEX(user_id, status)`; `UNIQUE(user_id) WHERE status = 'active'`.
+
+### 2.4 Phase
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| roadmap_id | UUID | FK → Roadmap.id, NOT NULL, ON DELETE CASCADE |
+| order_index | SMALLINT | NOT NULL, ≥ 1 |
+| title | VARCHAR(160) | NOT NULL |
+| objective | TEXT | NOT NULL |
+| description | TEXT | NULL |
+| estimated_weeks | SMALLINT | NULL, 1–52 |
+| status | VARCHAR(20) | NOT NULL, IN (`proposed`, `accepted`, `in_progress`, `completed`, `rejected`), default `proposed` |
+| generated_by | VARCHAR(10) | NOT NULL, IN (`ai`, `user`) |
+| accepted_at | TIMESTAMPTZ | NULL |
+| completed_at | TIMESTAMPTZ | NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `UNIQUE(roadmap_id, order_index)`; `INDEX(roadmap_id, status)`.
+
+### 2.5 Task
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| phase_id | UUID | FK → Phase.id, NOT NULL, ON DELETE CASCADE |
+| order_index | SMALLINT | NOT NULL |
+| title | VARCHAR(200) | NOT NULL |
+| description | TEXT | NULL |
+| type | VARCHAR(20) | NOT NULL, IN (`study`, `project`, `practice`, `reading`, `leadership`, `other`) |
+| estimated_hours | NUMERIC(5,1) | NULL |
+| is_required | BOOLEAN | NOT NULL, default true |
+| status | VARCHAR(20) | NOT NULL, IN (`todo`, `in_progress`, `done`, `skipped`), default `todo` |
+| started_at | TIMESTAMPTZ | NULL |
+| completed_at | TIMESTAMPTZ | NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `UNIQUE(phase_id, order_index)`; `INDEX(phase_id, status)`.
+
+### 2.6 Note
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| roadmap_id | UUID | FK → Roadmap.id, NULL, ON DELETE SET NULL |
+| content | TEXT | NOT NULL, 1–5.000 caracteres |
+| note_date | DATE | NOT NULL, default data atual |
+| mood | VARCHAR(20) | NULL, IN (`confident`, `neutral`, `stuck`, `frustrated`) |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `INDEX(user_id, note_date DESC)`; `INDEX(roadmap_id, note_date DESC)`.
+
+### 2.7 NoteTask (vínculo N:N)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| note_id | UUID | FK → Note.id, ON DELETE CASCADE |
+| task_id | UUID | FK → Task.id, ON DELETE CASCADE |
+
+**Restrições:** PK composta `(note_id, task_id)`. Regra de aplicação: nota e tarefa devem pertencer ao mesmo usuário.
+**Índices:** `INDEX(task_id)`.
+
+### 2.8 NoteSkill (vínculo N:N, opcional)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| note_id | UUID | FK → Note.id, ON DELETE CASCADE |
+| skill_id | UUID | FK → Skill.id, ON DELETE CASCADE |
+
+**Restrições:** PK composta `(note_id, skill_id)`. **Índices:** `INDEX(skill_id)`.
+
+### 2.9 Skill
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| phase_id | UUID | FK → Phase.id, NOT NULL, ON DELETE CASCADE |
+| name | VARCHAR(160) | NOT NULL |
+| description | TEXT | NULL |
+| category | VARCHAR(30) | NULL, IN (`technical`, `architecture`, `leadership`, `communication`, `process`, `other`) |
+| status | VARCHAR(20) | NOT NULL, IN (`missing`, `in_progress`, `mastered`), default `missing` |
+| status_source | VARCHAR(10) | NOT NULL, IN (`ai`, `user`, `evidence`, `default`), default `default` |
+| ai_suggested_status | VARCHAR(20) | NULL (sugestão quando o usuário definiu manualmente) |
+| ai_rationale | TEXT | NULL |
+| evaluated_at | TIMESTAMPTZ | NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `UNIQUE(phase_id, lower(name))`; `INDEX(phase_id, status)`.
+
+### 2.10 SkillValidation
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| skill_id | UUID | FK → Skill.id, NOT NULL, ON DELETE CASCADE |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| url | TEXT | NOT NULL, deve começar com `https://` |
+| evidence_type | VARCHAR(20) | NOT NULL, IN (`course`, `certificate`, `project`, `article`, `other`) |
+| verdict | VARCHAR(25) | NOT NULL, IN (`pending`, `validated`, `partially_validated`, `rejected`, `unverifiable`), default `pending` |
+| confidence | NUMERIC(3,2) | NULL, 0–1 |
+| justification | TEXT | NULL |
+| fetched_title | VARCHAR(300) | NULL |
+| error_code | VARCHAR(40) | NULL |
+| prompt_version | VARCHAR(20) | NULL |
+| created_at / evaluated_at | TIMESTAMPTZ | created_at NOT NULL |
+
+**Índices:** `INDEX(skill_id, created_at DESC)`; `INDEX(user_id)`.
+
+### 2.11 Blocker (apoio ao RF-06)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| roadmap_id | UUID | FK → Roadmap.id, NOT NULL, ON DELETE CASCADE |
+| task_id | UUID | FK → Task.id, NULL, ON DELETE CASCADE |
+| skill_id | UUID | FK → Skill.id, NULL, ON DELETE CASCADE |
+| severity | VARCHAR(10) | NOT NULL, IN (`low`, `medium`, `high`) |
+| status | VARCHAR(10) | NOT NULL, IN (`open`, `resolved`, `dismissed`), default `open` |
+| summary | TEXT | NOT NULL |
+| evidence_note_ids | JSONB | NOT NULL, array de UUIDs de Note |
+| suggestions | JSONB | NOT NULL, array de strings |
+| detected_at | TIMESTAMPTZ | NOT NULL |
+| resolved_at | TIMESTAMPTZ | NULL |
+
+**Restrições:** CHECK (`task_id IS NOT NULL OR skill_id IS NOT NULL`).
+**Índices:** `INDEX(user_id, status)`; `INDEX(roadmap_id, status)`.
+
+### 2.12 InterviewSession
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| roadmap_id | UUID | FK → Roadmap.id, NOT NULL, ON DELETE CASCADE |
+| phase_id | UUID | FK → Phase.id, NULL, ON DELETE SET NULL |
+| type | VARCHAR(15) | NOT NULL, IN (`technical`, `behavioral`, `mixed`) |
+| level | VARCHAR(10) | NOT NULL, IN (`junior`, `mid`, `senior`, `lead`) |
+| question_count | SMALLINT | NOT NULL, 3–15, default 5 |
+| status | VARCHAR(15) | NOT NULL, IN (`in_progress`, `completed`, `ended_early`), default `in_progress` |
+| overall_score | NUMERIC(3,2) | NULL, 1–5 |
+| recommendation | VARCHAR(15) | NULL, IN (`strong_hire`, `hire`, `lean_hire`, `no_hire`) |
+| final_feedback | JSONB | NULL (resumo, lacunas, plano sugerido) |
+| prompt_version | VARCHAR(20) | NOT NULL |
+| started_at | TIMESTAMPTZ | NOT NULL |
+| ended_at | TIMESTAMPTZ | NULL |
+
+**Índices:** `INDEX(user_id, started_at DESC)`; `INDEX(roadmap_id)`.
+
+### 2.13 InterviewMessage
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| session_id | UUID | FK → InterviewSession.id, NOT NULL, ON DELETE CASCADE |
+| sequence | INT | NOT NULL, ≥ 1 |
+| role | VARCHAR(10) | NOT NULL, IN (`interviewer`, `candidate`, `system`) |
+| kind | VARCHAR(15) | NOT NULL, IN (`question`, `answer`, `feedback`, `final_feedback`) |
+| content | TEXT | NOT NULL, ≤ 10.000 caracteres |
+| feedback | JSONB | NULL (nota 1–5, pontos fortes, melhorias, resposta-modelo) |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `UNIQUE(session_id, sequence)`.
+
+### 2.14 PortfolioSummary
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| phase_id | UUID | FK → Phase.id, NOT NULL, ON DELETE CASCADE |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| format | VARCHAR(20) | NOT NULL, IN (`linkedin_post`, `github_readme`) |
+| tone | VARCHAR(15) | NOT NULL, IN (`professional`, `casual`, `technical`), default `professional` |
+| content | TEXT | NOT NULL (gerado pela IA) |
+| edited_content | TEXT | NULL (versão editada pelo usuário; prevalece na exibição) |
+| is_draft | BOOLEAN | NOT NULL (true se fase ainda não concluída) |
+| prompt_version | VARCHAR(20) | NOT NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+**Índices:** `INDEX(phase_id, format, created_at DESC)`; `INDEX(user_id)`.
+
+### 2.15 LlmUsageLog (apoio ao RNF-15)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| feature | VARCHAR(40) | NOT NULL (ex.: `roadmap_generation`, `blocker_detection`) |
+| provider | VARCHAR(30) | NOT NULL |
+| model | VARCHAR(100) | NULL |
+| prompt_version | VARCHAR(20) | NULL |
+| input_tokens / output_tokens | INT | NULL |
+| latency_ms | INT | NOT NULL |
+| status | VARCHAR(30) | NOT NULL (`ok` ou código de erro do RNF-14) |
+| request_id | VARCHAR(64) | NULL |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+**Regras:** nunca armazenar prompt, resposta ou chave.
+**Índices:** `INDEX(user_id, created_at DESC)`; `INDEX(feature, status)`.
+
+### 2.16 IdempotencyKey (apoio à idempotência)
+
+Ver [10-PRACTICES.md §6](./10-PRACTICES.md#6-idempotência-obrigatória).
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| key | UUID | NOT NULL (header `Idempotency-Key`) |
+| request_method / request_path | VARCHAR | NOT NULL |
+| request_hash | VARCHAR(64) | NOT NULL (SHA-256 do corpo) |
+| status | VARCHAR(15) | NOT NULL, IN (`processing`, `completed`) |
+| response_status | SMALLINT | NULL até concluir |
+| response_body | JSONB | NULL até concluir; nunca contém chave BYOK |
+| created_at | TIMESTAMPTZ | NOT NULL |
+| expires_at | TIMESTAMPTZ | NOT NULL (created_at + 24 h) |
+
+**Restrições:** PK composta `(user_id, key)`.
+**Índices:** `INDEX(expires_at)` (limpeza periódica de chaves expiradas).
+
+---
+
+## 3. Relacionamentos
+
+| Origem | Relação | Destino | Exclusão |
+|---|---|---|---|
+| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey | CASCADE |
+| Roadmap | 1:N | Phase | CASCADE |
+| Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
+| Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |
+| Note | N:N | Skill (via NoteSkill) | CASCADE nos vínculos |
+| Skill | 1:N | SkillValidation | CASCADE |
+| Task / Skill | 1:N | Blocker | CASCADE |
+| InterviewSession | 1:N | InterviewMessage | CASCADE |
+| Phase | 1:N | InterviewSession | SET NULL em `phase_id` |
+
+## 4. Máquinas de estado
+
+~~~text
+Roadmap:  draft -> active -> completed
+                  active -> archived ; draft -> archived
+
+Phase:    proposed -> accepted -> in_progress -> completed
+          proposed -> rejected -> proposed (ao regenerar)
+
+Task:     todo -> in_progress -> done
+          todo|in_progress -> skipped
+
+Skill:    missing -> in_progress -> mastered (qualquer transição manual permitida)
+
+InterviewSession: in_progress -> completed | ended_early
+~~~
+
+## 5. Regras de integridade
+
+1. Todo acesso filtra por `user_id` do usuário autenticado (RNF-09).
+2. Vínculos NoteTask/NoteSkill só entre registros do mesmo usuário.
+3. Fase N+1 só pode ser aceita se a fase N estiver `accepted`, `in_progress` ou `completed` (RF-04).
+4. `Skill.status_source = user` impede sobrescrita automática (RF-07).
+5. Exclusão de conta remove em cascata todas as entidades, inclusive `LlmProviderConfig` (RF-11).
+6. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).
