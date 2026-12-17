@@ -1,0 +1,31 @@
+# Hooks de pre-commit (QG-01, docs/05). Ative uma vez por clone com: lefthook install
+pre-commit:
+  parallel: true
+  commands:
+    segredos:
+      run: gitleaks git --staged --redact --no-banner
+    backend-formatacao:
+      root: backend/
+      glob: "**/*.{rs,toml}"
+      run: cargo fmt --all -- --check
+    # Lint e testes no mesmo comando: o cargo não roda dois builds ao mesmo tempo.
+    backend-lint-e-testes:
+      root: backend/
+      glob: "**/*.{rs,toml}"
+      run: cargo clippy --workspace --all-targets -- -D warnings && cargo test -p domain -p application
+    frontend-lint:
+      root: frontend/
+      glob: "**/*.{ts,tsx,js,json,html}"
+      run: npm run lint
+    frontend-formatacao:
+      root: frontend/
+      glob: "**/*.{ts,tsx,js,json,html}"
+      run: npm run format:check
+    frontend-tipos:
+      root: frontend/
+      glob: "**/*.{ts,tsx,json}"
+      run: npm run typecheck
+    frontend-testes:
+      root: frontend/
+      glob: "**/*.{ts,tsx}"
+      run: npm test -- --changed

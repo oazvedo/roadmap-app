@@ -110,7 +110,7 @@ Atende: CA-M1.5, CA-M1.6 (parte frontend), CA-M1.8 (parte frontend), CA-M1.9 (we
 
 | Arquivo | Conteúdo |
 |---|---|
-| `.github/workflows/ci.yml` | Jobs `backend`, `frontend` e `secrets` de [05 QG-02](../05-QUALITY-GATES.md#qg-02--ci--pull-request) |
+| `.github/workflows/ci.yml` | Jobs `backend`, `frontend` e `segredos` de [05 QG-02](../05-QUALITY-GATES.md#qg-02--ci--pull-request) |
 | `lefthook.yml` | Hooks de pre-commit de [05 QG-01](../05-QUALITY-GATES.md#qg-01--local--pre-commit) |
 | `backend/deny.toml` | Configuração do `cargo deny` (advisories) |
 | `.gitleaks.toml` | Configuração do gitleaks, com regras extras para padrões de chave de LLM (`sk-`, `sk-ant-`, `xai-`) |
