@@ -85,7 +85,7 @@ Atende: CA-M1.9 (banco e API).
 
 ### PR 3 — `chore/untitled-ui`
 
-Só o resultado de `npm create vite` (template `react-ts`) + `npx untitledui@latest init` + `add` dos componentes base (button, badge, input, loading indicator, empty state). Arquivos gerados, não contam no limite; revisão só confere que nada foi editado à mão.
+Resultado de `npx untitledui@latest init frontend --vite --yes` (Vite, React, TypeScript, Tailwind e tema), reduzido aos componentes base (button, badge, input, loading indicator, empty state) e ao que eles importam. Nenhum componente é editado à mão: só são removidos componentes, dependências e arquivos de repositório do starter kit que o projeto não usa. A página inicial do starter fica até o PR 4 substituí-la. Arquivos gerados não contam no limite.
 
 ### PR 4 — `chore/frontend-esqueleto`
 

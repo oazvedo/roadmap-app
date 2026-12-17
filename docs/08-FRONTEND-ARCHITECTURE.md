@@ -22,9 +22,11 @@
 Setup do Untitled UI (confira o comando atual na documentação oficial antes de rodar):
 
 ```bash
-npx untitledui@latest init      # configura Tailwind, tema e pastas
-npx untitledui@latest add button input select modal table pagination
+npx untitledui@latest init frontend --vite --yes   # projeto Vite com Tailwind e tema (usado uma vez, no M1)
+cd frontend && npx untitledui@latest add select modal table pagination
 ```
+
+O `init` traz o starter kit com todos os componentes. Ficam no projeto só os componentes em uso; os demais entram com `add` quando uma tela precisar.
 
 ## 2. Estrutura de pastas
 
