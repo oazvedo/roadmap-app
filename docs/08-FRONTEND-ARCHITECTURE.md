@@ -1,6 +1,7 @@
 # 08 — Arquitetura do Frontend (React)
 
-> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack) e [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português).
+> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack), [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português) e [ADR-0009](./adr/0009-identidade-visual-sinal.md) (identidade visual).
+> Cores, tipografia, componentes e layout das telas seguem [11 — Identidade Visual](./11-VISUAL-IDENTITY.md).
 > Arquitetura **baseada em features** (*feature-based architecture*): o código é agrupado pelo que ele faz para o usuário (roadmaps, notas, skills...), não pelo tipo de arquivo.
 
 ## 1. Stack
@@ -12,7 +13,7 @@
 | UI | React | |
 | Componentes | [Untitled UI React](https://www.untitledui.com/react) | Componentes open-source sobre Tailwind CSS e React Aria (acessibilidade pronta, ajuda no RNF-17). Os componentes são **copiados para o projeto** pela CLI, não importados de um pacote fechado |
 | Ícones | `@untitledui/icons` | Mesma família visual dos componentes |
-| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS |
+| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS. Tema com a paleta Sinal ([11](./11-VISUAL-IDENTITY.md)), não o roxo padrão |
 | Rotas | React Router | |
 | Estado do servidor | TanStack Query | Cache, loading/erro, paginação, invalidação |
 | Formulários | React Hook Form + Zod | Schemas Zod espelham as validações do backend |
