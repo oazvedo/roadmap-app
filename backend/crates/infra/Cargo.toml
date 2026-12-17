@@ -1,0 +1,15 @@
+[package]
+name = "infra"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+application.workspace = true
+async-trait.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

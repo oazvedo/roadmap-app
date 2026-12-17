@@ -24,7 +24,16 @@ docker compose up -d db         # sobe o Postgres
 docker compose ps               # aguarde o status "healthy"
 ```
 
-Os comandos de backend e frontend entram aqui à medida que os esqueletos forem criados (plano M1).
+### Backend
+
+```bash
+cd backend
+cargo run -p api                # API em http://localhost:8080
+curl localhost:8080/health      # {"status":"ok","database":"ok"}
+cargo test --workspace          # precisa do Postgres rodando e do .env na raiz
+```
+
+Os comandos do frontend entram aqui quando o esqueleto dele for criado (plano M1).
 
 ## Documentação
 
