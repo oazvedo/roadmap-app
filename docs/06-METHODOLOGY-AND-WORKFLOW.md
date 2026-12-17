@@ -123,6 +123,7 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | ADR-0005 | Estratégia de streaming/progresso na geração de roadmap |
 | ADR-0006 | Autenticação e sessão |
 | ADR-0007 | Ferramenta de evals e provedor de referência para CI |
+| ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
 
 **Template**
 ~~~markdown
