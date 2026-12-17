@@ -25,7 +25,9 @@ O RF-01 pede cadastro e login com e-mail e senha (login social ficou fora do MVP
 **Sessão no servidor (opção 1).**
 - Token de 32 bytes aleatórios (gerador criptográfico do sistema), enviado ao navegador em base64url no cookie `sessao`.
 - O banco guarda só o **SHA-256 do token** (tabela `sessions`, [04 §2.17](../04-DATA-MODEL.md)). Quem ler o banco não consegue usar as sessões.
-- Validade de 24 horas a partir do login (`SESSION_TTL_HOURS`), sem renovação automática. Depois disso, novo login.
+- **Validade renovável:** a sessão expira depois de 24 horas sem uso (`SESSION_TTL_HOURS`). Cada requisição autenticada empurra o vencimento para agora + 24 horas e reenvia o cookie com o `Max-Age` novo.
+- Para não gravar no banco a cada requisição, a renovação só acontece quando já passou mais de 1 hora desde a última.
+- **Limite absoluto:** mesmo em uso contínuo, a sessão acaba 30 dias depois do login (`SESSION_MAX_DAYS`), e é preciso entrar de novo. Isso limita o estrago de um cookie roubado.
 - Cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sem `Domain`, com `Max-Age` igual à validade.
 - Sair apaga a sessão no banco e expira o cookie. Sessões vencidas são apagadas no próximo login do mesmo usuário.
 - Sem refresh token: com a sessão no servidor, o cookie é a única credencial e expirar ou revogar é apagar uma linha.
