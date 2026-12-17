@@ -1,0 +1,31 @@
+# Career Roadmap AI
+
+App web de progressão de carreira com IA. Você informa o cargo-alvo, a IA monta um roadmap em fases e tarefas, e o app acompanha seu progresso com notas diárias, checklist de skills, entrevistas simuladas e resumos de portfólio.
+
+Usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria chave de API de LLM (Anthropic, OpenAI, xAI ou compatível com OpenAI).
+
+> Status: em construção (marco M1 — Fundação).
+
+## Stack
+
+- **Backend:** Rust (axum, sqlx), arquitetura em camadas `api`, `application`, `domain`, `infra`
+- **Frontend:** React + TypeScript (Vite), Untitled UI, arquitetura baseada em features
+- **Banco:** PostgreSQL 17 em Docker
+
+## Pré-requisitos
+
+WSL Ubuntu (ou Linux/macOS) com Docker, Rust (`rustup`) e Node LTS. Lista completa em [docs/09-ENVIRONMENT-AND-DOCKER.md](./docs/09-ENVIRONMENT-AND-DOCKER.md).
+
+## Como rodar
+
+```bash
+cp .env.example .env            # ajuste os valores
+docker compose up -d db         # sobe o Postgres
+docker compose ps               # aguarde o status "healthy"
+```
+
+Os comandos de backend e frontend entram aqui à medida que os esqueletos forem criados (plano M1).
+
+## Documentação
+
+Comece por [docs/00-INDEX.md](./docs/00-INDEX.md). Regras de desenvolvimento em [docs/10-PRACTICES.md](./docs/10-PRACTICES.md).

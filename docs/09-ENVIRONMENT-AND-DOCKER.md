@@ -52,7 +52,9 @@ services:
     volumes:
       - roadmap-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # -h 127.0.0.1: durante a inicialização o Postgres só escuta no socket local;
+      # testar por TCP evita marcar "healthy" antes de o banco ser criado.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10

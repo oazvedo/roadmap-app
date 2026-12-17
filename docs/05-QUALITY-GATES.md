@@ -111,7 +111,7 @@ jobs:
         image: postgres:17-alpine
         env: { POSTGRES_USER: roadmap, POSTGRES_PASSWORD: roadmap, POSTGRES_DB: roadmap }
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U roadmap" --health-interval 5s --health-retries 10
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U roadmap -d roadmap" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgres://roadmap:roadmap@localhost:5432/roadmap
     defaults:
