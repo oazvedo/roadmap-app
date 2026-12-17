@@ -4,7 +4,7 @@
 
 ## 1. Ambiente
 
-- Tudo roda no WSL Ubuntu; `docker compose up -d` sobe o Postgres sem passos manuais. Detalhes em [09](./09-ENVIRONMENT-AND-DOCKER.md).
+- Tudo roda no WSL Ubuntu; `docker compose up -d` sobe banco, API e web sem passos manuais. Detalhes em [09](./09-ENVIRONMENT-AND-DOCKER.md).
 - Segredos nunca no Git: `.env` ignorado, `.env.example` versionado.
 
 ## 2. Arquitetura

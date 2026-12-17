@@ -3,7 +3,7 @@
 - Status: Proposto
 - Data: 2026-12-17
 - Marco: M1 ([06 §7](../06-METHODOLOGY-AND-WORKFLOW.md#7-roadmap-de-execução-do-mvp-sugestão))
-- ADRs: [ADR-0001](../adr/0001-stack.md), [ADR-0002](../adr/0002-idioma-do-codigo.md)
+- ADRs: [ADR-0001](../adr/0001-stack.md), [ADR-0002](../adr/0002-idioma-do-codigo.md), [ADR-0008](../adr/0008-docker-compose-completo.md)
 
 ## Objetivo
 
@@ -15,7 +15,6 @@ O endpoint `GET /health` serve como **exemplo de referência** da arquitetura: p
 
 - Qualquer RF (cadastro, login, BYOK...). RF-01 é o próximo plano (`RF-01.md`), junto com ADR-0004 (banco e isolamento por usuário) e ADR-0006 (autenticação e sessão).
 - Tabelas de domínio e migrations de negócio. A primeira migration nasce no RF-01.
-- Dockerizar API e frontend (só o Postgres roda em container no M1).
 - Deploy e hospedagem.
 
 ## Critérios de aceite
@@ -30,6 +29,7 @@ O endpoint `GET /health` serve como **exemplo de referência** da arquitetura: p
 | CA-M1.6 | Um `unwrap()` fora de teste faz o `cargo clippy` falhar; um import de arquivo interno de outra feature faz o ESLint falhar |
 | CA-M1.7 | O CI roda QG-01 e QG-02 em todo PR para `development` e fica verde |
 | CA-M1.8 | Testes: unitário do caso de uso `VerificarSaude` com fake, integração HTTP do `/health` com `#[sqlx::test]`, teste da página inicial com MSW |
+| CA-M1.9 | `docker compose up -d` inicia banco, API e web juntos, sem outros passos; os três ficam `healthy` |
 
 ## PRs
 
@@ -48,7 +48,7 @@ Não existe `development` antes do primeiro commit, então este é o **único** 
 
 | Arquivo | Conteúdo |
 |---|---|
-| `docker-compose.yml` | Serviço `db` (Postgres 17, healthcheck, volume), conforme [09 §3](../09-ENVIRONMENT-AND-DOCKER.md#3-postgres-no-docker) |
+| `docker-compose.yml` | Serviço `db` (Postgres 17, healthcheck, volume), conforme [09 §3](../09-ENVIRONMENT-AND-DOCKER.md#3-serviços-no-docker) |
 | `.env.example` | Variáveis de [09 §4](../09-ENVIRONMENT-AND-DOCKER.md#4-variáveis-de-ambiente) com valores falsos |
 | `README.md` | O que é o projeto, pré-requisitos e como rodar em 5 comandos; aponta para `docs/00-INDEX.md` |
 | `CLAUDE.md` | Regras para agentes: ler `docs/00-INDEX.md` e `docs/10-PRACTICES.md` antes de codar; spec é a fonte da verdade; código em português; guia de legibilidade; sem atribuição a IA |
@@ -74,6 +74,15 @@ Se passar de 500 linhas, dividir em **2a** (workspace, lints e crates `domain`/`
 
 Atende: CA-M1.2, CA-M1.3, CA-M1.4, CA-M1.6 (parte backend), CA-M1.8 (parte backend).
 
+### PR 2c — `chore/docker-completo`
+
+| Arquivo | Conteúdo |
+|---|---|
+| `backend/Dockerfile`, `backend/.dockerignore` | Imagem da API em dois estágios |
+| `docker-compose.yml` | Serviço `api`, iniciado depois do `db` ([ADR-0008](../adr/0008-docker-compose-completo.md)) |
+
+Atende: CA-M1.9 (banco e API).
+
 ### PR 3 — `chore/untitled-ui`
 
 Só o resultado de `npm create vite` (template `react-ts`) + `npx untitledui@latest init` + `add` dos componentes base (button, badge, input, loading indicator, empty state). Arquivos gerados, não contam no limite; revisão só confere que nada foi editado à mão.
@@ -88,9 +97,10 @@ Só o resultado de `npm create vite` (template `react-ts`) + `npx untitledui@lat
 | `src/compartilhado/api/` | `cliente-http.ts` (URL base de `VITE_API_BASE_URL`, `ErroApi`), `idempotencia.ts`, `paginacao.ts` |
 | `src/compartilhado/componentes/` | `EstadoCarregando`, `EstadoErro` |
 | `src/features/saude/` | `api/saude-api.ts`, `hooks/use-saude.ts`, `paginas/PaginaInicial.tsx`, `index.ts` |
+| `docker-compose.yml` | Serviço `web`: servidor do Vite com o código montado como volume ([ADR-0008](../adr/0008-docker-compose-completo.md)) |
 | Testes | Vitest + Testing Library + MSW: `PaginaInicial.test.tsx` (ok, erro, carregando) |
 
-Atende: CA-M1.5, CA-M1.6 (parte frontend), CA-M1.8 (parte frontend).
+Atende: CA-M1.5, CA-M1.6 (parte frontend), CA-M1.8 (parte frontend), CA-M1.9 (web).
 
 ### PR 5 — `ci/quality-gates`
 

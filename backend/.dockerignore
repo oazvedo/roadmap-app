@@ -1,0 +1,7 @@
+target/
+.env
+.env.*
+Dockerfile
+.dockerignore
+# A versão do Rust vem da imagem; sem isto o rustup baixaria clippy e rustfmt no build.
+rust-toolchain.toml
