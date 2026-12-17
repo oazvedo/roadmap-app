@@ -119,9 +119,9 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | ADR-0001 | Stack do app (frontend, backend, banco) |
 | ADR-0002 | Abstração de provedores de LLM e formato de saída estruturada |
 | ADR-0003 | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
-| ADR-0004 | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
+| [ADR-0004](./adr/0004-banco-e-isolamento.md) | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
 | ADR-0005 | Estratégia de streaming/progresso na geração de roadmap |
-| ADR-0006 | Autenticação e sessão |
+| [ADR-0006](./adr/0006-autenticacao-e-sessao.md) | Autenticação e sessão |
 | ADR-0007 | Ferramenta de evals e provedor de referência para CI |
 | ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
 | ADR-0009 | Identidade visual: paleta Sinal e layout hero |

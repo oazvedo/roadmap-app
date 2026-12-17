@@ -23,17 +23,25 @@
 
 ## RF-01 — Cadastro e autenticação
 
-**Descrição:** O usuário cria uma conta com e-mail e senha (ou provedor de login social) e acessa apenas os próprios dados.
+**Descrição:** O usuário cria uma conta com e-mail e senha e acessa apenas os próprios dados. Login social fica fora do MVP. Decisões técnicas em [ADR-0006](./adr/0006-autenticacao-e-sessao.md); telas em [11 §6](./11-VISUAL-IDENTITY.md#6-layout-das-telas-públicas-login-e-cadastro).
 
 **Regras**
-- E-mail único, armazenado em minúsculas.
-- Senha com no mínimo 10 caracteres, armazenada com hash forte (Argon2id ou bcrypt).
-- Após 5 tentativas falhas em 15 minutos, bloquear novas tentativas por 15 minutos.
+- E-mail único, armazenado sem espaços nas pontas e em minúsculas.
+- Senha com no mínimo 10 e no máximo 128 caracteres, armazenada com hash Argon2id.
+- Após 5 tentativas falhas para o mesmo e-mail em 15 minutos, bloquear novas tentativas desse e-mail por 15 minutos, mesmo com a senha certa.
+- Login com e-mail inexistente ou senha errada mostra a mesma mensagem ("E-mail ou senha incorretos."), para não revelar quais e-mails têm conta.
+- O cadastro exige aceite da Política de Privacidade (RNF-11); a data do aceite é guardada.
+- Cadastro bem-sucedido já deixa o usuário logado.
+- Sair encerra a sessão no servidor, não só no navegador.
 
 **Critérios de aceite**
 - CA-01.1: Não é possível cadastrar dois usuários com o mesmo e-mail.
 - CA-01.2: Senhas nunca são armazenadas ou logadas em texto puro.
 - CA-01.3: Toda rota autenticada retorna 401 sem sessão válida.
+- CA-01.4: A 6ª tentativa de login em 15 minutos para o mesmo e-mail é recusada com a mensagem de bloqueio, mesmo com a senha certa.
+- CA-01.5: E-mail inexistente e senha errada retornam a mesma resposta.
+- CA-01.6: Depois de sair, o cookie da sessão antiga não autentica mais nenhuma requisição.
+- CA-01.7: Cadastro sem aceite da Política de Privacidade é recusado e nenhuma conta é criada.
 
 ~~~gherkin
 # language: pt
@@ -50,6 +58,24 @@ Funcionalidade: RF-01 Cadastro e autenticação
     Quando tento me cadastrar com "ana@example.com"
     Então vejo a mensagem "Este e-mail já está em uso"
     E nenhuma nova conta é criada
+
+  Cenário: Login com senha errada
+    Dado que existe usuário com o e-mail "ana@example.com"
+    Quando entro com "ana@example.com" e uma senha errada
+    Então vejo a mensagem "E-mail ou senha incorretos."
+    E continuo deslogada
+
+  Cenário: Bloqueio após 5 falhas
+    Dado que errei a senha de "ana@example.com" 5 vezes nos últimos 15 minutos
+    Quando entro com "ana@example.com" e a senha certa
+    Então vejo a mensagem "Muitas tentativas sem sucesso. Por segurança, o login está bloqueado por 15 minutos."
+    E continuo deslogada
+
+  Cenário: Sair
+    Dado que estou autenticada como "ana@example.com"
+    Quando clico em "Sair"
+    Então volto para a tela de login
+    E a sessão anterior não dá mais acesso à área logada
 ~~~
 
 ---

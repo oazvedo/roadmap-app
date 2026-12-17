@@ -189,7 +189,7 @@ erDiagram
 |---|---|---|
 | id | UUID | PK |
 | email | VARCHAR(254) | NOT NULL, UNIQUE, lowercase |
-| password_hash | VARCHAR(255) | NULL se login social |
+| password_hash | VARCHAR(255) | NOT NULL (Argon2id, formato PHC; [ADR-0006](./adr/0006-autenticacao-e-sessao.md)) |
 | display_name | VARCHAR(120) | NULL |
 | locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
 | weekly_hours_default | SMALLINT | NULL, 1–60 |
@@ -465,13 +465,40 @@ Ver [10-PRACTICES.md §6](./10-PRACTICES.md#6-idempotência-obrigatória).
 **Restrições:** PK composta `(user_id, key)`.
 **Índices:** `INDEX(expires_at)` (limpeza periódica de chaves expiradas).
 
+### 2.17 Session (apoio à autenticação)
+
+Ver [ADR-0006](./adr/0006-autenticacao-e-sessao.md).
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| token_hash | BYTEA | NOT NULL, UNIQUE (SHA-256 do token do cookie; o token em si nunca é gravado) |
+| created_at | TIMESTAMPTZ | NOT NULL |
+| expires_at | TIMESTAMPTZ | NOT NULL (created_at + 14 dias) |
+
+**Índices:** `UNIQUE(token_hash)`; `INDEX(user_id)`; `INDEX(expires_at)` (limpeza de sessões expiradas).
+
+### 2.18 LoginThrottle (apoio ao bloqueio de login)
+
+Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail, porque também registra tentativas para e-mails sem conta.
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| email_hash | BYTEA | PK (SHA-256 do e-mail normalizado) |
+| failure_count | SMALLINT | NOT NULL |
+| window_started_at | TIMESTAMPTZ | NOT NULL (primeira falha da janela de 15 min) |
+| blocked_until | TIMESTAMPTZ | NULL |
+
+**Regras:** login com sucesso apaga a linha; falha fora da janela reinicia a contagem; a 5ª falha dentro da janela define `blocked_until = agora + 15 min`.
+
 ---
 
 ## 3. Relacionamentos
 
 | Origem | Relação | Destino | Exclusão |
 |---|---|---|---|
-| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey | CASCADE |
+| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey, Session | CASCADE |
 | Roadmap | 1:N | Phase | CASCADE |
 | Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
 | Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |

@@ -80,9 +80,9 @@
 ### RNF-16 — Transporte e sessão
 
 - HTTPS obrigatório; HSTS.
-- Cookies de sessão `HttpOnly`, `Secure`, `SameSite=Lax` (ou tokens com armazenamento seguro).
+- Cookies de sessão `HttpOnly`, `Secure`, `SameSite=Lax`, com sessão guardada no servidor ([ADR-0006](./adr/0006-autenticacao-e-sessao.md)).
 - Cabeçalhos: `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`.
-- Proteção CSRF em requisições que alteram estado.
+- Proteção CSRF em requisições que alteram estado: `SameSite=Lax` mais conferência do cabeçalho `Origin` ([ADR-0006](./adr/0006-autenticacao-e-sessao.md)).
 
 ---
 
@@ -118,7 +118,7 @@
 
 - Toda consulta a dados de domínio filtra por `user_id` do usuário autenticado (na camada de repositório/serviço, não só no controller).
 - Acesso a recurso de outro usuário retorna **404** (não revela existência) ou 403, de forma consistente.
-- Opcional recomendado: Row-Level Security no banco (ex.: PostgreSQL RLS).
+- Row-Level Security no banco não é usada no MVP; o isolamento fica na aplicação ([ADR-0004](./adr/0004-banco-e-isolamento.md)).
 - Testes de integração obrigatórios de acesso cruzado para cada entidade.
 
 ### RNF-10 — Uso de dados
