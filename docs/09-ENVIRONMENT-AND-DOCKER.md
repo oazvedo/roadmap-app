@@ -15,6 +15,12 @@ cargo install sqlx-cli --no-default-features --features rustls,postgres
 cargo install cargo-llvm-cov cargo-deny
 ```
 
+Hooks de pre-commit (QG-01), com [gitleaks](https://github.com/gitleaks/gitleaks/releases) e [lefthook](https://github.com/evilmartians/lefthook/releases) no `PATH`:
+
+```bash
+lefthook install      # uma vez por clone
+```
+
 ## 2. Estrutura do repositório
 
 ```text

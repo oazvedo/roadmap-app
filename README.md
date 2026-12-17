@@ -50,6 +50,10 @@ npm run dev                     # http://localhost:5173
 npm run lint && npm run format:check && npm run typecheck && npm test
 ```
 
+## Verificações antes do commit
+
+Com `gitleaks` e `lefthook` instalados ([docs/09](./docs/09-ENVIRONMENT-AND-DOCKER.md)), ative os hooks uma vez com `lefthook install`. As mesmas verificações rodam no CI em todo PR.
+
 ## Documentação
 
 Comece por [docs/00-INDEX.md](./docs/00-INDEX.md). Regras de desenvolvimento em [docs/10-PRACTICES.md](./docs/10-PRACTICES.md).
