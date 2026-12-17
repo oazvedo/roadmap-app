@@ -1,0 +1,5 @@
+//! Camada de infraestrutura: implementa as portas da `application` (docs/07 §4.3).
+
+pub mod banco;
+pub mod configuracao;
+pub mod saude;

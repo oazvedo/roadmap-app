@@ -62,11 +62,13 @@ Atende: CA-M1.1.
 |---|---|
 | `backend/Cargo.toml` | Workspace com os 4 crates, `[workspace.dependencies]` e `[workspace.lints]` ([07 §6.4](../07-BACKEND-ARCHITECTURE.md#64-lints-fazem-parte-do-qg-01qg-02)) |
 | `backend/rust-toolchain.toml`, `backend/clippy.toml`, `backend/rustfmt.toml` | Toolchain fixa e configuração de lint/format |
-| `crates/domain` | `lib.rs` e `compartilhado/` vazio (só a estrutura) |
-| `crates/application` | `compartilhado/erro_aplicacao.rs`; `saude/portas.rs` (trait `VerificadorBanco`), `saude/casos_de_uso/verificar_saude.rs` (`VerificarSaude` + `SaidaSaude`) e teste unitário com `VerificadorBancoFake` |
-| `crates/infra` | `configuracao.rs` (lê `.env`), `banco/conexao.rs` (pool), `saude/verificador_banco_postgres.rs` (`SELECT 1` com timeout curto) |
-| `crates/api` | `main.rs`, `inicializacao.rs`, `estado_app.rs`, `rotas.rs`, `erros.rs` (`ErroApi` com corpo padrão), `middlewares/id_requisicao.rs`, logs JSON com `tracing`, CORS para `CORS_ALLOWED_ORIGIN`, `endpoints/saude/handlers.rs` e `respostas.rs` |
-| `crates/api/tests/saude.rs` | Integração: `/health` com banco (200) e `x-request-id` presente |
+| `crates/domain` | Só `lib.rs` (a estrutura de pastas nasce com o RF-01) |
+| `crates/application` | `saude/portas.rs` (trait `VerificadorBanco`), `saude/casos_de_uso/verificar_saude.rs` (`VerificarSaude` + `SaidaSaude`) e teste unitário com `VerificadorBancoFake` |
+| `crates/infra` | `configuracao.rs` (lê variáveis de ambiente), `banco.rs` (pool com conexão sob demanda e timeout de 2 s), `saude.rs` (`VerificadorBancoPostgres`, `SELECT 1`) |
+| `crates/api` | `main.rs` (carrega `.env`, logs JSON), `inicializacao.rs`, `estado_app.rs`, `rotas.rs` (`x-request-id` e log por requisição via `tower-http`, CORS para `CORS_ALLOWED_ORIGIN`), `endpoints/saude/handlers.rs` e `respostas.rs` |
+| `crates/api/tests/saude.rs` | Integração: `/health` com banco (200), sem banco (503) e `x-request-id` presente |
+
+`ErroAplicacao` e `ErroApi` (corpo de erro padrão) ficam para o RF-01, o primeiro caso de uso que retorna erro. Criar antes seria código sem uso.
 
 Se passar de 500 linhas, dividir em **2a** (workspace, lints e crates `domain`/`application`) e **2b** (`infra` e `api`).
 
