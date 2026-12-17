@@ -475,7 +475,7 @@ Ver [ADR-0006](./adr/0006-autenticacao-e-sessao.md).
 | user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
 | token_hash | BYTEA | NOT NULL, UNIQUE (SHA-256 do token do cookie; o token em si nunca é gravado) |
 | created_at | TIMESTAMPTZ | NOT NULL |
-| expires_at | TIMESTAMPTZ | NOT NULL (created_at + 14 dias) |
+| expires_at | TIMESTAMPTZ | NOT NULL (created_at + 24 h) |
 
 **Índices:** `UNIQUE(token_hash)`; `INDEX(user_id)`; `INDEX(expires_at)` (limpeza de sessões expiradas).
 

@@ -16,8 +16,9 @@ O [ADR-0001](./0001-stack.md) escolheu PostgreSQL 17 com `sqlx`, mas não decidi
 3. As duas juntas.
 
 **Geração de IDs**
-1. `gen_random_uuid()` no banco (UUID v4).
-2. UUID v7 gerado na aplicação (crate `uuid`).
+1. UUID gerado no banco (`gen_random_uuid()`).
+2. UUID gerado na aplicação (crate `uuid`).
+3. UUID v7 (ordenado por data de criação).
 
 **Execução das migrations**
 1. Manual, com `sqlx migrate run`.
@@ -32,7 +33,7 @@ O [ADR-0001](./0001-stack.md) escolheu PostgreSQL 17 com `sqlx`, mas não decidi
 - Cada entidade com dono tem teste de integração de acesso cruzado: o usuário B não lê, altera, lista nem exclui dados do usuário A (QG-02).
 - RLS fica fora do MVP. Pode voltar como defesa extra num ADR novo, se o app passar a ter mais de um serviço acessando o banco.
 
-**IDs:** UUID v7 gerado na aplicação. Ordena por data de criação (índices mais compactos e paginação estável) e permite ao domínio criar a entidade com ID antes de gravar. O Postgres 17 não tem `uuidv7()` nativo.
+**IDs:** UUID aleatório (v4), gerado na aplicação com o crate `uuid`, para que o domínio crie a entidade já com ID antes de gravar. A ordem dos registros vem sempre de `created_at`, nunca do ID. UUID v7 foi descartado por decisão do André: o ganho (índice mais compacto) não pesa no volume do MVP.
 
 **Migrations:**
 - Arquivos SQL em `backend/migrations/`, numerados (`0001_criar_usuarios.sql`), só de avanço: migration publicada nunca é editada; correção é uma migration nova.
@@ -51,4 +52,4 @@ O [ADR-0001](./0001-stack.md) escolheu PostgreSQL 17 com `sqlx`, mas não decidi
 **Negativas / riscos**
 - Esquecer o filtro numa consulta vaza dados. Mitigações: assinatura dos repositórios exige `UsuarioId`, teste de acesso cruzado obrigatório por entidade e o item de isolamento no checklist do PR.
 - Migration automática na inicialização exige cuidado quando houver mais de uma instância da API (o `sqlx` usa um lock no banco para evitar execução dupla). Rever no deploy.
-- UUID v7 expõe o horário aproximado de criação do registro. Aceitável para este app.
+- UUID aleatório deixa o índice da chave primária menos compacto que um ID sequencial. Irrelevante no volume do MVP.
