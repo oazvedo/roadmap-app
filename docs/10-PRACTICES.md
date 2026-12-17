@@ -66,6 +66,7 @@ Especialmente importante aqui: um `POST` repetido que chama LLM **gasta dinheiro
   - mesma chave e corpo diferente → `422`;
   - chave ainda em processamento → `409`.
 - Endpoints com streaming (SSE) registram a chave como "em processamento" e salvam o resultado final; repetição durante o processamento recebe `409`.
+- Exceção: cadastro e login (`POST /auth/signup`, `POST /auth/login`) não usam `Idempotency-Key`, porque ainda não existe usuário para guardar a chave. O cadastro é protegido pela restrição `UNIQUE(email)` e o login não cria nada além da sessão ([ADR-0006](./adr/0006-autenticacao-e-sessao.md)).
 - `PUT` e `DELETE` são idempotentes por definição (mesmo resultado se repetidos).
 - Regras que evitam duplicidade também ficam como restrição no banco (ex.: um roadmap `active` por usuário, uma config BYOK ativa por usuário).
 - Toda operação idempotente tem teste de integração que repete a chamada.

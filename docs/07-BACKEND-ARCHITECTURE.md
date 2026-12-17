@@ -68,6 +68,7 @@ backend/
         lib.rs
         compartilhado/          # ids (UsuarioId, RoadmapId...), erros comuns
         usuarios/
+        sessoes/
         byok/
         roadmaps/               # roadmap.rs, fase.rs, tarefa.rs, status_roadmap.rs, status_fase.rs, erros.rs
         notas/
