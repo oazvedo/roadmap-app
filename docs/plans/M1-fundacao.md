@@ -93,12 +93,16 @@ Resultado de `npx untitledui@latest init frontend --vite --yes` (Vite, React, Ty
 |---|---|
 | `tsconfig.json` | `strict: true` |
 | `eslint.config.js`, `.prettierrc` | Regras de [08 §5](../08-FRONTEND-ARCHITECTURE.md#5-guia-de-legibilidade-obrigatório) e fronteiras entre features ([08 §3](../08-FRONTEND-ARCHITECTURE.md#3-regras-de-dependência)) |
-| `src/app/` | `main.tsx`, `App.tsx`, `rotas.tsx`, `provedores.tsx` (TanStack Query, React Router), `layouts/LayoutApp.tsx` |
-| `src/compartilhado/api/` | `cliente-http.ts` (URL base de `VITE_API_BASE_URL`, `ErroApi`), `idempotencia.ts`, `paginacao.ts` |
+| `src/app/` | `main.tsx`, `App.tsx`, `rotas.tsx`, `provedores.tsx` (tema e TanStack Query), `layouts/LayoutApp.tsx`, `PaginaNaoEncontrada.tsx` |
+| `src/compartilhado/api/` | `cliente-http.ts` (`get` com URL base de `VITE_API_BASE_URL`) e `erro-api.ts` |
 | `src/compartilhado/componentes/` | `EstadoCarregando`, `EstadoErro` |
 | `src/features/saude/` | `api/saude-api.ts`, `hooks/use-saude.ts`, `paginas/PaginaInicial.tsx`, `index.ts` |
-| `docker-compose.yml` | Serviço `web`: servidor do Vite com o código montado como volume ([ADR-0008](../adr/0008-docker-compose-completo.md)) |
+| `frontend/Dockerfile`, `docker-compose.yml` | Serviço `web`: servidor do Vite com o código montado como volume ([ADR-0008](../adr/0008-docker-compose-completo.md)) |
 | Testes | Vitest + Testing Library + MSW: `PaginaInicial.test.tsx` (ok, erro, carregando) |
+
+Dividido por causa do limite de 500 linhas: **4a** `chore/frontend-ferramentas` (ESLint, Prettier, Vitest, MSW e `compartilhado/api`) e **4b** `chore/frontend-esqueleto` (`app`, componentes de estado, `features/saude` e Docker).
+
+`post`, envio de credenciais, `idempotencia.ts` e `paginacao.ts` ficam para a primeira feature que usar cada um (RF-01 em diante). Criar antes seria código sem uso.
 
 Atende: CA-M1.5, CA-M1.6 (parte frontend), CA-M1.8 (parte frontend), CA-M1.9 (web).
 

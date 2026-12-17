@@ -1,0 +1,17 @@
+dist
+coverage
+package-lock.json
+
+# Gerado pela CLI do Untitled UI
+.prettierrc
+tsconfig*.json
+src/components
+src/providers
+src/styles
+src/utils
+
+# Página de exemplo do starter kit, substituída no próximo PR
+index.html
+src/main.tsx
+src/pages
+src/hooks
