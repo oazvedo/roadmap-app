@@ -33,7 +33,7 @@
   - `development` é a branch padrão e de integração: toda branch de tarefa sai dela e todo PR de tarefa volta para ela.
   - `main` é a versão estável: só recebe o PR de release `development → main` (merge commit), aberto ao fechar um marco do roadmap de execução ([06 §7](./06-METHODOLOGY-AND-WORKFLOW.md#7-roadmap-de-execução-do-mvp-sugestão)) ou quando o André decidir. A `development` nunca é apagada.
   - Correção urgente em produção: `hotfix/<nome>` a partir da `main`, PR para a `main` e depois o mesmo conteúdo para a `development`.
-- **Nome da branch:** `feat/<tarefa>`, `fix/<tarefa>`, `refactor/<tarefa>`, `chore/<tarefa>`, `docs/<tarefa>` (specs, ADRs, documentação), `hotfix/<nome>`.
+- **Nome da branch:** `feat/<tarefa>`, `fix/<tarefa>`, `refactor/<tarefa>`, `chore/<tarefa>`, `ci/<tarefa>` (pipeline e hooks), `docs/<tarefa>` (specs, ADRs, documentação), `hotfix/<nome>`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), citando o requisito quando houver: `feat(notas): vincular nota a tarefa (RF-05)`. O prefixo (`feat`, `fix`...) segue o padrão em inglês; a descrição é em português.
 - **PR pequeno:** uma tarefa por PR.
 - **Limite:** no máximo **500 linhas alteradas** por PR (adições + remoções, testes incluídos). Não contam arquivos gerados: `Cargo.lock`, `package-lock.json`, `.sqlx/` e componentes gerados pela CLI do Untitled UI (em PR próprio `chore:`). Passou disso, dividir em PRs encadeados.
