@@ -20,12 +20,13 @@ WSL Ubuntu (ou Linux/macOS) com Docker, Rust (`rustup`) e Node LTS. Lista comple
 
 ```bash
 cp .env.example .env            # ajuste os valores
-docker compose up -d            # sobe o banco e a API
+docker compose up -d            # sobe o banco, a API e o frontend
 docker compose ps               # aguarde o status "healthy"
-curl localhost:8080/health      # {"status":"ok","database":"ok"}
 ```
 
-Depois de mudar o código do backend, use `docker compose up -d --build`.
+Abra http://localhost:5173. A API fica em http://localhost:8080.
+
+Mudanças em `frontend/src` aparecem na hora. Depois de mudar o backend ou as dependências do frontend, use `docker compose up -d --build`.
 
 ### Backend fora do Docker
 
@@ -39,7 +40,15 @@ curl localhost:8080/health      # {"status":"ok","database":"ok"}
 cargo test --workspace          # precisa do Postgres rodando e do .env na raiz
 ```
 
-O frontend entra no mesmo `docker compose up -d` quando o esqueleto dele for criado (plano M1).
+### Frontend fora do Docker
+
+```bash
+docker compose stop web         # libera a porta 5173
+cd frontend
+npm install
+npm run dev                     # http://localhost:5173
+npm run lint && npm run format:check && npm run typecheck && npm test
+```
 
 ## Documentação
 

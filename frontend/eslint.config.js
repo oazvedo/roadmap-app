@@ -9,11 +9,8 @@ const MAXIMO_LINHAS_POR_FUNCAO = 150;
 // Código gerado pela CLI do Untitled UI: não é editado à mão nem segue o nosso guia.
 const PASTAS_GERADAS = ["src/components/**", "src/providers/**", "src/styles/**", "src/utils/**"];
 
-// Página de exemplo do starter kit, substituída no próximo PR.
-const EXEMPLO_DO_STARTER = ["src/main.tsx", "src/pages/**", "src/hooks/**"];
-
 export default tseslint.config(
-    { ignores: ["dist", "coverage", ...PASTAS_GERADAS, ...EXEMPLO_DO_STARTER] },
+    { ignores: ["dist", "coverage", ...PASTAS_GERADAS] },
     js.configs.recommended,
     tseslint.configs.recommended,
     reactHooks.configs.flat.recommended,
