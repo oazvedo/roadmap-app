@@ -8,6 +8,7 @@ use infra::banco;
 use infra::configuracao::{Configuracao, ErroConfiguracao};
 use infra::saude::VerificadorBancoPostgres;
 use sqlx::PgPool;
+use sqlx::migrate::MigrateError;
 use tokio::net::TcpListener;
 
 use crate::estado_app::EstadoApp;
@@ -19,6 +20,8 @@ pub enum ErroInicializacao {
     Configuracao(#[from] ErroConfiguracao),
     #[error("DATABASE_URL inválida: {0}")]
     UrlBancoInvalida(#[from] sqlx::Error),
+    #[error("falha ao aplicar as migrations: {0}")]
+    Migrations(#[from] MigrateError),
     #[error("CORS_ALLOWED_ORIGIN inválida")]
     OrigemCorsInvalida,
     #[error("falha no servidor HTTP: {0}")]
@@ -29,6 +32,7 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
     let configuracao = Configuracao::carregar()?;
     let pool = banco::criar_pool(&configuracao.url_banco)?;
     let origem_cors = converter_origem_cors(&configuracao.origem_cors_permitida)?;
+    banco::aplicar_migrations(&pool).await?;
 
     let estado = montar_estado_app(pool);
     let app = rotas::montar_rotas(estado, origem_cors);

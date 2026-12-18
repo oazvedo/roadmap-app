@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO login_throttles (email_hash, failure_count, window_started_at)\n             VALUES ($1, 0, $2)\n             ON CONFLICT (email_hash) DO UPDATE SET email_hash = EXCLUDED.email_hash\n             RETURNING failure_count, window_started_at, blocked_until",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "failure_count",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "login_throttles",
+            "name": "failure_count"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "window_started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "login_throttles",
+            "name": "window_started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "blocked_until",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "login_throttles",
+            "name": "blocked_until"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a8355896ab6a0d402464115f3923710daf31af670bcca044f4017941d8457853"
+}
