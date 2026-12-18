@@ -2,4 +2,6 @@
 
 pub mod banco;
 pub mod configuracao;
+pub mod relogio;
 pub mod saude;
+pub mod seguranca;

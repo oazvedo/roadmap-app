@@ -141,10 +141,10 @@ impl HasherSenha for Banco {
 }
 
 impl GeradorTokenSessao for Banco {
-    fn gerar(&self) -> TokenSessao {
+    fn gerar(&self) -> Result<TokenSessao, ErroAplicacao> {
         let mut tokens = self.tokens.lock().unwrap();
         *tokens += 1;
-        TokenSessao::new(tokens.to_string())
+        Ok(TokenSessao::new(tokens.to_string()))
     }
 
     fn calcular_hash(&self, token: &TokenSessao) -> HashTokenSessao {

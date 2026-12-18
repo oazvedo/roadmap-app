@@ -40,7 +40,7 @@ impl AbrirSessao {
 
     pub async fn executar(&self, usuario: &Usuario) -> Result<SessaoAberta, ErroAplicacao> {
         let agora = self.relogio.agora();
-        let token = self.gerador_token.gerar();
+        let token = self.gerador_token.gerar()?;
         let hash = self.gerador_token.calcular_hash(&token);
         let sessao = Sessao::new(usuario.id(), hash, agora, &self.politica);
 
