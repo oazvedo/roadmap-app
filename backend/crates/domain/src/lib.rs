@@ -2,4 +2,5 @@
 //! Não depende de banco, HTTP nem de nenhum outro crate do projeto (docs/07 §4.1).
 
 pub mod compartilhado;
+pub mod sessoes;
 pub mod usuarios;
