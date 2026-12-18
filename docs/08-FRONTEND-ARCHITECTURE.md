@@ -64,6 +64,7 @@ frontend/
       skills/                   # RF-07, RF-08
       entrevistas/              # RF-09
       portfolio/                # RF-10
+      painel/                   # RF-12 (primeiros passos e resumo)
       conta/                    # RF-11 (exportar e excluir conta)
   tests/                        # setup do Vitest, handlers do MSW
 ```

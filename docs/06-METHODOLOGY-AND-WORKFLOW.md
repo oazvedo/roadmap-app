@@ -242,5 +242,5 @@ Audite o diff contra docs/specs/ usando o checklist do QG-03. Liste lacunas e de
 | M3 — Roadmap | RF-03, RF-04, EVAL-01 | Roadmap gerado, revisado e aceito por fase |
 | M4 — Acompanhamento | RF-05, RF-06, EVAL-02 | Diário e detecção de bloqueios |
 | M5 — Skills | RF-07, RF-08, EVAL-03/04 | Checklist e validação por evidência |
-| M6 — Entrevista e portfólio | RF-09, RF-10, EVAL-05/06 | Preparação para entrevistas e resumo de portfólio |
+| M6 — Entrevista, portfólio e painel | RF-09, RF-10, RF-12, EVAL-05/06 | Preparação para entrevistas, resumo de portfólio e painel inicial |
 | M7 — LGPD e lançamento | RF-11, revisão de segurança, backups | MVP pronto para uso |

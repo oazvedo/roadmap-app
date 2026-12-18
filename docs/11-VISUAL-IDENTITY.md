@@ -137,4 +137,54 @@ Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `n
 
 ## 7. Telas internas do app
 
-Seguem a mesma paleta, tipografia e componentes, com fundo liso `#F7F7F5` e conteúdo em cartões brancos. O layout das telas internas é especificado em cada RF, a partir do RF-03.
+> Referência visual: protótipo das telas internas, com e sem dados ([canvas](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR), acesso restrito).
+
+Seguem a mesma paleta, tipografia e componentes das telas públicas, sem a grade de fundo.
+
+### 7.1 Estrutura
+
+- **Casca:** menu lateral de 240 px (fundo `#FFFFFF`, borda sutil à direita) e área de conteúdo com fundo liso `#F7F7F5` e espaçamento de 32 px por 40 px.
+- **Largura útil:** até **1480 px**, pensada para telas de 1920 px. Abaixo de 960 px o menu empilha em cima do conteúdo.
+- **Cabeçalho da tela:** comentário técnico em mono e laranja de texto (`// diário de progresso`), título de 26/34 px e, quando ajuda, um parágrafo de até 640 px.
+- **Duas colunas:** conteúdo principal (3 partes) e coluna lateral (2 partes), com 24 px entre elas. A lateral traz contexto da própria tela (resumo, histórico, prévia), nunca enfeite. Abaixo de 960 px a lateral desce para baixo do principal.
+- **Cartões:** os do [§5](#5-componentes), com sombra. Só uma ação primária laranja por tela.
+
+### 7.2 Progresso
+
+- Barras de progresso usam `#111111` sobre a trilha `#D4D4D0`, nunca laranja: o laranja fica reservado à ação primária.
+- Toda barra tem `role="progressbar"` com `aria-valuenow`, `aria-valuemin`, `aria-valuemax` e `aria-label`, e mostra a porcentagem em mono.
+- Cada skill do checklist tem a sua barra fina (6 px) com a porcentagem à direita (RF-07).
+
+### 7.3 Roadmap em trilha
+
+Fases numeradas numa linha vertical contínua. O nó de cada fase tem 40 px: preenchido com `✓` quando concluída, contorno escuro de 2 px quando em andamento, contorno claro quando proposta. O trecho de linha abaixo de uma fase concluída é escuro; os demais são `#D4D4D0`. Cada cartão de fase mostra os grupos Tópicos, Skills e Soft skills como selos em mono.
+
+### 7.4 Conversa de roadmap (RF-03)
+
+Cartão de conversa com balões: a IA em `#F7F7F5` com borda sutil, a pessoa em `#111111` com texto `#F7F7F5`. O campo de resposta fica fixo na base do cartão. Durante a geração, a barra de progresso e a etapa atual aparecem como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
+
+### 7.5 Seleção de provedor (RF-02)
+
+Cada provedor é um cartão com ícone de 40 px num quadrado de borda sutil, nome e descrição curta. O selecionado leva borda `#111111` e fundo `#F7F7F5`.
+
+## 8. Estados vazios
+
+Toda tela interna que lista ou resume dados tem dois estados desenhados: **com dados** e **vazio** (conta nova). O vazio nunca é uma tela em branco; ele ensina o próximo passo.
+
+Anatomia, nesta ordem:
+
+1. Comentário técnico em mono cinza, dizendo a situação (`// histórico vazio`).
+2. Título de 26/34 px que diz o que falta ou o que aparece ali.
+3. Uma ou duas frases dizendo o motivo e o que a pessoa ganha.
+4. **Uma** ação principal. Se a ação depende de outra tela, é um link para ela; se não puder ser feita ainda, o botão aparece desativado e a frase explica o que falta.
+5. Quando ajuda a entender, uma prévia de exemplo, em janela de terminal ou cartão tracejado, sempre com o selo **exemplo**. Dados inventados nunca aparecem sem o selo.
+
+| Tela | Estado vazio |
+|---|---|
+| Painel | Primeiros passos "N de 4", prévia de roadmap de exemplo e o que abre depois (RF-12) |
+| Roadmap | Explica o que é, botão "Criar roadmap" e três cartões: Tópicos, Skills, Soft skills |
+| Diário | Formulário já utilizável, perguntas que ajudam a começar e a dica de que 3 notas bastam para a IA analisar |
+| Bloqueios | Progresso "0 de 3 notas", "Escrever nota" como ação e "Analisar progresso" desativado |
+| Skills | Checklist de exemplo e os três status explicados |
+| Entrevista | Formulário utilizável e histórico vazio com o que se recebe no fim |
+| Portfólio | Abas e botão desativados, contadores zerados e link para o roadmap |
