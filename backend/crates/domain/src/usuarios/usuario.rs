@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use super::{Email, HashSenha};
 use crate::compartilhado::UsuarioId;
@@ -7,9 +7,9 @@ pub struct DadosUsuario {
     pub id: UsuarioId,
     pub email: Email,
     pub hash_senha: HashSenha,
-    pub aceite_privacidade_em: DateTime<Utc>,
-    pub criado_em: DateTime<Utc>,
-    pub atualizado_em: DateTime<Utc>,
+    pub aceite_privacidade_em: OffsetDateTime,
+    pub criado_em: OffsetDateTime,
+    pub atualizado_em: OffsetDateTime,
 }
 
 #[derive(Debug, Clone)]
@@ -17,17 +17,17 @@ pub struct Usuario {
     id: UsuarioId,
     email: Email,
     hash_senha: HashSenha,
-    aceite_privacidade_em: DateTime<Utc>,
-    criado_em: DateTime<Utc>,
-    atualizado_em: DateTime<Utc>,
+    aceite_privacidade_em: OffsetDateTime,
+    criado_em: OffsetDateTime,
+    atualizado_em: OffsetDateTime,
 }
 
 impl Usuario {
     pub fn new(
         email: Email,
         hash_senha: HashSenha,
-        aceite_privacidade_em: DateTime<Utc>,
-        agora: DateTime<Utc>,
+        aceite_privacidade_em: OffsetDateTime,
+        agora: OffsetDateTime,
     ) -> Self {
         Self {
             id: UsuarioId::new(),
@@ -51,15 +51,15 @@ impl Usuario {
         &self.hash_senha
     }
 
-    pub fn aceite_privacidade_em(&self) -> DateTime<Utc> {
+    pub fn aceite_privacidade_em(&self) -> OffsetDateTime {
         self.aceite_privacidade_em
     }
 
-    pub fn criado_em(&self) -> DateTime<Utc> {
+    pub fn criado_em(&self) -> OffsetDateTime {
         self.criado_em
     }
 
-    pub fn atualizado_em(&self) -> DateTime<Utc> {
+    pub fn atualizado_em(&self) -> OffsetDateTime {
         self.atualizado_em
     }
 }

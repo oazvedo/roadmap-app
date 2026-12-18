@@ -44,8 +44,8 @@ Quatro camadas, cada uma é um **crate** do workspace. O compilador impede depen
 
 | Crate | Pode depender de | Não pode depender de |
 |---|---|---|
-| `domain` | `std`, `uuid`, `chrono`, `thiserror` | qualquer outro crate do projeto; `sqlx`, `axum`, `serde`, `reqwest`, `tokio` |
-| `application` | `domain`, `async-trait`, `thiserror`, `uuid`, `chrono` | `infra`, `api`, `sqlx`, `axum`, `reqwest` |
+| `domain` | `std`, `uuid`, `time`, `thiserror` | qualquer outro crate do projeto; `sqlx`, `axum`, `serde`, `reqwest`, `tokio` |
+| `application` | `domain`, `async-trait`, `thiserror`, `uuid`, `time` | `infra`, `api`, `sqlx`, `axum`, `reqwest` |
 | `infra` | `application`, `domain`, `sqlx`, `reqwest`, `aes-gcm`, `argon2`, `serde` | `api` |
 | `api` | `application`, `domain`, `infra` (só no `inicializacao.rs`), `axum`, `serde` | — |
 
@@ -142,11 +142,11 @@ pub struct Fase {
     ordem: u16,
     titulo: String,
     status: StatusFase,
-    aceita_em: Option<DateTime<Utc>>,
+    aceita_em: Option<OffsetDateTime>,
 }
 
 impl Fase {
-    pub fn aceitar(&mut self, agora: DateTime<Utc>) -> Result<(), ErroRoadmap> {
+    pub fn aceitar(&mut self, agora: OffsetDateTime) -> Result<(), ErroRoadmap> {
         if self.status != StatusFase::Proposta {
             return Err(ErroRoadmap::FaseNaoEstaProposta);
         }
@@ -195,7 +195,7 @@ pub trait RepositorioTarefas: Send + Sync {
 pub struct EntradaCriarNota {
     pub usuario_id: UsuarioId,
     pub conteudo: String,
-    pub data_nota: NaiveDate,
+    pub data_nota: Date,
     pub ids_tarefas: Vec<TarefaId>,
 }
 
