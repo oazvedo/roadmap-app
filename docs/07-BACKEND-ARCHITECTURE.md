@@ -128,7 +128,6 @@ backend/
 - Funções puras, sem `async`, sem I/O. Fácil de testar com TDD.
 
 ```rust
-/// Status de uma fase do roadmap (04-DATA-MODEL §4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusFase {
     Proposta,
@@ -147,7 +146,6 @@ pub struct Fase {
 }
 
 impl Fase {
-    /// RF-04: só uma fase proposta pode ser aceita.
     pub fn aceitar(&mut self, agora: DateTime<Utc>) -> Result<(), ErroRoadmap> {
         if self.status != StatusFase::Proposta {
             return Err(ErroRoadmap::FaseNaoEstaProposta);
@@ -201,7 +199,6 @@ pub struct EntradaCriarNota {
     pub ids_tarefas: Vec<TarefaId>,
 }
 
-/// RF-05: registra uma nota diária, opcionalmente vinculada a tarefas.
 pub struct CriarNota {
     repositorio_notas: Arc<dyn RepositorioNotas>,
     repositorio_tarefas: Arc<dyn RepositorioTarefas>,
@@ -227,7 +224,6 @@ impl CriarNota {
         Ok(SaidaNota::a_partir_de(&nota))
     }
 
-    /// CA-05.3: não é possível vincular nota a tarefa de outro usuário.
     async fn garantir_tarefas_do_usuario(
         &self,
         usuario_id: UsuarioId,
@@ -338,7 +334,7 @@ O código deve ser lido como um texto. Quando houver dúvida entre "curto e espe
 9. **Sem macros próprias** (`macro_rules!`). Só `derive`, `sqlx::query_as!` e as macros de teste.
 10. **Sem números e strings mágicas**: constantes nomeadas (`const TAMANHO_MAXIMO_PAGINA: u32 = 100;`).
 11. **Tipos explícitos** quando o tipo não é óbvio pela linha (`let fases: Vec<Fase> = ...`).
-12. **Sem código comentado ou morto.** Comentários explicam o *porquê*; `///` em itens públicos citando o RF/RNF quando houver.
+12. **Comentários: o mínimo possível.** Nomes claros explicam o código; comente só um *porquê* que o código não mostra. Sem `///` por padrão e sem código comentado ou morto.
 13. **Early return** em vez de `if` aninhado.
 14. Um tipo público principal por arquivo; arquivos acima de ~300 linhas devem ser divididos.
 
