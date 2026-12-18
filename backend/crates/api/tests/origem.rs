@@ -1,5 +1,7 @@
 #![allow(clippy::unwrap_used)]
 
+mod comum;
+
 use api::inicializacao::montar_estado_app;
 use api::rotas::montar_rotas;
 use axum::body::Body;
@@ -14,7 +16,10 @@ const URL_BANCO_INEXISTENTE: &str = "postgres://ninguem:senha@127.0.0.1:1/inexis
 
 async fn chamar(metodo: Method, origem: Option<&str>) -> Response {
     let pool = infra::banco::criar_pool(URL_BANCO_INEXISTENTE).unwrap();
-    let app = montar_rotas(montar_estado_app(pool), HeaderValue::from_static(ORIGEM_FRONTEND));
+    let app = montar_rotas(
+        montar_estado_app(pool, comum::politica()).unwrap(),
+        HeaderValue::from_static(ORIGEM_FRONTEND),
+    );
     let mut requisicao = Request::builder().method(metodo).uri("/health");
     if let Some(origem) = origem {
         requisicao = requisicao.header(header::ORIGIN, origem);

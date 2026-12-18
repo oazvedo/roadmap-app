@@ -3,6 +3,7 @@
 pub mod endpoints;
 pub mod erros;
 pub mod estado_app;
+pub mod extratores;
 pub mod inicializacao;
 pub mod middlewares;
 pub mod rotas;

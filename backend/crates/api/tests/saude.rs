@@ -2,6 +2,8 @@
 // O clippy.toml já libera unwrap em funções de teste, mas não nas funções auxiliares deste arquivo.
 #![allow(clippy::unwrap_used)]
 
+mod comum;
+
 use api::inicializacao::montar_estado_app;
 use api::rotas::montar_rotas;
 use axum::body::Body;
@@ -21,7 +23,7 @@ struct RespostaRecebida {
 }
 
 async fn chamar_health(pool: PgPool) -> RespostaRecebida {
-    let estado = montar_estado_app(pool);
+    let estado = montar_estado_app(pool, comum::politica()).unwrap();
     let app = montar_rotas(estado, HeaderValue::from_static(ORIGEM_FRONTEND));
     let requisicao = Request::get("/health").body(Body::empty()).unwrap();
 

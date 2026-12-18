@@ -2,15 +2,16 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, header};
 use axum::middleware::from_fn_with_state;
-use axum::routing::get;
+use axum::routing::{get, post};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
 
-use crate::endpoints::saude;
+use crate::endpoints::{autenticacao, saude};
 use crate::estado_app::EstadoApp;
+use crate::middlewares::autenticar::autenticar;
 use crate::middlewares::conferir_origem::conferir_origem;
 
 const CABECALHO_ID_REQUISICAO: &str = "x-request-id";
@@ -28,8 +29,16 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
         .layer(criar_camada_cors(origem_cors.clone()))
         .layer(from_fn_with_state(origem_cors, conferir_origem));
 
+    let rotas_autenticadas = Router::new()
+        .route("/auth/me", get(autenticacao::handlers::usuario_atual))
+        .route_layer(from_fn_with_state(estado.clone(), autenticar));
+
     Router::new()
         .route("/health", get(saude::handlers::verificar_saude))
+        .route("/auth/signup", post(autenticacao::handlers::cadastrar))
+        .route("/auth/login", post(autenticacao::handlers::entrar))
+        .route("/auth/logout", post(autenticacao::handlers::sair))
+        .merge(rotas_autenticadas)
         .layer(camadas_http)
         .with_state(estado)
 }

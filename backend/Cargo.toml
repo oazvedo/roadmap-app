@@ -15,6 +15,7 @@ infra = { path = "crates/infra" }
 argon2 = "0.6"
 async-trait = "0.1"
 axum = "0.8"
+axum-extra = { version = "0.12", features = ["cookie"] }
 base64 = "0.23"
 time = { version = "0.3", default-features = false, features = ["std"] }
 dotenvy = "0.15"
