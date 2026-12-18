@@ -9,6 +9,7 @@ publish = false
 
 [workspace.dependencies]
 application = { path = "crates/application" }
+domain = { path = "crates/domain" }
 infra = { path = "crates/infra" }
 
 async-trait = "0.1"
