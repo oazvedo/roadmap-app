@@ -46,6 +46,6 @@ pub trait HasherSenha: Send + Sync {
 }
 
 pub trait GeradorTokenSessao: Send + Sync {
-    fn gerar(&self) -> TokenSessao;
+    fn gerar(&self) -> Result<TokenSessao, ErroAplicacao>;
     fn calcular_hash(&self, token: &TokenSessao) -> HashTokenSessao;
 }
