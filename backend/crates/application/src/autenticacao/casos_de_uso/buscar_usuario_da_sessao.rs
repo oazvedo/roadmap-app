@@ -3,7 +3,7 @@ use std::sync::Arc;
 use domain::compartilhado::UsuarioId;
 use domain::sessoes::{PoliticaSessao, TokenSessao};
 use domain::usuarios::Email;
-use time::OffsetDateTime;
+use time::Duration;
 
 use crate::autenticacao::portas::{GeradorTokenSessao, RepositorioSessoes, RepositorioUsuarios};
 use crate::compartilhado::{ErroAplicacao, Relogio};
@@ -13,7 +13,7 @@ pub struct UsuarioAutenticado {
     pub usuario_id: UsuarioId,
     pub email: Email,
     /// Preenchido quando a sessão foi renovada e o cookie precisa ser reenviado.
-    pub renovada_ate: Option<OffsetDateTime>,
+    pub renovada_por: Option<Duration>,
 }
 
 pub struct BuscarUsuarioDaSessao {
@@ -55,25 +55,23 @@ impl BuscarUsuarioDaSessao {
             return Err(ErroAplicacao::NaoAutenticado);
         };
 
-        let mut renovada_ate = None;
+        let mut renovada_por = None;
         if sessao.precisa_renovar(agora, &self.politica) {
             sessao.renovar(agora, &self.politica);
             self.repositorio_sessoes.atualizar_validade(&sessao).await?;
-            renovada_ate = Some(sessao.expira_em());
+            renovada_por = Some(sessao.expira_em() - agora);
         }
 
         Ok(UsuarioAutenticado {
             usuario_id,
             email: usuario.email().clone(),
-            renovada_ate,
+            renovada_por,
         })
     }
 }
 
 #[cfg(test)]
 mod testes {
-    use time::Duration;
-
     use super::*;
     use crate::autenticacao::casos_de_uso::{Cadastrar, EntradaCadastrar};
     use crate::autenticacao::fakes::{Banco, abridor, politica};
@@ -106,11 +104,11 @@ mod testes {
         let buscar = caso(&banco);
 
         let logo = buscar.executar(TokenSessao::new(token.clone())).await.unwrap();
-        assert_eq!(logo.renovada_ate, None);
+        assert_eq!(logo.renovada_por, None);
 
         banco.avancar(Duration::hours(2));
         let depois = buscar.executar(TokenSessao::new(token)).await.unwrap();
-        assert_eq!(depois.renovada_ate, Some(banco.agora() + Duration::hours(24)));
+        assert_eq!(depois.renovada_por, Some(Duration::hours(24)));
     }
 
     #[tokio::test]

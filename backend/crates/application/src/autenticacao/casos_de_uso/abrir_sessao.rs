@@ -3,7 +3,7 @@ use std::sync::Arc;
 use domain::compartilhado::UsuarioId;
 use domain::sessoes::{PoliticaSessao, Sessao, TokenSessao};
 use domain::usuarios::{Email, Usuario};
-use time::OffsetDateTime;
+use time::Duration;
 
 use crate::autenticacao::portas::{GeradorTokenSessao, RepositorioSessoes};
 use crate::compartilhado::{ErroAplicacao, Relogio};
@@ -13,7 +13,7 @@ pub struct SessaoAberta {
     pub usuario_id: UsuarioId,
     pub email: Email,
     pub token: TokenSessao,
-    pub expira_em: OffsetDateTime,
+    pub validade: Duration,
 }
 
 pub struct AbrirSessao {
@@ -53,7 +53,7 @@ impl AbrirSessao {
             usuario_id: usuario.id(),
             email: usuario.email().clone(),
             token,
-            expira_em: sessao.expira_em(),
+            validade: sessao.expira_em() - agora,
         })
     }
 }
