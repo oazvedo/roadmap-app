@@ -1,6 +1,7 @@
 use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, header};
+use axum::middleware::from_fn_with_state;
 use axum::routing::get;
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
@@ -10,6 +11,7 @@ use tracing::{Level, Span};
 
 use crate::endpoints::saude;
 use crate::estado_app::EstadoApp;
+use crate::middlewares::conferir_origem::conferir_origem;
 
 const CABECALHO_ID_REQUISICAO: &str = "x-request-id";
 
@@ -23,7 +25,8 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(camada_de_log)
         .layer(PropagateRequestIdLayer::x_request_id())
-        .layer(criar_camada_cors(origem_cors));
+        .layer(criar_camada_cors(origem_cors.clone()))
+        .layer(from_fn_with_state(origem_cors, conferir_origem));
 
     Router::new()
         .route("/health", get(saude::handlers::verificar_saude))
@@ -56,6 +59,13 @@ fn ler_id_requisicao(requisicao: &Request<Body>) -> String {
 fn criar_camada_cors(origem: HeaderValue) -> CorsLayer {
     CorsLayer::new()
         .allow_origin(origem)
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+        ])
+        .allow_credentials(true)
         .allow_headers([header::CONTENT_TYPE])
 }
