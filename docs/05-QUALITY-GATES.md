@@ -89,7 +89,6 @@ Verificações que entram no workflow quando existir o que verificar:
 | # | Entra com |
 |---|---|
 | 2.7 Cobertura de módulos críticos | O primeiro módulo crítico (RF-02) |
-| 2.12 Migrations e 2.13 metadados do sqlx | A primeira migration (RF-01) |
 | 2.14 Tamanho do PR | Por enquanto, conferido no checklist do PR |
 
 **Testes de integração obrigatórios**
