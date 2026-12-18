@@ -40,6 +40,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | 4 | **Checklist de skills por fase**: a IA marca skills dominadas x faltantes; o usuário pode colar link de curso ou projeto para **validação por evidência** | RF-07, RF-08 |
 | 5 | **Modo entrevista simulada**: a IA faz perguntas técnicas do cargo-alvo e dá **feedback no estilo hiring manager** | RF-09 |
 | 6 | **Gerador de resumo de portfólio** ao fim de cada fase (post de LinkedIn / resumo de README do GitHub do que foi construído) | RF-10 |
+| 7 | **Painel inicial**: primeiros passos para conta nova e resumo do que fazer agora, sem chamar a IA | RF-12 |
 
 ## 5. Fora de escopo do MVP (V2 / Backlog)
 

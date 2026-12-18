@@ -18,6 +18,7 @@
 | RF-09 | Entrevista simulada com feedback | Should | Proposto |
 | RF-10 | Resumo de portfólio por fase | Should | Proposto |
 | RF-11 | Exportação e exclusão de dados da conta | Must | Proposto |
+| RF-12 | Painel e primeiros passos | Should | Proposto |
 
 ---
 
@@ -166,7 +167,7 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 
 ## RF-03 — Geração de roadmap por IA
 
-**Descrição:** A partir do cargo-alvo e do contexto do usuário, a IA gera um roadmap com fases ordenadas, cada uma com objetivo, duração estimada, tarefas e skills.
+**Descrição:** A partir do cargo-alvo e do contexto do usuário, a IA gera um roadmap com fases ordenadas, cada uma com objetivo, duração estimada, tópicos de estudo, tarefas e skills (técnicas e comportamentais).
 
 **Entradas**
 | Campo | Obrigatório | Regra |
@@ -179,10 +180,16 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 | Prazo desejado | Não | Data futura |
 | Objetivos/observações | Não | Até 2.000 caracteres |
 
+**Fluxo de entrada (conversa)**
+- A interface é uma conversa em etapas, não um formulário: a IA pergunta primeiro o **cargo atual**, depois o **cargo-alvo**.
+- Em seguida oferece a etapa opcional "Quer detalhar?" com os demais campos (anos de experiência, stack, horas por semana, prazo, objetivos e observações). A pessoa pode pular e ir direto à geração.
+- As mesmas validações da tabela acima valem em cada resposta; uma resposta inválida mostra o erro e repete a pergunta, sem chamar o provedor de IA.
+- Durante a geração, o progresso mostra etapas nomeadas e um percentual: pesquisando o que o cargo-alvo exige, mapeando tópicos de estudo, levantando skills técnicas, levantando soft skills e organizando em etapas.
+
 **Regras**
 - O roadmap é criado com status `draft`; as fases nascem com status `proposed`.
 - Saída do LLM em JSON validado contra schema (RNF-13). Se inválida, 1 retry automático com instrução de correção; se falhar de novo, erro amigável.
-- Entre 3 e 8 fases; cada fase com 3 a 15 tarefas e 3 a 12 skills.
+- Entre 3 e 8 fases; cada fase com 3 a 12 tópicos, 3 a 15 tarefas e 3 a 12 skills, com pelo menos 1 skill comportamental (`soft`).
 - Progresso exibido durante a geração (streaming/etapas), com limite de tempo (RNF-06).
 - O usuário pode ter vários roadmaps, mas apenas um `active` por vez.
 
@@ -192,6 +199,9 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - CA-03.3: Durante a geração, a UI mostra estado de progresso.
 - CA-03.4: Saída inválida após retry → mensagem de erro e nenhum roadmap parcial salvo.
 - CA-03.5: Timeout → usuário pode tentar de novo sem perder as entradas preenchidas.
+- CA-03.6: A conversa pergunta o cargo atual e depois o cargo-alvo, nessa ordem.
+- CA-03.7: A etapa de detalhes é opcional: pular leva direto à geração.
+- CA-03.8: Cada fase gerada traz tópicos, tarefas e skills, com pelo menos uma skill comportamental.
 
 ~~~gherkin
 # language: pt
@@ -209,6 +219,13 @@ Funcionalidade: RF-03 Geração de roadmap por IA
     E recebo um roadmap em rascunho com entre 3 e 8 fases
     E cada fase contém objetivo, tarefas e skills
     E todas as fases estão com status "proposta"
+
+  Cenário: Conversa em etapas
+    Quando abro a geração de roadmap
+    Então a IA pergunta "qual é o seu cargo atual?"
+    E depois de eu responder, pergunta qual cargo quero alcançar
+    E depois de eu responder, oferece detalhar com campos opcionais
+    E posso pular os detalhes e iniciar a geração
 
   Cenário: Cargo-alvo obrigatório
     Dado que deixo o cargo-alvo em branco
@@ -233,7 +250,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 
 ## RF-04 — Revisão, edição e aceite de fases
 
-**Descrição:** O usuário revisa cada fase proposta, pode editar (título, objetivo, tarefas, skills, ordem) e aceita fase a fase. O roadmap fica `active` quando pelo menos a primeira fase é aceita.
+**Descrição:** O usuário revisa cada fase proposta, pode editar (título, objetivo, tópicos, tarefas, skills, ordem) e aceita fase a fase. O roadmap fica `active` quando pelo menos a primeira fase é aceita.
 
 **Regras**
 - Status da fase: `proposed` → `accepted` → `in_progress` → `completed`; também `rejected`.
@@ -241,6 +258,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - É possível pedir à IA para **regenerar uma fase** com instruções do usuário (ex.: "mais foco em gestão de pessoas").
 - Editar uma fase aceita mantém o status `accepted`, mas registra `updated_at`.
 - Concluir fase exige todas as tarefas obrigatórias concluídas (ou marcadas como dispensadas pelo usuário).
+- O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
 
 **Critérios de aceite**
 - CA-04.1: Aceitar fase muda seu status para `accepted`.
@@ -248,6 +266,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - CA-04.3: Edições do usuário são persistidas e não são sobrescritas pela IA sem ação explícita.
 - CA-04.4: Regenerar fase substitui apenas aquela fase e mantém as demais.
 - CA-04.5: Não é possível aceitar a fase N+1 se a fase N não estiver aceita.
+- CA-04.6: A fase exibe tópicos, skills técnicas e soft skills em grupos separados.
 
 ~~~gherkin
 # language: pt
@@ -393,12 +412,17 @@ Funcionalidade: RF-06 Detecção de bloqueios por IA
 - Origem do status: `ai` | `user` | `evidence`.
 - Marcação manual do usuário tem precedência sobre avaliação automática posterior (a IA pode sugerir, mas não sobrescreve decisão do usuário).
 - A avaliação por IA só sugere `mastered` quando há evidência (tarefas concluídas, notas ou validação de link).
+- Tipo da skill: `hard` (técnica) ou `soft` (comportamental); o checklist mostra os dois grupos.
+- Cada skill pode ser ligada a tarefas da mesma fase. O **progresso individual** é derivado: tarefas `done` dividido pelas tarefas ligadas que não foram `skipped`, arredondado em número inteiro.
+- Skill `mastered` mostra sempre 100%, mesmo com tarefas abertas: a decisão do usuário ou a evidência prevalece. Skill sem tarefas ligadas mostra 0%, ou 100% se `mastered`.
 
 **Critérios de aceite**
 - CA-07.1: Checklist exibe todas as skills da fase com status atual.
 - CA-07.2: Avaliação por IA atualiza apenas skills cuja origem não é `user`.
 - CA-07.3: Usuário pode alterar manualmente qualquer status.
 - CA-07.4: Percentual de skills dominadas é exibido por fase.
+- CA-07.5: Cada skill do checklist exibe uma barra de progresso individual com a porcentagem.
+- CA-07.6: O progresso individual acompanha as tarefas ligadas e o status, conforme as regras acima.
 
 ~~~gherkin
 # language: pt
@@ -419,6 +443,12 @@ Funcionalidade: RF-07 Checklist de skills por fase
     Quando a IA reavalia as skills da fase 1 e considera "Arquitetura de software" faltante
     Então "Arquitetura de software" continua "dominada"
     E vejo a sugestão da IA como recomendação, sem alterar meu status
+
+  Cenário: Progresso individual da skill
+    Dado que "Code review" está ligada a 4 tarefas e 3 estão concluídas
+    Então vejo "75%" na barra de "Code review"
+    Quando marco "Code review" como "dominada"
+    Então vejo "100%" na barra de "Code review"
 
   Cenário: Percentual de domínio
     Dado que 1 de 3 skills da fase 1 está "dominada"
@@ -613,4 +643,54 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
     E confirmo digitando meu e-mail
     Então minha conta e todos os meus dados são excluídos
     E não consigo mais fazer login
+~~~
+
+---
+
+## RF-12 — Painel e primeiros passos
+
+**Descrição:** Página inicial da área logada. Sem roadmap, guia a pessoa pelos primeiros passos; com roadmap, resume onde ela está e o que fazer agora. Define também o padrão de estado vazio das telas internas.
+
+**Regras**
+- Um único endpoint de leitura (`GET /painel`) devolve tudo o que a página precisa. Ele não chama o provedor de IA, então não gasta a chave do usuário.
+- **Primeiros passos**, derivados dos dados, sem estado salvo: (1) chave de IA válida configurada (RF-02), (2) roadmap criado (RF-03), (3) primeira nota escrita (RF-05), (4) primeira entrevista concluída (RF-09). Os passos 3 e 4 ficam bloqueados enquanto não houver roadmap. A tela mostra "N de 4".
+- **Sem roadmap:** mostra os primeiros passos, uma prévia de exemplo da estrutura do roadmap (identificada como exemplo) e o que abre depois dele.
+- **Com roadmap ativo:** fase atual com progresso; cartões de bloqueios abertos, skills da fase e última entrevista; até 3 notas recentes; **Esta semana** (até 5 tarefas da fase em andamento, as em andamento primeiro, depois as a fazer, por ordem); **Constância** (quais dos últimos 7 dias têm nota); **Foco sugerido** (o bloqueio aberto de maior severidade, com link para ele).
+- **Com roadmap em rascunho** (nenhuma fase aceita): em vez da fase atual, mostra o rascunho com link para revisar as fases.
+- Constância e foco são só da própria pessoa: não há ranking nem compartilhamento. Gamificação pública continua fora de escopo ([01 §5](./01-VISION-AND-SCOPE.md#5-fora-de-escopo-do-mvp-v2--backlog)).
+- **Estados vazios:** toda tela interna que lista ou resume dados tem um estado vazio com título, explicação de uma ou duas frases e uma ação principal ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
+
+**Critérios de aceite**
+- CA-12.1: Conta sem roadmap vê os 4 passos com "N de 4"; os passos 3 e 4 aparecem bloqueados.
+- CA-12.2: Um passo passa a concluído quando o dado correspondente passa a existir, sem ação manual.
+- CA-12.3: Com roadmap ativo, o painel mostra a fase atual, o progresso e as tarefas da semana.
+- CA-12.4: A constância mostra os dias com nota nos últimos 7 dias, só do próprio usuário.
+- CA-12.5: O foco sugerido mostra o bloqueio aberto mais grave; sem bloqueios abertos, não aparece.
+- CA-12.6: Abrir o painel não faz chamada ao provedor de IA.
+- CA-12.7: Nenhum dado de outro usuário aparece no painel (RNF-09).
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-12 Painel e primeiros passos
+
+  Cenário: Conta nova sem roadmap
+    Dado que estou autenticada, configurei minha chave de IA e ainda não tenho roadmap
+    Quando abro o painel
+    Então vejo "1 de 4" nos primeiros passos
+    E o passo "Criar o seu roadmap" é a ação principal
+    E os passos "primeira nota" e "entrevista simulada" aparecem bloqueados
+
+  Cenário: Passo concluído automaticamente
+    Dado que estou no painel sem roadmap
+    Quando crio um roadmap
+    E volto ao painel
+    Então vejo "2 de 4" nos primeiros passos
+
+  Cenário: Painel com roadmap ativo
+    Dado que tenho um roadmap ativo com a fase 2 em andamento e 2 bloqueios abertos
+    Quando abro o painel
+    Então vejo a fase 2 com seu progresso
+    E vejo até 5 tarefas em "Esta semana"
+    E vejo o bloqueio mais grave em "Foco sugerido"
+    E nenhuma chamada ao provedor de IA é feita
 ~~~

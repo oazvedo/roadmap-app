@@ -21,6 +21,7 @@ erDiagram
 
     NOTE }o--o{ TASK : "vinculada a (NOTE_TASK)"
     NOTE }o--o{ SKILL : "menciona (NOTE_SKILL)"
+    SKILL }o--o{ TASK : "avança com (SKILL_TASK)"
 
     SKILL ||--o{ SKILL_VALIDATION : "comprovada por"
     TASK ||--o{ BLOCKER : "pode ter"
@@ -67,6 +68,7 @@ erDiagram
         int order_index
         varchar title
         text objective
+        jsonb topics
         varchar status
         int estimated_weeks
         timestamptz accepted_at
@@ -99,11 +101,16 @@ erDiagram
         uuid note_id FK
         uuid skill_id FK
     }
+    SKILL_TASK {
+        uuid skill_id FK
+        uuid task_id FK
+    }
     SKILL {
         uuid id PK
         uuid phase_id FK
         varchar name
         varchar category
+        varchar kind
         varchar status
         varchar status_source
         timestamptz evaluated_at
@@ -256,6 +263,7 @@ erDiagram
 | title | VARCHAR(160) | NOT NULL |
 | objective | TEXT | NOT NULL |
 | description | TEXT | NULL |
+| topics | JSONB | NOT NULL, default `[]`, array de strings (3–12 itens de até 120 caracteres) |
 | estimated_weeks | SMALLINT | NULL, 1–52 |
 | status | VARCHAR(20) | NOT NULL, IN (`proposed`, `accepted`, `in_progress`, `completed`, `rejected`), default `proposed` |
 | generated_by | VARCHAR(10) | NOT NULL, IN (`ai`, `user`) |
@@ -326,6 +334,7 @@ erDiagram
 | name | VARCHAR(160) | NOT NULL |
 | description | TEXT | NULL |
 | category | VARCHAR(30) | NULL, IN (`technical`, `architecture`, `leadership`, `communication`, `process`, `other`) |
+| kind | VARCHAR(10) | NOT NULL, IN (`hard`, `soft`), default `hard` (grupo exibido no checklist; `category` continua sendo o tema) |
 | status | VARCHAR(20) | NOT NULL, IN (`missing`, `in_progress`, `mastered`), default `missing` |
 | status_source | VARCHAR(10) | NOT NULL, IN (`ai`, `user`, `evidence`, `default`), default `default` |
 | ai_suggested_status | VARCHAR(20) | NULL (sugestão quando o usuário definiu manualmente) |
@@ -492,6 +501,17 @@ Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail
 
 **Regras:** login com sucesso apaga a linha; falha fora da janela reinicia a contagem; a 5ª falha dentro da janela define `blocked_until = agora + 15 min`.
 
+### 2.19 SkillTask (vínculo N:N, base do progresso individual da skill)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| skill_id | UUID | FK → Skill.id, ON DELETE CASCADE |
+| task_id | UUID | FK → Task.id, ON DELETE CASCADE |
+
+**Restrições:** PK composta `(skill_id, task_id)`. Regra de aplicação: skill e tarefa devem ser da mesma fase. **Índices:** `INDEX(task_id)`.
+
+**Regras:** o progresso da skill (RF-07) não é coluna: é calculado com as tarefas ligadas (`done` dividido por ligadas que não são `skipped`).
+
 ---
 
 ## 3. Relacionamentos
@@ -503,6 +523,7 @@ Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail
 | Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
 | Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |
 | Note | N:N | Skill (via NoteSkill) | CASCADE nos vínculos |
+| Skill | N:N | Task (via SkillTask) | CASCADE nos vínculos |
 | Skill | 1:N | SkillValidation | CASCADE |
 | Task / Skill | 1:N | Blocker | CASCADE |
 | InterviewSession | 1:N | InterviewMessage | CASCADE |
@@ -528,7 +549,7 @@ InterviewSession: in_progress -> completed | ended_early
 ## 5. Regras de integridade
 
 1. Todo acesso filtra por `user_id` do usuário autenticado (RNF-09).
-2. Vínculos NoteTask/NoteSkill só entre registros do mesmo usuário.
+2. Vínculos NoteTask/NoteSkill só entre registros do mesmo usuário; SkillTask só entre registros da mesma fase.
 3. Fase N+1 só pode ser aceita se a fase N estiver `accepted`, `in_progress` ou `completed` (RF-04).
 4. `Skill.status_source = user` impede sobrescrita automática (RF-07).
 5. Exclusão de conta remove em cascata todas as entidades, inclusive `LlmProviderConfig` (RF-11).
