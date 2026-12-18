@@ -37,7 +37,7 @@ type PropsListaServicos = {
 
 function ListaServicos({ saude }: PropsListaServicos) {
     return (
-        <ul className="divide-y divide-secondary rounded-xl border border-secondary">
+        <ul className="divide-y divide-secondary rounded-xl border border-secondary bg-primary">
             <ItemServico nome="API" estaDisponivel />
             <ItemServico nome="Banco de dados" estaDisponivel={saude.database === "ok"} />
         </ul>
