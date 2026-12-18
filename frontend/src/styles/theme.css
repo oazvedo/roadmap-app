@@ -1,8 +1,8 @@
 @theme {
     /* FONT FAMILY */
-    --font-body: var(--font-inter, "Inter"), -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    --font-display: var(--font-inter, "Inter"), -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    --font-mono: ui-monospace, "Roboto Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --font-body: "Inter Variable", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-display: "Space Grotesk Variable", "Inter Variable", -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
 
     /* FONT SIZE */
     --text-xs: calc(var(--spacing) * 3);
@@ -106,17 +106,28 @@
     --color-alpha-white: rgb(255 255 255);
     --color-alpha-black: rgb(0 0 0);
 
-    --color-brand-50: rgb(249 245 255);
-    --color-brand-100: rgb(244 235 255);
-    --color-brand-200: rgb(233 215 254);
-    --color-brand-300: rgb(214 187 251);
-    --color-brand-400: rgb(182 146 246);
-    --color-brand-500: rgb(158 119 237);
-    --color-brand-600: rgb(127 86 217);
-    --color-brand-700: rgb(105 65 198);
-    --color-brand-800: rgb(83 56 158);
-    --color-brand-900: rgb(66 48 125);
-    --color-brand-950: rgb(44 28 95);
+    --color-brand-50: rgb(255 244 239);
+    --color-brand-100: rgb(255 231 220);
+    --color-brand-200: rgb(255 205 184);
+    --color-brand-300: rgb(255 171 139);
+    --color-brand-400: rgb(255 130 84);
+    --color-brand-500: rgb(255 90 31);
+    --color-brand-600: rgb(255 90 31);
+    --color-brand-700: rgb(194 65 12);
+    --color-brand-800: rgb(154 52 10);
+    --color-brand-900: rgb(124 45 18);
+    --color-brand-950: rgb(67 20 7);
+
+    --color-neutral-50: rgb(247 247 245);
+    --color-neutral-100: rgb(239 239 236);
+    --color-neutral-200: rgb(212 212 208);
+    --color-neutral-300: rgb(212 212 208);
+    --color-neutral-400: rgb(138 138 133);
+    --color-neutral-500: rgb(92 92 92);
+    --color-neutral-600: rgb(92 92 92);
+    --color-neutral-700: rgb(61 61 61);
+    --color-neutral-800: rgb(38 38 38);
+    --color-neutral-900: rgb(17 17 17);
 
     /* LIGHT MODE VARIABLES */
 
@@ -276,7 +287,7 @@
     /* TEXT COLORS */
     --color-text-primary: var(--color-neutral-900);
     --color-text-tertiary: var(--color-neutral-600);
-    --color-text-error-primary: var(--color-red-600);
+    --color-text-error-primary: rgb(180 35 24);
     --color-text-warning-primary: var(--color-yellow-600);
     --color-text-success-primary: var(--color-green-600);
     --color-text-secondary: var(--color-neutral-700);
@@ -284,7 +295,7 @@
     --color-text-tertiary_hover: var(--color-neutral-700);
     --color-text-brand-secondary: var(--color-brand-700);
     --color-text-placeholder: var(--color-neutral-500);
-    --color-text-brand-tertiary: var(--color-brand-600);
+    --color-text-brand-tertiary: var(--color-brand-700);
     --color-text-editor-icon-fg: var(--color-neutral-400);
     --color-text-editor-icon-fg_active: var(--color-neutral-500);
     --color-text-quaternary: var(--color-neutral-500);
@@ -293,16 +304,16 @@
     --color-text-secondary_on-brand: var(--color-brand-200);
     --color-text-tertiary_on-brand: var(--color-brand-200);
     --color-text-quaternary_on-brand: var(--color-brand-300);
-    --color-text-brand-tertiary_alt: var(--color-brand-600);
+    --color-text-brand-tertiary_alt: var(--color-brand-700);
     --color-text-error-primary_hover: var(--color-red-700);
     --color-text-brand-secondary_hover: var(--color-brand-800);
 
     /* BORDER COLORS */
-    --color-border-primary: var(--color-neutral-300);
+    --color-border-primary: rgb(138 138 133);
     --color-border-secondary: var(--color-neutral-200);
     --color-border-secondary_alt: rgb(0 0 0 / 0.1);
     --color-border-tertiary: var(--color-neutral-100);
-    --color-border-error: var(--color-red-500);
+    --color-border-error: rgb(217 45 32);
     --color-border-error_subtle: var(--color-red-300);
     --color-border-brand: var(--color-brand-500);
     --color-border-brand_alt: var(--color-brand-600);
@@ -319,7 +330,7 @@
     --color-fg-brand-primary: var(--color-brand-600);
     --color-fg-quaternary: var(--color-neutral-400);
     --color-fg-quaternary_hover: var(--color-neutral-500);
-    --color-fg-error-primary: var(--color-red-600);
+    --color-fg-error-primary: rgb(217 45 32);
     --color-fg-warning-secondary: var(--color-yellow-500);
     --color-fg-error-secondary: var(--color-red-500);
     --color-fg-tertiary: var(--color-neutral-600);
@@ -344,7 +355,7 @@
     --color-bg-success-solid: var(--color-green-600);
     --color-bg-secondary_hover: var(--color-neutral-100);
     --color-bg-primary_hover: var(--color-neutral-50);
-    --color-bg-brand-solid_hover: var(--color-brand-700);
+    --color-bg-brand-solid_hover: rgb(240 74 14);
     --color-bg-error-primary: var(--color-red-50);
     --color-bg-brand-secondary: var(--color-brand-100);
     --color-bg-secondary: var(--color-neutral-50);

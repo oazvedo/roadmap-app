@@ -1,4 +1,7 @@
 import { StrictMode } from "react";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/space-grotesk";
 import { createRoot } from "react-dom/client";
 import "@/styles/globals.css";
 import { App } from "./App";
