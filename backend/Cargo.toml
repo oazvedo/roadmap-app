@@ -13,6 +13,7 @@ infra = { path = "crates/infra" }
 
 async-trait = "0.1"
 axum = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 dotenvy = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -23,6 +24,7 @@ tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["cors", "request-id", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4"] }
 http-body-util = "0.1"
 
 [workspace.lints.rust]
