@@ -20,6 +20,12 @@ pub struct Banco {
     pub avanco: Mutex<Duration>,
 }
 
+impl Banco {
+    pub fn avancar(&self, tempo: Duration) {
+        *self.avanco.lock().unwrap() += tempo;
+    }
+}
+
 pub fn politica() -> PoliticaSessao {
     PoliticaSessao::new(Duration::hours(24), Duration::days(30))
 }
