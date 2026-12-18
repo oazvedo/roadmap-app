@@ -1,5 +1,8 @@
 use std::env;
 
+const HORAS_PADRAO_SESSAO: u16 = 24;
+const DIAS_PADRAO_SESSAO: u16 = 30;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ErroConfiguracao {
     #[error("variável de ambiente {0} não definida")]
@@ -14,6 +17,8 @@ pub struct Configuracao {
     pub url_banco: String,
     pub porta_api: u16,
     pub origem_cors_permitida: String,
+    pub horas_validade_sessao: u16,
+    pub dias_limite_sessao: u16,
 }
 
 /// Função que busca o valor de uma variável. Nos testes, é trocada por uma com valores fixos.
@@ -29,10 +34,15 @@ impl Configuracao {
         let porta_api = ler_porta(leitor, "API_PORT")?;
         let origem_cors_permitida = ler_variavel(leitor, "CORS_ALLOWED_ORIGIN")?;
 
+        let horas_validade_sessao = ler_prazo(leitor, "SESSION_TTL_HOURS", HORAS_PADRAO_SESSAO)?;
+        let dias_limite_sessao = ler_prazo(leitor, "SESSION_MAX_DAYS", DIAS_PADRAO_SESSAO)?;
+
         Ok(Self {
             url_banco,
             porta_api,
             origem_cors_permitida,
+            horas_validade_sessao,
+            dias_limite_sessao,
         })
     }
 }
@@ -45,6 +55,16 @@ fn ler_variavel(leitor: LeitorVariavel, nome: &'static str) -> Result<String, Er
     match leitor(nome) {
         Some(valor) => Ok(valor),
         None => Err(ErroConfiguracao::VariavelAusente(nome)),
+    }
+}
+
+fn ler_prazo(leitor: LeitorVariavel, nome: &'static str, padrao: u16) -> Result<u16, ErroConfiguracao> {
+    let Some(texto) = leitor(nome) else {
+        return Ok(padrao);
+    };
+    match texto.parse::<u16>() {
+        Ok(prazo) if prazo > 0 => Ok(prazo),
+        _ => Err(ErroConfiguracao::ValorInvalido(nome)),
     }
 }
 
@@ -90,6 +110,31 @@ mod testes {
         assert_eq!(configuracao.url_banco, "postgres://localhost/teste");
         assert_eq!(configuracao.porta_api, 8080);
         assert_eq!(configuracao.origem_cors_permitida, "http://localhost:5173");
+    }
+
+    fn com_validade_zero(nome: &str) -> Option<String> {
+        match nome {
+            "SESSION_TTL_HOURS" => Some("0".to_string()),
+            _ => variaveis_validas(nome),
+        }
+    }
+
+    #[test]
+    fn usa_os_prazos_de_sessao_padrao() {
+        let configuracao = Configuracao::carregar_com(variaveis_validas).unwrap();
+
+        assert_eq!(configuracao.horas_validade_sessao, 24);
+        assert_eq!(configuracao.dias_limite_sessao, 30);
+    }
+
+    #[test]
+    fn recusa_prazo_de_sessao_zerado() {
+        let erro = Configuracao::carregar_com(com_validade_zero).unwrap_err();
+
+        assert!(matches!(
+            erro,
+            ErroConfiguracao::ValorInvalido("SESSION_TTL_HOURS")
+        ));
     }
 
     #[test]
