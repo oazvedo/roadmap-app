@@ -137,6 +137,22 @@ mod testes {
     }
 
     #[tokio::test]
+    async fn destino_nao_permitido_nao_e_salvo_nem_com_confirmacao() {
+        let banco = Arc::new(BancoIa::default());
+        banco.falhar_teste_com(ErroLlm::DestinoNaoPermitido);
+        let mut dados = entrada(UsuarioId::new(), CHAVE_VALIDA);
+        dados.salvar_mesmo_sem_verificar = true;
+
+        let resultado = caso_de_uso(&banco).executar(dados).await;
+
+        assert_eq!(
+            resultado.unwrap_err(),
+            ErroAplicacao::TesteChaveFalhou(ErroLlm::DestinoNaoPermitido)
+        );
+        assert_eq!(banco.quantidade_de_configs(), 0);
+    }
+
+    #[tokio::test]
     async fn ca_02_3_falha_temporaria_nao_salva_sem_confirmacao() {
         for erro in [
             ErroLlm::LimiteRequisicoes,

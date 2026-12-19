@@ -11,11 +11,13 @@ pub enum ErroLlm {
     Timeout,
     #[error("O provedor de IA está indisponível no momento")]
     ProvedorIndisponivel,
+    #[error("A URL base aponta para um endereço não permitido")]
+    DestinoNaoPermitido,
 }
 
 impl ErroLlm {
-    /// Chave recusada nunca é salva; falha temporária pode ser salva se a pessoa confirmar.
+    /// Chave recusada e destino proibido nunca são salvos; falha temporária pode ser salva se a pessoa confirmar.
     pub fn permite_salvar_mesmo_assim(self) -> bool {
-        self != Self::ChaveInvalida
+        !matches!(self, Self::ChaveInvalida | Self::DestinoNaoPermitido)
     }
 }
