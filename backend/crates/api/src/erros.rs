@@ -22,6 +22,8 @@ struct CorpoErro {
 struct DetalheErro {
     code: &'static str,
     message: String,
+    #[serde(rename = "canSaveAnyway", skip_serializing_if = "std::ops::Not::not")]
+    pode_salvar_mesmo_assim: bool,
 }
 
 impl From<ErroAplicacao> for ErroApi {
@@ -38,6 +40,10 @@ impl From<JsonRejection> for ErroApi {
 
 impl IntoResponse for ErroApi {
     fn into_response(self) -> Response {
+        let pode_salvar_mesmo_assim = matches!(
+            &self,
+            Self::Aplicacao(ErroAplicacao::TesteChaveFalhou(erro)) if erro.permite_salvar_mesmo_assim()
+        );
         let (status, code, message) = match self {
             Self::Aplicacao(erro) => descrever(erro),
             Self::CorpoInvalido => (
@@ -52,7 +58,11 @@ impl IntoResponse for ErroApi {
             ),
         };
         let corpo = CorpoErro {
-            error: DetalheErro { code, message },
+            error: DetalheErro {
+                code,
+                message,
+                pode_salvar_mesmo_assim,
+            },
         };
 
         (status, Json(corpo)).into_response()

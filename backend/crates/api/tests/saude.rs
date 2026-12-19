@@ -4,11 +4,11 @@
 
 mod comum;
 
-use api::inicializacao::montar_estado_app;
 use api::rotas::montar_rotas;
 use axum::body::Body;
 use axum::http::{HeaderValue, Request, StatusCode};
 use http_body_util::BodyExt;
+use infra::llm::TestadorChaveHttp;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -23,7 +23,7 @@ struct RespostaRecebida {
 }
 
 async fn chamar_health(pool: PgPool) -> RespostaRecebida {
-    let estado = montar_estado_app(pool, comum::politica()).unwrap();
+    let estado = comum::estado(pool, TestadorChaveHttp::new());
     let app = montar_rotas(estado, HeaderValue::from_static(ORIGEM_FRONTEND));
     let requisicao = Request::get("/health").body(Body::empty()).unwrap();
 

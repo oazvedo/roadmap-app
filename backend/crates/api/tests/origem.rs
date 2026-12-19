@@ -2,12 +2,12 @@
 
 mod comum;
 
-use api::inicializacao::montar_estado_app;
 use api::rotas::montar_rotas;
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, StatusCode, header};
 use axum::response::Response;
 use http_body_util::BodyExt;
+use infra::llm::TestadorChaveHttp;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -17,7 +17,7 @@ const URL_BANCO_INEXISTENTE: &str = "postgres://ninguem:senha@127.0.0.1:1/inexis
 async fn chamar(metodo: Method, origem: Option<&str>) -> Response {
     let pool = infra::banco::criar_pool(URL_BANCO_INEXISTENTE).unwrap();
     let app = montar_rotas(
-        montar_estado_app(pool, comum::politica()).unwrap(),
+        comum::estado(pool, TestadorChaveHttp::new()),
         HeaderValue::from_static(ORIGEM_FRONTEND),
     );
     let mut requisicao = Request::builder().method(metodo).uri("/health");

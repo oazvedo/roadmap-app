@@ -10,7 +10,7 @@ infra.workspace = true
 axum.workspace = true
 axum-extra.workspace = true
 domain.workspace = true
-time.workspace = true
+time = { workspace = true, features = ["serde-well-known"] }
 dotenvy.workspace = true
 serde.workspace = true
 sqlx.workspace = true
@@ -25,6 +25,7 @@ uuid = { workspace = true, features = ["serde"] }
 [dev-dependencies]
 http-body-util.workspace = true
 serde_json.workspace = true
+wiremock.workspace = true
 
 [lints]
 workspace = true
