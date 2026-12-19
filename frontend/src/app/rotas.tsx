@@ -1,7 +1,7 @@
 import type { RouteObject } from "react-router";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaChaveIa } from "@/features/chave-ia";
-import { PaginaInicial } from "@/features/saude";
+import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
 import { RotaProtegida } from "./RotaProtegida";
 import { RotaSomenteVisitante } from "./RotaSomenteVisitante";
@@ -46,7 +46,7 @@ export const rotas: RouteObject[] = [
             {
                 element: <LayoutApp />,
                 children: [
-                    { path: "/", element: <PaginaInicial /> },
+                    { path: "/", element: <PaginaInicialComConvite /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
             },

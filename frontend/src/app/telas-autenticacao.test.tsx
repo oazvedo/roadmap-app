@@ -28,6 +28,11 @@ function responderSaude() {
     return http.get(`${API}/health`, () => HttpResponse.json({ status: "ok", database: "ok" }));
 }
 
+function comChaveDeIa() {
+    const config = { provider: "anthropic", model: null, baseUrl: null, maskedKey: "sk-ant-••••7f3a", status: "valid", lastTestedAt: null };
+    return http.get(`${API}/ai-config`, () => HttpResponse.json(config));
+}
+
 function renderizar(caminho: string) {
     const roteador = createMemoryRouter(rotas, { initialEntries: [caminho] });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -88,6 +93,7 @@ describe("Tela de entrar", () => {
         servidorMsw.use(
             semSessao(),
             responderSaude(),
+            comChaveDeIa(),
             http.post(`${API}/auth/login`, () => HttpResponse.json(USUARIO)),
         );
         renderizar("/configuracoes/ia");
@@ -100,7 +106,7 @@ describe("Tela de entrar", () => {
     });
 
     it("leva quem já tem sessão para a página inicial", async () => {
-        servidorMsw.use(comSessao(), responderSaude());
+        servidorMsw.use(comSessao(), responderSaude(), comChaveDeIa());
         renderizar("/entrar");
 
         expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
@@ -127,7 +133,7 @@ describe("Tela de entrar", () => {
 
 describe("Tela de cadastro", () => {
     async function abrirCadastro() {
-        servidorMsw.use(semSessao(), responderSaude());
+        servidorMsw.use(semSessao(), responderSaude(), comChaveDeIa());
         const roteador = renderizar("/criar-conta");
         await screen.findByRole("button", { name: "Criar conta" });
         return roteador;
@@ -198,11 +204,26 @@ describe("Política de Privacidade", () => {
     });
 });
 
+describe("Página inicial sem chave", () => {
+    it("convida a configurar a chave no lugar do status (CA-RF02.7)", async () => {
+        servidorMsw.use(
+            comSessao(),
+            http.get(`${API}/ai-config`, () => erroApi(404, "ai_config_not_found", "Nenhuma chave.")),
+        );
+        renderizar("/");
+
+        await userEvent.click(await screen.findByRole("link", { name: "Configurar chave de IA" }));
+
+        expect(await screen.findByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
+    });
+});
+
 describe("Sair", () => {
     it("encerra a sessão e volta para o login", async () => {
         servidorMsw.use(
             comSessao(),
             responderSaude(),
+            comChaveDeIa(),
             http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
         );
         renderizar("/");

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { servidorMsw } from "../../../../tests/servidor-msw";
 import { PaginaChaveIa } from "./PaginaChaveIa";
 
@@ -32,12 +32,17 @@ function responder(resposta: (corpo: Corpo) => Response) {
     return enviados;
 }
 
-function renderizar() {
+function configAtual(config: Response) {
+    servidorMsw.use(http.get(URL_CONFIG, () => config));
+}
+
+async function renderizar() {
     render(
         <QueryClientProvider client={new QueryClient()}>
             <PaginaChaveIa />
         </QueryClientProvider>,
     );
+    await screen.findByRole("button", { name: /Testar e salvar|Trocar chave/ });
 }
 
 async function testarESalvar(chave = CHAVE) {
@@ -46,20 +51,23 @@ async function testarESalvar(chave = CHAVE) {
 }
 
 describe("PaginaChaveIa (RF-02)", () => {
+    beforeEach(() => configAtual(falha("ai_config_not_found", "Nenhuma chave de IA configurada.")));
+
     it("salva a chave válida, mostra só a máscara e limpa o campo", async () => {
         const enviados = responder(() => configSalva("valid"));
-        renderizar();
+        await renderizar();
 
         await testarESalvar();
 
-        expect(await screen.findByRole("status")).toHaveTextContent("Chave validada e salvask-ant-••••7f3a");
-        expect(screen.getByLabelText(/^Chave de API/)).toHaveValue("");
+        expect(await screen.findByText("Chave validada e salva")).toBeInTheDocument();
+        expect(screen.getByText("sk-ant-••••7f3a")).toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Chave de API/)).not.toBeInTheDocument();
         expect(enviados).toEqual([{ provider: "anthropic", apiKey: CHAVE, saveEvenIfUnverified: false }]);
     });
 
     it("mostra a chave inválida e não oferece salvar mesmo assim (CA-02.2)", async () => {
         responder(() => falha("invalid_key", "Chave inválida ou sem permissão"));
-        renderizar();
+        await renderizar();
 
         await testarESalvar();
 
@@ -74,19 +82,19 @@ describe("PaginaChaveIa (RF-02)", () => {
         ["timeout", "O provedor não respondeu a tempo"],
     ])("permite salvar mesmo assim na falha %s (CA-02.3)", async (codigo, mensagem) => {
         const enviados = responder((corpo) => (corpo.saveEvenIfUnverified ? configSalva("unverified") : falha(codigo, mensagem, true)));
-        renderizar();
+        await renderizar();
         await testarESalvar();
         expect(await screen.findByRole("alert")).toHaveTextContent(mensagem);
 
         await userEvent.click(screen.getByRole("button", { name: "Salvar mesmo assim" }));
 
-        expect(await screen.findByRole("status")).toHaveTextContent("Chave salva sem verificação");
+        expect(await screen.findByText("Chave salva sem verificação")).toBeInTheDocument();
         expect(enviados[1]).toMatchObject({ apiKey: CHAVE, saveEvenIfUnverified: true });
     });
 
     it("pede a URL base só no provedor compatível e a envia", async () => {
         const enviados = responder(() => configSalva("valid"));
-        renderizar();
+        await renderizar();
         expect(screen.queryByLabelText(/^URL base/)).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole("radio", { name: /Compatível com OpenAI/ }));
 
@@ -95,12 +103,34 @@ describe("PaginaChaveIa (RF-02)", () => {
         await userEvent.type(screen.getByLabelText(/^URL base/), "https://gateway.exemplo.com/v1");
         await userEvent.click(screen.getByRole("button", { name: "Testar e salvar" }));
 
-        await screen.findByRole("status");
+        await screen.findByText("Chave validada e salva");
         expect(enviados).toMatchObject([{ provider: "openai_compatible", baseUrl: "https://gateway.exemplo.com/v1" }]);
     });
 
+    it("troca a chave com o campo vazio e permite cancelar (CA-02.5)", async () => {
+        configAtual(configSalva("valid"));
+        await renderizar();
+
+        await userEvent.click(screen.getByRole("button", { name: "Trocar chave" }));
+        expect(screen.getByLabelText(/^Chave de API/)).toHaveValue("");
+        await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+        expect(screen.getByText("sk-ant-••••7f3a")).toBeInTheDocument();
+    });
+
+    it("remove a chave e mostra o convite (CA-02.6)", async () => {
+        configAtual(configSalva("valid"));
+        servidorMsw.use(http.delete(URL_CONFIG, () => new HttpResponse(null, { status: 204 })));
+        await renderizar();
+
+        await userEvent.click(screen.getByRole("button", { name: "Remover chave" }));
+
+        expect(await screen.findByRole("heading", { name: "Configure sua chave de IA para continuar" })).toBeInTheDocument();
+        expect(screen.queryByText("sk-ant-••••7f3a")).not.toBeInTheDocument();
+    });
+
     it("não chama a API sem chave", async () => {
-        renderizar();
+        await renderizar();
 
         await userEvent.click(screen.getByRole("button", { name: "Testar e salvar" }));
 

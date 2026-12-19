@@ -1,4 +1,4 @@
-import { FormularioChaveIa } from "../componentes/FormularioChaveIa";
+import { ConteudoChaveIa } from "../componentes/ConteudoChaveIa";
 
 export function PaginaChaveIa() {
     return (
@@ -10,7 +10,7 @@ export function PaginaChaveIa() {
                     O app usa a sua própria chave para as funções de IA. O custo das chamadas fica na sua conta do provedor.
                 </p>
             </header>
-            <FormularioChaveIa />
+            <ConteudoChaveIa />
             <aside className="flex flex-col gap-3 rounded-2xl border border-secondary p-6">
                 <h2 className="font-display text-lg font-semibold text-primary">Como a sua chave é protegida</h2>
                 <ul className="list-disc space-y-2 pl-5 text-sm text-tertiary">

@@ -1,13 +1,14 @@
 import { Asterisk01, Code02, Cube01, XClose } from "@untitledui/icons";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { cx } from "@/utils/cx";
+import { NOMES_PROVEDORES } from "../provedores";
 import type { Provedor } from "../tipos";
 
 const PROVEDORES = [
-    { id: "anthropic", nome: "Anthropic", descricao: "Claude", Icone: Asterisk01 },
-    { id: "openai", nome: "OpenAI", descricao: "GPT", Icone: Cube01 },
-    { id: "xai", nome: "xAI", descricao: "Grok", Icone: XClose },
-    { id: "openai_compatible", nome: "Compatível com OpenAI", descricao: "Gateway com endereço https", Icone: Code02 },
+    { id: "anthropic", descricao: "Claude", Icone: Asterisk01 },
+    { id: "openai", descricao: "GPT", Icone: Cube01 },
+    { id: "xai", descricao: "Grok", Icone: XClose },
+    { id: "openai_compatible", descricao: "Gateway com endereço https", Icone: Code02 },
 ] as const;
 
 type PropsSeletorProvedor = {
@@ -23,13 +24,13 @@ export function SeletorProvedor({ valor, aoMudar }: PropsSeletorProvedor) {
     return (
         <RadioGroup value={valor} onChange={aoEscolher} className="grid gap-2.5 sm:grid-cols-2">
             <Label className="text-sm font-medium text-secondary sm:col-span-2">Provedor</Label>
-            {PROVEDORES.map(({ id, nome, descricao, Icone }) => (
+            {PROVEDORES.map(({ id, descricao, Icone }) => (
                 <Radio key={id} value={id} className={classesDoCartao}>
                     <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-secondary bg-primary">
                         <Icone className="size-5 text-fg-primary" />
                     </span>
                     <span className="flex flex-col">
-                        <span className="text-sm font-semibold text-primary">{nome}</span>
+                        <span className="text-sm font-semibold text-primary">{NOMES_PROVEDORES[id]}</span>
                         <span className="text-xs text-tertiary">{descricao}</span>
                     </span>
                 </Radio>

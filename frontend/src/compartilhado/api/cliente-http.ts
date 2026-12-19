@@ -12,7 +12,7 @@ type CorpoErro = {
     error: { code: string; message: string; canSaveAnyway?: boolean };
 };
 
-export const clienteHttp = { get, post, put };
+export const clienteHttp = { get, post, put, delete: apagar };
 
 async function get<Resposta>(caminho: string, opcoes: OpcoesGet = {}): Promise<Resposta> {
     const resposta = await enviar(caminho, { method: "GET" });
@@ -31,6 +31,14 @@ function post<Resposta = void>(caminho: string, corpo?: unknown): Promise<Respos
 
 function put<Resposta = void>(caminho: string, corpo: unknown): Promise<Resposta> {
     return enviarCorpo<Resposta>("PUT", caminho, corpo);
+}
+
+async function apagar(caminho: string): Promise<void> {
+    const resposta = await enviar(caminho, { method: "DELETE" });
+
+    if (!resposta.ok) {
+        throw await converterErro(resposta);
+    }
 }
 
 async function enviarCorpo<Resposta>(metodo: "POST" | "PUT", caminho: string, corpo: unknown): Promise<Resposta> {
