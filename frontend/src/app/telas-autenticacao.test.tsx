@@ -90,13 +90,13 @@ describe("Tela de entrar", () => {
             responderSaude(),
             http.post(`${API}/auth/login`, () => HttpResponse.json(USUARIO)),
         );
-        renderizar("/");
+        renderizar("/configuracoes/ia");
         await screen.findByRole("button", { name: "Entrar" });
 
         servidorMsw.use(comSessao());
         await preencherEntrar("ana@example.com", SENHA_VALIDA);
 
-        expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
     });
 
     it("leva quem já tem sessão para a página inicial", async () => {
@@ -171,7 +171,7 @@ describe("Tela de cadastro", () => {
         expect(await screen.findByText("Este e-mail já está em uso.")).toBeInTheDocument();
     });
 
-    it("cria a conta enviando o aceite e leva à área logada (CA-RF01.7)", async () => {
+    it("cria a conta enviando o aceite e leva à chave de IA (CA-RF02.7)", async () => {
         await abrirCadastro();
         let corpoRecebido: unknown;
         servidorMsw.use(
@@ -181,9 +181,10 @@ describe("Tela de cadastro", () => {
             }),
         );
 
+        servidorMsw.use(comSessao());
         await preencherCadastro("ana@example.com", SENHA_VALIDA, true);
 
-        expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
         expect(corpoRecebido).toEqual({ email: "ana@example.com", password: SENHA_VALIDA, acceptPrivacy: true });
     });
 });
@@ -205,7 +206,8 @@ describe("Sair", () => {
             http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
         );
         renderizar("/");
-        await screen.findByRole("heading", { name: "Status do sistema" });
+        await userEvent.click(await screen.findByRole("link", { name: "Configurações" }));
+        expect(screen.getByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
 
         servidorMsw.use(semSessao());
         await userEvent.click(screen.getByRole("button", { name: "Sair" }));

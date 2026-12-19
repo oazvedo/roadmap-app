@@ -57,7 +57,7 @@ frontend/
       utils/                    # formatação de datas, utilitários
     features/
       autenticacao/             # RF-01
-      byok/                     # RF-02
+      chave-ia/                 # RF-02
       roadmaps/                 # RF-03, RF-04
       notas/                    # RF-05
       bloqueios/                # RF-06
@@ -252,7 +252,7 @@ export function useCriarNota() {
 - Toda lista usa paginação (ver [10 §5](./10-PRACTICES.md#5-paginação-obrigatória)); componentes de lista sempre exibem controles de página.
 - Todo `POST` que cria algo envia `Idempotency-Key`, gerada **uma vez por tentativa de envio** e reaproveitada em retries (ver [10 §6](./10-PRACTICES.md#6-idempotência-obrigatória)).
 - Erros da API (`{ error: { code, message } }`) viram `ErroApi`; a tela mostra a `message` em pt-BR.
-- A chave BYOK nunca é guardada no estado do frontend após o envio; o formulário limpa o campo (RNF-02).
+- A chave BYOK nunca é guardada no estado do frontend após o envio; o formulário limpa o campo, salvo enquanto a pessoa pode confirmar "Salvar mesmo assim" (RNF-02).
 - Geração de roadmap e entrevista usam streaming (SSE) com estado de progresso e botão de cancelar (RNF-06, RNF-08).
 
 ## 7. Estados de tela obrigatórios

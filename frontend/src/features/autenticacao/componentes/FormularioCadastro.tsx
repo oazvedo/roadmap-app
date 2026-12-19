@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { AvisoErro } from "@/compartilhado/componentes/AvisoErro";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/base/input/input";
 import { useCadastrar } from "../hooks/use-cadastrar";
 import { TAMANHO_MINIMO_SENHA, emailEhValido, senhaEhValida } from "../validacoes";
-import { AvisoErro } from "./AvisoErro";
 import { CabecalhoCartao } from "./CabecalhoCartao";
 import { CampoSenha } from "./CampoSenha";
 
@@ -55,7 +55,8 @@ export function FormularioCadastro() {
     }
 
     function aoCadastrar() {
-        navegar("/", { replace: true });
+        // flushSync: navega antes que a rota de visitante veja a sessão e mande para "/".
+        navegar("/configuracoes/ia", { replace: true, flushSync: true });
     }
 
     return (

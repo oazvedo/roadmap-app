@@ -9,10 +9,10 @@ type OpcoesGet = {
 
 /** Corpo de erro padrão do backend. */
 type CorpoErro = {
-    error: { code: string; message: string };
+    error: { code: string; message: string; canSaveAnyway?: boolean };
 };
 
-export const clienteHttp = { get, post };
+export const clienteHttp = { get, post, put };
 
 async function get<Resposta>(caminho: string, opcoes: OpcoesGet = {}): Promise<Resposta> {
     const resposta = await enviar(caminho, { method: "GET" });
@@ -25,9 +25,17 @@ async function get<Resposta>(caminho: string, opcoes: OpcoesGet = {}): Promise<R
     throw await converterErro(resposta);
 }
 
-async function post<Resposta = void>(caminho: string, corpo?: unknown): Promise<Resposta> {
+function post<Resposta = void>(caminho: string, corpo?: unknown): Promise<Resposta> {
+    return enviarCorpo<Resposta>("POST", caminho, corpo);
+}
+
+function put<Resposta = void>(caminho: string, corpo: unknown): Promise<Resposta> {
+    return enviarCorpo<Resposta>("PUT", caminho, corpo);
+}
+
+async function enviarCorpo<Resposta>(metodo: "POST" | "PUT", caminho: string, corpo: unknown): Promise<Resposta> {
     const resposta = await enviar(caminho, {
-        method: "POST",
+        method: metodo,
         headers: { "Content-Type": "application/json" },
         body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
@@ -58,7 +66,8 @@ async function converterErro(resposta: Response): Promise<ErroApi> {
     const corpo: unknown = await resposta.json().catch(() => null);
 
     if (ehCorpoErro(corpo)) {
-        return new ErroApi({ codigo: corpo.error.code, mensagem: corpo.error.message, status: resposta.status });
+        const { code, message, canSaveAnyway } = corpo.error;
+        return new ErroApi({ codigo: code, mensagem: message, status: resposta.status, podeSalvarMesmoAssim: canSaveAnyway });
     }
 
     return new ErroApi({
