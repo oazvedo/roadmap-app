@@ -1,14 +1,21 @@
 import type { RouteObject } from "react-router";
 import { PaginaInicial } from "@/features/saude";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
+import { RotaProtegida } from "./RotaProtegida";
 import { LayoutApp } from "./layouts/LayoutApp";
 
 export const rotas: RouteObject[] = [
     {
-        element: <LayoutApp />,
+        element: <RotaProtegida />,
         children: [
-            { path: "/", element: <PaginaInicial /> },
-            { path: "*", element: <PaginaNaoEncontrada /> },
+            {
+                element: <LayoutApp />,
+                children: [{ path: "/", element: <PaginaInicial /> }],
+            },
         ],
+    },
+    {
+        element: <LayoutApp />,
+        children: [{ path: "*", element: <PaginaNaoEncontrada /> }],
     },
 ];

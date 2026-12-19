@@ -1,5 +1,5 @@
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { servidorMsw } from "../../../tests/servidor-msw";
 import { clienteHttp } from "./cliente-http";
 
@@ -34,5 +34,38 @@ describe("clienteHttp.get", () => {
         servidorMsw.use(http.get(URL_EXEMPLO, () => HttpResponse.error()));
 
         await expect(clienteHttp.get("/exemplo")).rejects.toMatchObject({ codigo: "sem_conexao" });
+    });
+});
+
+describe("clienteHttp.post", () => {
+    it("envia o corpo em JSON e devolve a resposta", async () => {
+        servidorMsw.use(http.post(URL_EXEMPLO, async ({ request }) => HttpResponse.json({ recebido: await request.json() }, { status: 201 })));
+
+        await expect(clienteHttp.post("/exemplo", { a: 1 })).resolves.toEqual({ recebido: { a: 1 } });
+    });
+
+    it("aceita resposta sem conteúdo", async () => {
+        servidorMsw.use(http.post(URL_EXEMPLO, () => new HttpResponse(null, { status: 204 })));
+
+        await expect(clienteHttp.post("/exemplo")).resolves.toBeUndefined();
+    });
+
+    it("converte o corpo de erro padrão em ErroApi", async () => {
+        const corpo = { error: { code: "invalid_credentials", message: "E-mail ou senha incorretos." } };
+        servidorMsw.use(http.post(URL_EXEMPLO, () => HttpResponse.json(corpo, { status: 401 })));
+
+        await expect(clienteHttp.post("/exemplo", {})).rejects.toMatchObject({ codigo: "invalid_credentials", status: 401 });
+    });
+
+    it("envia os cookies da sessão", async () => {
+        const fetchOriginal = globalThis.fetch;
+        const espiao = vi.fn(fetchOriginal);
+        vi.stubGlobal("fetch", espiao);
+        servidorMsw.use(http.post(URL_EXEMPLO, () => new HttpResponse(null, { status: 204 })));
+
+        await clienteHttp.post("/exemplo");
+
+        expect(espiao).toHaveBeenCalledWith(URL_EXEMPLO, expect.objectContaining({ credentials: "include" }));
+        vi.unstubAllGlobals();
     });
 });
