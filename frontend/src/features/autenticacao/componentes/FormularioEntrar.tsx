@@ -1,10 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
+import { AvisoErro } from "@/compartilhado/componentes/AvisoErro";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { useEntrar } from "../hooks/use-entrar";
-import { AvisoErro } from "./AvisoErro";
 import { CabecalhoCartao } from "./CabecalhoCartao";
 import { CampoSenha } from "./CampoSenha";
 
@@ -42,7 +42,7 @@ export function FormularioEntrar() {
     }
 
     function aoEntrar() {
-        navegar(rotaDeOrigem(localizacao.state), { replace: true });
+        navegar(rotaDeOrigem(localizacao.state), { replace: true, flushSync: true });
     }
 
     function aoFalhar() {

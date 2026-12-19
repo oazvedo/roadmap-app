@@ -22,9 +22,14 @@ export function LayoutApp() {
                     <Link to="/" className="font-display text-lg font-semibold text-primary">
                         Career Roadmap AI
                     </Link>
-                    <Button color="secondary" size="sm" onClick={aoSair} isLoading={sair.isPending}>
-                        Sair
-                    </Button>
+                    <div className="flex items-center gap-4">
+                        <Link to="/configuracoes/ia" className="text-sm font-semibold text-primary underline decoration-brand-500 underline-offset-4">
+                            Configurações
+                        </Link>
+                        <Button color="secondary" size="sm" onClick={aoSair} isLoading={sair.isPending}>
+                            Sair
+                        </Button>
+                    </div>
                 </header>
                 <main className="mx-auto max-w-3xl px-4 py-8">
                     <Outlet />
