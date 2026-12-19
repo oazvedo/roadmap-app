@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 time.workspace = true
+zeroize.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
 
