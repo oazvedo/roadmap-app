@@ -1,4 +1,5 @@
 use application::compartilhado::ErroAplicacao;
+use application::ia::ErroLlm;
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
@@ -61,9 +62,12 @@ impl IntoResponse for ErroApi {
 fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
     let mensagem = erro.to_string();
     let (status, codigo) = match erro {
-        ErroAplicacao::Validacao(_) | ErroAplicacao::AceitePrivacidadeObrigatorio => {
-            (StatusCode::BAD_REQUEST, "validation_error")
-        }
+        ErroAplicacao::Validacao(_)
+        | ErroAplicacao::ValidacaoIa(_)
+        | ErroAplicacao::AceitePrivacidadeObrigatorio => (StatusCode::BAD_REQUEST, "validation_error"),
+        ErroAplicacao::TesteChaveFalhou(erro) => (StatusCode::UNPROCESSABLE_ENTITY, codigo_do_teste(erro)),
+        ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
+        ErroAplicacao::IaNaoConfigurada => (StatusCode::CONFLICT, "ai_not_configured"),
         ErroAplicacao::EmailEmUso => (StatusCode::CONFLICT, "email_in_use"),
         ErroAplicacao::CredenciaisInvalidas => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
         ErroAplicacao::LoginBloqueado => (StatusCode::TOO_MANY_REQUESTS, "login_blocked"),
@@ -79,4 +83,14 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
     };
 
     (status, codigo, mensagem)
+}
+
+fn codigo_do_teste(erro: ErroLlm) -> &'static str {
+    match erro {
+        ErroLlm::ChaveInvalida => "invalid_key",
+        ErroLlm::LimiteRequisicoes => "rate_limited",
+        ErroLlm::CotaEsgotada => "quota_exceeded",
+        ErroLlm::Timeout => "timeout",
+        ErroLlm::ProvedorIndisponivel => "provider_unavailable",
+    }
 }
