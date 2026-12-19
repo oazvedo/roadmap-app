@@ -2,12 +2,12 @@
 
 mod comum;
 
-use api::inicializacao::montar_estado_app;
 use api::rotas::montar_rotas;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
+use infra::llm::TestadorChaveHttp;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -30,7 +30,7 @@ impl Resposta {
 }
 
 fn app(pool: &PgPool) -> Router {
-    let estado = montar_estado_app(pool.clone(), comum::politica()).unwrap();
+    let estado = comum::estado(pool.clone(), TestadorChaveHttp::new());
     montar_rotas(estado, HeaderValue::from_static(ORIGEM))
 }
 

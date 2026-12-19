@@ -6,24 +6,28 @@ use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
 use application::compartilhado::{ErroAplicacao, Relogio};
+use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
+use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
 use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
 use infra::banco;
-use infra::configuracao::{Configuracao, ErroConfiguracao};
+use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
+use infra::llm::TestadorChaveHttp;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
-    RepositorioBloqueiosLoginPostgres, RepositorioSessoesPostgres, RepositorioUsuariosPostgres,
+    RepositorioBloqueiosLoginPostgres, RepositorioConfigsLlmPostgres, RepositorioSessoesPostgres,
+    RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
-use infra::seguranca::{GeradorTokenSessaoSistema, HasherSenhaArgon2};
+use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
 use sqlx::PgPool;
 use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::EstadoApp;
+use crate::estado_app::{EstadoApp, EstadoIa};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -52,7 +56,8 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
         Duration::hours(configuracao.horas_validade_sessao.into()),
         Duration::days(configuracao.dias_limite_sessao.into()),
     );
-    let estado = montar_estado_app(pool, politica)?;
+    let testador = TestadorChaveHttp::new();
+    let estado = montar_estado_app(pool, politica, configuracao.chave_mestra, testador)?;
     let app = rotas::montar_rotas(estado, origem_cors);
 
     let endereco = SocketAddr::from(([0, 0, 0, 0], configuracao.porta_api));
@@ -64,7 +69,13 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
 }
 
 /// Único lugar que cria objetos concretos e liga as portas às implementações (docs/07 §4.5).
-pub fn montar_estado_app(pool: PgPool, politica: PoliticaSessao) -> Result<EstadoApp, ErroInicializacao> {
+pub fn montar_estado_app(
+    pool: PgPool,
+    politica: PoliticaSessao,
+    chave_mestra: ChaveMestra,
+    testador: TestadorChaveHttp,
+) -> Result<EstadoApp, ErroInicializacao> {
+    let ia = montar_estado_ia(pool.clone(), chave_mestra, testador);
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -92,7 +103,22 @@ pub fn montar_estado_app(pool: PgPool, politica: PoliticaSessao) -> Result<Estad
         entrar: Arc::new(entrar),
         sair: Arc::new(sair),
         buscar_usuario_da_sessao: Arc::new(buscar_usuario_da_sessao),
+        ia,
     })
+}
+
+fn montar_estado_ia(pool: PgPool, chave_mestra: ChaveMestra, testador: TestadorChaveHttp) -> EstadoIa {
+    let configs: Arc<dyn RepositorioConfigsLlm> = Arc::new(RepositorioConfigsLlmPostgres::new(pool));
+    let cifrador: Arc<dyn CifradorChave> = Arc::new(CifradorChaveAesGcm::new(chave_mestra));
+    let testador: Arc<dyn TestadorChaveLlm> = Arc::new(testador);
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let salvar = SalvarConfigLlm::new(configs.clone(), cifrador, testador, relogio);
+
+    EstadoIa {
+        salvar: Arc::new(salvar),
+        obter: Arc::new(ObterConfigLlm::new(configs.clone())),
+        remover: Arc::new(RemoverConfigLlm::new(configs)),
+    }
 }
 
 fn converter_origem_cors(origem: &str) -> Result<HeaderValue, ErroInicializacao> {

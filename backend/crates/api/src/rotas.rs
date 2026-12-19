@@ -9,7 +9,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
 
-use crate::endpoints::{autenticacao, saude};
+use crate::endpoints::{autenticacao, ia, saude};
 use crate::estado_app::EstadoApp;
 use crate::middlewares::autenticar::autenticar;
 use crate::middlewares::conferir_origem::conferir_origem;
@@ -31,6 +31,12 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
 
     let rotas_autenticadas = Router::new()
         .route("/auth/me", get(autenticacao::handlers::usuario_atual))
+        .route(
+            "/ai-config",
+            get(ia::handlers::obter)
+                .put(ia::handlers::salvar)
+                .delete(ia::handlers::remover),
+        )
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     Router::new()
