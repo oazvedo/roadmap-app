@@ -7,6 +7,7 @@ import { servidorMsw } from "../../tests/servidor-msw";
 it("mostra a página não encontrada e volta ao início", async () => {
     servidorMsw.use(
         http.get("http://api.teste/auth/me", () => HttpResponse.json({ id: "1", email: "ana@example.com" })),
+        http.get("http://api.teste/ai-config", () => HttpResponse.json({ maskedKey: "sk-ant-••••7f3a" })),
         http.get("http://api.teste/health", () => HttpResponse.json({ status: "ok", database: "ok" })),
     );
     window.history.pushState({}, "", "/endereco-inexistente");

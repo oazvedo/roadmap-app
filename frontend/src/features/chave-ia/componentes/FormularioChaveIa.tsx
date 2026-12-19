@@ -10,10 +10,16 @@ import { SeletorProvedor } from "./SeletorProvedor";
 const MENSAGEM_SEM_CHAVE = "Informe a chave de API.";
 const MENSAGEM_SEM_URL = "Informe a URL base do provedor.";
 
-export function FormularioChaveIa() {
-    const [provedor, setProvedor] = useState<Provedor>("anthropic");
-    const [modelo, setModelo] = useState("");
-    const [urlBase, setUrlBase] = useState("");
+type PropsFormularioChaveIa = {
+    atual?: ConfigIa;
+    aoSalvar: () => void;
+    aoCancelar?: () => void;
+};
+
+export function FormularioChaveIa({ atual, aoSalvar, aoCancelar }: PropsFormularioChaveIa) {
+    const [provedor, setProvedor] = useState<Provedor>(atual?.provider ?? "anthropic");
+    const [modelo, setModelo] = useState(atual?.model ?? "");
+    const [urlBase, setUrlBase] = useState(atual?.baseUrl ?? "");
     const [chave, setChave] = useState("");
     const [resultado, setResultado] = useState<Resultado | null>(null);
     const salvar = useSalvarConfigIa();
@@ -45,13 +51,13 @@ export function FormularioChaveIa() {
             saveEvenIfUnverified: salvarSemVerificar,
         };
         setResultado(null);
-        salvar.mutate(dados, { onSuccess: aoSalvar, onError: aoFalhar });
+        salvar.mutate(dados, { onSuccess: aoConcluir, onError: aoFalhar });
     }
 
-    function aoSalvar(config: ConfigIa) {
+    function aoConcluir() {
         setChave("");
-        setResultado({ tipo: "salva", config });
         salvar.reset();
+        aoSalvar();
     }
 
     // A chave só continua no campo enquanto a pessoa pode confirmar o envio.
@@ -91,9 +97,16 @@ export function FormularioChaveIa() {
             />
             <Input label="Modelo (opcional)" name="model" value={modelo} onChange={aoMudar(setModelo)} />
             {resultado && <ResultadoEnvio resultado={resultado} aoSalvarMesmoAssim={aoSalvarMesmoAssim} />}
-            <Button type="submit" size="lg" className="self-start" isLoading={salvar.isPending} showTextWhileLoading>
-                Testar e salvar
-            </Button>
+            <div className="flex flex-wrap gap-3">
+                <Button type="submit" size="lg" isLoading={salvar.isPending} showTextWhileLoading>
+                    Testar e salvar
+                </Button>
+                {aoCancelar && (
+                    <Button color="secondary" size="lg" onClick={aoCancelar}>
+                        Cancelar
+                    </Button>
+                )}
+            </div>
         </form>
     );
 }
