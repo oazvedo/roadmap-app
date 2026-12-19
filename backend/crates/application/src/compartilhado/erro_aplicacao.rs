@@ -1,4 +1,7 @@
+use domain::ia::ErroIa;
 use domain::usuarios::ErroUsuario;
+
+use crate::ia::ErroLlm;
 
 use super::ErroRepositorio;
 
@@ -6,6 +9,14 @@ use super::ErroRepositorio;
 pub enum ErroAplicacao {
     #[error(transparent)]
     Validacao(#[from] ErroUsuario),
+    #[error(transparent)]
+    ValidacaoIa(#[from] ErroIa),
+    #[error(transparent)]
+    TesteChaveFalhou(ErroLlm),
+    #[error("Nenhuma chave de IA configurada.")]
+    ConfigIaNaoEncontrada,
+    #[error("Configure sua chave de IA para continuar")]
+    IaNaoConfigurada,
     #[error("É preciso aceitar a Política de Privacidade.")]
     AceitePrivacidadeObrigatorio,
     #[error("Este e-mail já está em uso")]
