@@ -92,5 +92,6 @@ fn codigo_do_teste(erro: ErroLlm) -> &'static str {
         ErroLlm::CotaEsgotada => "quota_exceeded",
         ErroLlm::Timeout => "timeout",
         ErroLlm::ProvedorIndisponivel => "provider_unavailable",
+        ErroLlm::DestinoNaoPermitido => "invalid_base_url",
     }
 }
