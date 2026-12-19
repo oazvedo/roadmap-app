@@ -1,0 +1,143 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { describe, expect, it } from "vitest";
+import { servidorMsw } from "../../tests/servidor-msw";
+import { rotas } from "./rotas";
+
+const API = "http://api.teste";
+const USUARIO = { id: "1", email: "ana@example.com" };
+const SENHA_VALIDA = "senha-segura-123";
+
+function erroApi(status: number, code: string, message: string) {
+    return HttpResponse.json({ error: { code, message } }, { status });
+}
+
+function semSessao() {
+    return http.get(`${API}/auth/me`, () => erroApi(401, "unauthenticated", "Não autenticado."));
+}
+
+function comSessao() {
+    return http.get(`${API}/auth/me`, () => HttpResponse.json(USUARIO));
+}
+
+function responderSaude() {
+    return http.get(`${API}/health`, () => HttpResponse.json({ status: "ok", database: "ok" }));
+}
+
+function renderizar(caminho: string) {
+    const roteador = createMemoryRouter(rotas, { initialEntries: [caminho] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+        <QueryClientProvider client={queryClient}>
+            <RouterProvider router={roteador} />
+        </QueryClientProvider>,
+    );
+    return roteador;
+}
+
+async function preencherEntrar(email: string, senha: string) {
+    await userEvent.type(screen.getByLabelText(/^E-mail/), email);
+    await userEvent.type(screen.getByLabelText(/^Senha/), senha);
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+}
+
+describe("Tela de entrar", () => {
+    it("pede e-mail e senha quando os campos estão vazios", async () => {
+        servidorMsw.use(semSessao());
+        renderizar("/entrar");
+
+        await userEvent.click(await screen.findByRole("button", { name: "Entrar" }));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Informe o e-mail e a senha.");
+    });
+
+    it("mostra a mensagem única de credenciais e limpa a senha", async () => {
+        servidorMsw.use(
+            semSessao(),
+            http.post(`${API}/auth/login`, () => erroApi(401, "invalid_credentials", "Credenciais inválidas.")),
+        );
+        renderizar("/entrar");
+        await screen.findByRole("button", { name: "Entrar" });
+
+        await preencherEntrar("ana@example.com", SENHA_VALIDA);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha incorretos.");
+        expect(screen.getByLabelText(/^Senha/)).toHaveValue("");
+    });
+
+    it("mostra o aviso de bloqueio e desativa o botão", async () => {
+        servidorMsw.use(
+            semSessao(),
+            http.post(`${API}/auth/login`, () => erroApi(429, "login_blocked", "Bloqueado.")),
+        );
+        renderizar("/entrar");
+        await screen.findByRole("button", { name: "Entrar" });
+
+        await preencherEntrar("ana@example.com", SENHA_VALIDA);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas sem sucesso. Por segurança, o login está bloqueado por 15 minutos.");
+        expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled();
+    });
+
+    it("volta para a rota que a pessoa tentou abrir depois de entrar (CA-RF01.6)", async () => {
+        servidorMsw.use(
+            semSessao(),
+            responderSaude(),
+            http.post(`${API}/auth/login`, () => HttpResponse.json(USUARIO)),
+        );
+        renderizar("/");
+        await screen.findByRole("button", { name: "Entrar" });
+
+        servidorMsw.use(comSessao());
+        await preencherEntrar("ana@example.com", SENHA_VALIDA);
+
+        expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
+    });
+
+    it("leva quem já tem sessão para a página inicial", async () => {
+        servidorMsw.use(comSessao(), responderSaude());
+        renderizar("/entrar");
+
+        expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
+    });
+
+    it("tem o link do cabeçalho para o cadastro", async () => {
+        servidorMsw.use(semSessao());
+        renderizar("/entrar");
+
+        expect(await screen.findByRole("link", { name: "Criar conta", description: "" })).toHaveAttribute("href", "/criar-conta");
+    });
+
+    it("mostra e oculta a senha", async () => {
+        servidorMsw.use(semSessao());
+        renderizar("/entrar");
+        await screen.findByRole("button", { name: "Entrar" });
+
+        await userEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+
+        expect(screen.getByLabelText(/^Senha/)).toHaveAttribute("type", "text");
+        expect(screen.getByRole("button", { name: "Ocultar senha" })).toBeInTheDocument();
+    });
+});
+
+describe("Sair", () => {
+    it("encerra a sessão e volta para o login", async () => {
+        servidorMsw.use(
+            comSessao(),
+            responderSaude(),
+            http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
+        );
+        renderizar("/");
+        await screen.findByRole("heading", { name: "Status do sistema" });
+
+        servidorMsw.use(semSessao());
+        await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+        expect(await screen.findByRole("heading", { name: "Entre na sua conta" })).toBeInTheDocument();
+    });
+});

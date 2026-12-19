@@ -33,13 +33,23 @@ export function LayoutAutenticacao() {
                 </header>
                 <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-10 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-12 lg:py-20">
                     {dados && <ColunaHero dados={dados} />}
-                    <main className="w-full max-w-[420px] justify-self-center rounded-2xl border border-secondary bg-primary p-6 shadow-lg sm:p-10 lg:justify-self-end">
+                    <main className={classeCartao(dados !== undefined)}>
                         <Outlet />
                     </main>
                 </div>
             </div>
         </RouteProvider>
     );
+}
+
+function classeCartao(temHero: boolean): string {
+    const base = "w-full justify-self-center rounded-2xl border border-secondary bg-primary p-6 shadow-lg sm:p-10";
+
+    if (temHero) {
+        return `${base} max-w-[420px] lg:justify-self-end`;
+    }
+
+    return `${base} max-w-3xl lg:col-span-2`;
 }
 
 type PropsColunaHero = {
