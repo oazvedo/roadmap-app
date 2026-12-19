@@ -125,6 +125,78 @@ describe("Tela de entrar", () => {
     });
 });
 
+describe("Tela de cadastro", () => {
+    async function abrirCadastro() {
+        servidorMsw.use(semSessao(), responderSaude());
+        const roteador = renderizar("/criar-conta");
+        await screen.findByRole("button", { name: "Criar conta" });
+        return roteador;
+    }
+
+    async function preencherCadastro(email: string, senha: string, aceitar: boolean) {
+        await userEvent.type(screen.getByLabelText(/^E-mail/), email);
+        await userEvent.type(screen.getByLabelText(/^Senha/), senha);
+        if (aceitar) {
+            await userEvent.click(screen.getByRole("checkbox"));
+        }
+        await userEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+    }
+
+    it("valida e-mail, senha e privacidade ao enviar", async () => {
+        await abrirCadastro();
+
+        await preencherCadastro("sem-arroba", "curta", false);
+
+        expect(screen.getByText("Informe um e-mail válido.")).toBeInTheDocument();
+        expect(screen.getByText("Mínimo de 10 caracteres")).toHaveClass("text-error-primary");
+        expect(screen.getByText("Para criar a conta, aceite a Política de Privacidade.")).toBeInTheDocument();
+    });
+
+    it("deixa a dica da senha verde ao atingir 10 caracteres", async () => {
+        await abrirCadastro();
+        const dica = screen.getByText("Mínimo de 10 caracteres");
+        expect(dica).toHaveClass("text-tertiary");
+
+        await userEvent.type(screen.getByLabelText(/^Senha/), SENHA_VALIDA);
+
+        expect(dica).toHaveClass("text-success-primary");
+    });
+
+    it("mostra que o e-mail já está em uso", async () => {
+        await abrirCadastro();
+        servidorMsw.use(http.post(`${API}/auth/signup`, () => erroApi(409, "email_in_use", "E-mail em uso.")));
+
+        await preencherCadastro("ana@example.com", SENHA_VALIDA, true);
+
+        expect(await screen.findByText("Este e-mail já está em uso.")).toBeInTheDocument();
+    });
+
+    it("cria a conta enviando o aceite e leva à área logada (CA-RF01.7)", async () => {
+        await abrirCadastro();
+        let corpoRecebido: unknown;
+        servidorMsw.use(
+            http.post(`${API}/auth/signup`, async ({ request }) => {
+                corpoRecebido = await request.json();
+                return HttpResponse.json(USUARIO, { status: 201 });
+            }),
+        );
+
+        await preencherCadastro("ana@example.com", SENHA_VALIDA, true);
+
+        expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
+        expect(corpoRecebido).toEqual({ email: "ana@example.com", password: SENHA_VALIDA, acceptPrivacy: true });
+    });
+});
+
+describe("Política de Privacidade", () => {
+    it("abre sem sessão", async () => {
+        servidorMsw.use(semSessao());
+        renderizar("/privacidade");
+
+        expect(await screen.findByRole("heading", { name: "Política de Privacidade" })).toBeInTheDocument();
+    });
+});
+
 describe("Sair", () => {
     it("encerra a sessão e volta para o login", async () => {
         servidorMsw.use(
