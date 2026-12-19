@@ -12,6 +12,7 @@ application = { path = "crates/application" }
 domain = { path = "crates/domain" }
 infra = { path = "crates/infra" }
 
+aes-gcm = "0.11"
 argon2 = "0.6"
 async-trait = "0.1"
 axum = "0.8"
