@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router";
-import { PaginaEntrar } from "@/features/autenticacao";
+import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaInicial } from "@/features/saude";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
 import { RotaProtegida } from "./RotaProtegida";
@@ -17,14 +17,26 @@ const TELA_ENTRAR: DadosTelaPublica = {
     linkCabecalho: { texto: "Criar conta", para: "/criar-conta" },
 };
 
+const TELA_CADASTRO: DadosTelaPublica = {
+    comentario: COMENTARIO_HERO,
+    tituloInicio: "Comece pelo cargo que você",
+    tituloDestaque: "quer.",
+    apoio: "Crie a conta, conecte a sua chave de IA e receba um roadmap em fases para o seu objetivo.",
+    linkCabecalho: { texto: "Entrar", para: "/entrar" },
+};
+
 export const rotas: RouteObject[] = [
     {
         element: <LayoutAutenticacao />,
         children: [
             {
                 element: <RotaSomenteVisitante />,
-                children: [{ path: "/entrar", handle: TELA_ENTRAR, element: <PaginaEntrar /> }],
+                children: [
+                    { path: "/entrar", handle: TELA_ENTRAR, element: <PaginaEntrar /> },
+                    { path: "/criar-conta", handle: TELA_CADASTRO, element: <PaginaCadastro /> },
+                ],
             },
+            { path: "/privacidade", element: <PaginaPrivacidade /> },
         ],
     },
     {
