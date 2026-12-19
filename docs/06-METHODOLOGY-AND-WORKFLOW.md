@@ -117,14 +117,15 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | ADR | Decisão |
 |---|---|
 | ADR-0001 | Stack do app (frontend, backend, banco) |
-| ADR-0002 | Abstração de provedores de LLM e formato de saída estruturada |
-| ADR-0003 | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
+| [ADR-0002](./adr/0002-idioma-do-codigo.md) | Idioma do código |
+| [ADR-0003](./adr/0003-criptografia-byok.md) | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
 | [ADR-0004](./adr/0004-banco-e-isolamento.md) | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
 | ADR-0005 | Estratégia de streaming/progresso na geração de roadmap |
 | [ADR-0006](./adr/0006-autenticacao-e-sessao.md) | Autenticação e sessão |
 | ADR-0007 | Ferramenta de evals e provedor de referência para CI |
 | ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
-| ADR-0009 | Identidade visual: paleta Sinal e layout hero |
+| [ADR-0009](./adr/0009-identidade-visual-sinal.md) | Identidade visual: paleta Sinal e layout hero |
+| [ADR-0010](./adr/0010-provedores-llm.md) | Provedores de LLM: abstração, cliente HTTP e URL base |
 
 **Template**
 ~~~markdown
@@ -238,7 +239,7 @@ Audite o diff contra docs/specs/ usando o checklist do QG-03. Liste lacunas e de
 | Marco | Fatias | Resultado |
 |---|---|---|
 | M1 — Fundação | Setup do repo, CI com QG-01/QG-02, RF-01, ADR-0001/0004/0006 | App com login e pipeline de qualidade |
-| M2 — BYOK | RF-02, ADR-0002/0003 | Usuário configura e testa chave com segurança |
+| M2 — BYOK | RF-02, ADR-0003/0010 | Usuário configura e testa chave com segurança |
 | M3 — Roadmap | RF-03, RF-04, EVAL-01 | Roadmap gerado, revisado e aceito por fase |
 | M4 — Acompanhamento | RF-05, RF-06, EVAL-02 | Diário e detecção de bloqueios |
 | M5 — Skills | RF-07, RF-08, EVAL-03/04 | Checklist e validação por evidência |

@@ -1,0 +1,36 @@
+# ADR-0010 — Provedores de LLM: abstração, cliente HTTP e URL base
+
+- Status: Proposta
+- Data: 2026-12-19
+- Requisitos relacionados: RF-02, RNF-12, RNF-14, RNF-03 ([plano RF-02](../plans/RF-02.md))
+
+## Contexto
+
+O RNF-12 pede uma interface agnóstica de provedor. O RF-02 só precisa testar a chave, mas o RF-03 em diante vai gerar texto e saídas estruturadas pela mesma interface. O provedor `openai_compatible` recebe uma URL informada pela pessoa, o que abre a porta para SSRF (a API fazer requisições a endereços internos).
+
+## Opções consideradas
+
+**Interface:** definir já `testar_chave`, `gerar_estruturado` e `transmitir_texto`, ou só `testar_chave` agora.
+
+**URL base de `openai_compatible`:** aceitar qualquer `https`, ou validar o destino.
+
+## Decisão
+
+- **Porta `ProvedorLlm` na `application`, adapters na `infra`.** Agora só `testar_chave`; `gerar_estruturado` e `transmitir_texto` entram com o RF-03, quando houver um chamador (sem código sem uso). Os casos de uso nunca conhecem códigos de erro de provedor: os adapters normalizam para `ErroLlm` (`invalid_key`, `rate_limited`, `quota_exceeded`, `timeout`, `provider_unavailable`), os códigos do RNF-14.
+- **Cliente HTTP `reqwest` com `rustls`**, timeout total de 10 s no teste de chave, sem seguir redirecionamentos.
+- **Teste de chave sem custo:** `GET /v1/models` nos quatro provedores (Anthropic com `x-api-key` e `anthropic-version`; os demais com `Authorization: Bearer`). Não gera tokens e não depende de modelo.
+- **Mapeamento:** 401 e 403 → `invalid_key`; 429 → `rate_limited`, salvo corpo que indique cota ou crédito esgotado (402, ou 429 com `insufficient_quota`/`credit`) → `quota_exceeded`; 5xx → `provider_unavailable`; estouro de tempo → `timeout`.
+- **URLs fixas** para Anthropic, OpenAI e xAI. Só `openai_compatible` usa a URL da pessoa, e ela passa por validação antes de qualquer requisição: apenas `https`, sem credenciais na URL, e o nome é resolvido por um resolvedor próprio que **recusa endereços de loopback, privados, link-local e não roteáveis**. A conexão usa o IP já validado, o que evita DNS rebinding.
+- **Consequência para modelos locais:** servidor local em `http://localhost` não é aceito no MVP (o modelo de dados já exige `https`); a pessoa precisa de um gateway público com TLS.
+- **Mensagens de erro do provedor nunca são repassadas** nem logadas: só o código normalizado.
+
+## Consequências
+
+**Positivas**
+- Cada provedor novo é um adapter, sem tocar nos casos de uso.
+- O teste de chave não gasta créditos.
+- A URL livre não permite sondar a rede interna.
+
+**Negativas**
+- Quem usa modelo local sem TLS não consegue no MVP.
+- O endpoint de teste faz chamadas externas a pedido da pessoa; sem rate limiting geral (RNF-16, previsto para o deploy), ele pode ser usado para gerar tráfego. Mitigado pela exigência de sessão e pela validação de destino.
