@@ -1,8 +1,10 @@
 mod erro;
 mod repositorio_bloqueios_login_postgres;
+mod repositorio_configs_llm_postgres;
 mod repositorio_sessoes_postgres;
 mod repositorio_usuarios_postgres;
 
 pub use repositorio_bloqueios_login_postgres::RepositorioBloqueiosLoginPostgres;
+pub use repositorio_configs_llm_postgres::RepositorioConfigsLlmPostgres;
 pub use repositorio_sessoes_postgres::RepositorioSessoesPostgres;
 pub use repositorio_usuarios_postgres::RepositorioUsuariosPostgres;
