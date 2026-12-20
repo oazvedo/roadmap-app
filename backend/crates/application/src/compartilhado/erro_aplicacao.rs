@@ -1,4 +1,5 @@
 use domain::ia::ErroIa;
+use domain::roadmaps::ErroPedidoRoadmap;
 use domain::usuarios::ErroUsuario;
 
 use crate::ia::ErroLlm;
@@ -17,6 +18,14 @@ pub enum ErroAplicacao {
     ConfigIaNaoEncontrada,
     #[error("Configure sua chave de IA para continuar")]
     IaNaoConfigurada,
+    #[error(transparent)]
+    PedidoRoadmap(#[from] ErroPedidoRoadmap),
+    #[error("Informe o modelo nas configurações de IA.")]
+    ModeloNaoInformado,
+    #[error("{}", .0.mensagem_em_uso())]
+    FalhaIa(ErroLlm),
+    #[error("Não foi possível gerar o roadmap. Tente novamente.")]
+    GeracaoFalhou,
     #[error("É preciso aceitar a Política de Privacidade.")]
     AceitePrivacidadeObrigatorio,
     #[error("Este e-mail já está em uso")]
