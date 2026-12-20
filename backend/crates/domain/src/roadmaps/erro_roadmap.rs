@@ -18,3 +18,20 @@ pub enum ErroPedidoRoadmap {
     #[error("Os objetivos podem ter até 2.000 caracteres.")]
     ObjetivosLongos,
 }
+
+/// O que a IA devolveu fora das regras; a mensagem volta para ela na nova tentativa (RNF-13).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ErroConteudoRoadmap {
+    #[error("o roadmap deve ter de 3 a 8 fases")]
+    QuantidadeDeFases,
+    #[error("fase {fase}: {campo} vazio ou longo demais")]
+    Texto { fase: usize, campo: &'static str },
+    #[error("fase {fase}: quantidade de {campo} fora do limite")]
+    Quantidade { fase: usize, campo: &'static str },
+    #[error("fase {fase}: falta pelo menos uma skill comportamental (soft)")]
+    SemSkillComportamental { fase: usize },
+    #[error("fase {fase}: há skills com o mesmo nome")]
+    SkillRepetida { fase: usize },
+    #[error("fase {fase}: skill ligada a uma tarefa que não existe")]
+    TarefaInexistente { fase: usize },
+}
