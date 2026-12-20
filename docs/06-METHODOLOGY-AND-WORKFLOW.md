@@ -120,12 +120,13 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | [ADR-0002](./adr/0002-idioma-do-codigo.md) | Idioma do código |
 | [ADR-0003](./adr/0003-criptografia-byok.md) | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
 | [ADR-0004](./adr/0004-banco-e-isolamento.md) | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
-| ADR-0005 | Estratégia de streaming/progresso na geração de roadmap |
+| [ADR-0005](./adr/0005-progresso-da-geracao.md) | Estratégia de streaming/progresso na geração de roadmap |
 | [ADR-0006](./adr/0006-autenticacao-e-sessao.md) | Autenticação e sessão |
-| ADR-0007 | Ferramenta de evals e provedor de referência para CI |
+| [ADR-0007](./adr/0007-evals.md) | Ferramenta de evals e provedor de referência para CI |
 | ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
 | [ADR-0009](./adr/0009-identidade-visual-sinal.md) | Identidade visual: paleta Sinal e layout hero |
 | [ADR-0010](./adr/0010-provedores-llm.md) | Provedores de LLM: abstração, cliente HTTP e URL base |
+| [ADR-0011](./adr/0011-geracao-estruturada.md) | Geração estruturada: porta, modelos padrão e tentativas |
 
 **Template**
 ~~~markdown
