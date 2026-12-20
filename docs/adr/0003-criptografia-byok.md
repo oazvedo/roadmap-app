@@ -1,6 +1,6 @@
 # ADR-0003 — Criptografia da chave BYOK
 
-- Status: Proposta
+- Status: Aceita
 - Data: 2026-12-19
 - Requisitos relacionados: RF-02, RNF-01 a RNF-04 ([plano RF-02](../plans/RF-02.md))
 
@@ -23,7 +23,7 @@ O RF-02 guarda a chave de API de LLM de cada pessoa. O RNF-01 já fixa AES-256-G
 - **AAD** da chave de API: `user_id` + `provider`. A DEK também leva `user_id` + `provider` como AAD, para que nenhuma das duas peças seja reaproveitada em outro registro.
 - **Em memória:** a chave de API é um tipo `ChaveApi` sem `Debug` nem `Display`, com `zeroize` ao descartar. A descriptografia acontece só no servidor, no momento da chamada ao provedor, e o valor nunca é guardado em cache.
 - **Rotação da KEK:** `kek_version` em cada registro. O MVP aceita uma KEK por vez (a da versão atual); registro com versão diferente da configurada falha com erro interno claro. O job que reembrulha DEKs e a lista de KEKs antigas entram quando a primeira rotação for necessária.
-- **Rotação da chave pela pessoa:** `UPDATE` na mesma linha, substituindo todos os campos cifrados (nova DEK), sem sobras da chave antiga.
+- **Rotação da chave pela pessoa:** a linha antiga é apagada e uma nova é inserida na mesma transação, com nova DEK, sem sobras da chave antiga.
 
 ## Consequências
 

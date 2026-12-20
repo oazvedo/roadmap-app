@@ -4,7 +4,7 @@ App web de progressão de carreira com IA. Você informa o cargo-alvo, a IA mont
 
 Usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria chave de API de LLM (Anthropic, OpenAI, xAI ou compatível com OpenAI).
 
-> Status: em construção (marco M1 — Fundação).
+> Status: em construção. Prontos: login (RF-01) e chave de IA (RF-02).
 
 ## Stack
 
@@ -20,6 +20,7 @@ WSL Ubuntu (ou Linux/macOS) com Docker, Rust (`rustup`) e Node LTS. Lista comple
 
 ```bash
 cp .env.example .env            # ajuste os valores
+openssl rand -base64 32         # cole em KEK_BASE64 no .env; sem ela a API não sobe
 docker compose up -d            # sobe o banco, a API e o frontend
 docker compose ps               # aguarde o status "healthy"
 ```
