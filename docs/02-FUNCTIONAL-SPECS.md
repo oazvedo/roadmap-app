@@ -175,7 +175,7 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 | Cargo-alvo | Sim | 3 a 120 caracteres (ex.: "Tech Lead") |
 | Cargo/nível atual | Sim | Texto livre curto |
 | Anos de experiência | Não | 0 a 50 |
-| Stack/área atual | Não | Lista de até 20 itens |
+| Stack/área atual | Não | Lista de até 20 itens, de até 120 caracteres cada |
 | Horas disponíveis por semana | Não | 1 a 60 |
 | Prazo desejado | Não | Data futura |
 | Objetivos/observações | Não | Até 2.000 caracteres |
