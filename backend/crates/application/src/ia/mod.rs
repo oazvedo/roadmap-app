@@ -3,6 +3,6 @@ mod erro_llm;
 pub mod portas;
 
 #[cfg(test)]
-mod fakes;
+pub(crate) mod fakes;
 
 pub use erro_llm::ErroLlm;
