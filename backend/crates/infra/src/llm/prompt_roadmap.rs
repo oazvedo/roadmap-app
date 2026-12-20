@@ -1,0 +1,65 @@
+use application::roadmaps::casos_de_uso::PromptRoadmap;
+
+/// Uma mudança no texto ou no schema é uma versão nova, avaliada pelo EVAL-01.
+pub fn prompt_roadmap() -> PromptRoadmap {
+    PromptRoadmap {
+        versao: "v1".to_string(),
+        instrucoes: include_str!("../../prompts/roadmap/v1.md").to_string(),
+        schema: include_str!("../../schemas/roadmap.v1.json").to_string(),
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use application::roadmaps::interpretar;
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    fn schema() -> Value {
+        serde_json::from_str(&prompt_roadmap().schema).unwrap()
+    }
+
+    /// OpenAI em modo estrito e Anthropic exigem objetos fechados, com tudo obrigatório.
+    fn conferir(no: &Value) {
+        if no["type"] == "object" {
+            let propriedades = no["properties"].as_object().unwrap();
+            assert_eq!(no["additionalProperties"], json!(false));
+            assert_eq!(no["required"].as_array().unwrap().len(), propriedades.len());
+            for filho in propriedades.values() {
+                conferir(filho);
+            }
+        }
+        if no["type"] == "array" {
+            conferir(&no["items"]);
+        }
+    }
+
+    #[test]
+    fn o_schema_segue_as_regras_dos_provedores() {
+        conferir(&schema());
+    }
+
+    /// Cada valor de `enum` do schema precisa ser entendido pelo parser.
+    #[test]
+    fn o_parser_aceita_todos_os_valores_do_schema() {
+        let schema = schema();
+        let fase = &schema["properties"]["phases"]["items"]["properties"];
+        let tarefa = &fase["tasks"]["items"]["properties"];
+        let skill = &fase["skills"]["items"]["properties"];
+
+        for tipo in tarefa["type"]["enum"].as_array().unwrap() {
+            for kind in skill["kind"]["enum"].as_array().unwrap() {
+                for categoria in skill["category"]["anyOf"][0]["enum"].as_array().unwrap() {
+                    let resposta = json!({ "phases": [{
+                        "title": "a", "objective": "b", "estimatedWeeks": null, "topics": [],
+                        "tasks": [{ "title": "c", "type": tipo, "required": true }],
+                        "skills": [{ "name": "d", "kind": kind, "category": categoria, "tasks": [0] }],
+                    }] });
+
+                    assert!(interpretar(&resposta.to_string()).is_ok(), "{resposta}");
+                }
+            }
+        }
+    }
+}
