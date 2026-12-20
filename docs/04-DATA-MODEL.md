@@ -57,7 +57,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar target_role
-        varchar current_role
+        varchar current_job_role
         varchar status
         varchar prompt_version
         timestamptz created_at
@@ -239,7 +239,7 @@ erDiagram
 | id | UUID | PK |
 | user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
 | target_role | VARCHAR(120) | NOT NULL, 3–120 caracteres |
-| current_role | VARCHAR(120) | NOT NULL |
+| current_job_role | VARCHAR(120) | NOT NULL (`current_role` é palavra reservada do Postgres) |
 | experience_years | SMALLINT | NULL, 0–50 |
 | current_stack | JSONB | NULL, array de strings (máx. 20) |
 | weekly_hours | SMALLINT | NULL, 1–60 |

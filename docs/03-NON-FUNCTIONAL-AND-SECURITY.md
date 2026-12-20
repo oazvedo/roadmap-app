@@ -97,7 +97,7 @@
 | Timeout por tentativa | 45 s (configurável) |
 | Tentativas automáticas | 1 retry para saída inválida; retry com backoff para 429/5xx (máx. 2) |
 
-- Feedback progressivo: streaming (SSE ou streaming HTTP) com etapas como "Analisando perfil", "Montando fases", "Definindo tarefas", "Validando resultado".
+- Feedback progressivo: streaming (SSE ou streaming HTTP) com as etapas nomeadas no RF-03. No MVP as etapas são estimadas na tela ([ADR-0005](./adr/0005-progresso-da-geracao.md)).
 - Se o provedor não suportar streaming, a UI mostra progresso por etapas e tempo decorrido.
 - Cancelamento: o usuário pode cancelar a geração; a chamada ao provedor é abortada.
 
