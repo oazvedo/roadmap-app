@@ -1,6 +1,6 @@
 # ADR-0005 — Progresso da geração de roadmap
 
-- Status: Proposta
+- Status: Aceita
 - Data: 2026-12-20
 - Requisitos relacionados: RF-03, RNF-06 ([plano RF-03](../plans/RF-03.md))
 

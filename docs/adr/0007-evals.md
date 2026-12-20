@@ -1,6 +1,6 @@
 # ADR-0007 — Ferramenta de evals e provedor de referência
 
-- Status: Proposta
+- Status: Aceita
 - Data: 2026-12-20
 - Requisitos relacionados: QG-04, EVAL-01 ([plano RF-03](../plans/RF-03.md))
 

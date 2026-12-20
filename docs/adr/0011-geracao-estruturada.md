@@ -1,6 +1,6 @@
 # ADR-0011 — Geração estruturada: porta, modelos padrão e tentativas
 
-- Status: Proposta
+- Status: Aceita
 - Data: 2026-12-20
 - Requisitos relacionados: RNF-12 a RNF-15, RF-03 ([plano RF-03](../plans/RF-03.md))
 
