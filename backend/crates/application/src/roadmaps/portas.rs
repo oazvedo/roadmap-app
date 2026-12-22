@@ -3,10 +3,11 @@ use std::time::Duration;
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
-use domain::roadmaps::Roadmap;
+use domain::roadmaps::{Roadmap, RoadmapId};
 use time::OffsetDateTime;
 
-use crate::compartilhado::ErroRepositorio;
+use super::leitura::{DetalhesRoadmap, ResumoRoadmap};
+use crate::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use crate::ia::ErroLlm;
 
 pub struct PedidoGeracao<'a> {
@@ -47,6 +48,22 @@ pub trait RepositorioRoadmaps: Send + Sync {
         roadmap: &Roadmap,
         chave: Option<ChaveIdempotencia>,
     ) -> Result<(), ErroRepositorio>;
+}
+
+/// Só enxerga os roadmaps da própria pessoa (RNF-09).
+#[async_trait]
+pub trait ConsultaRoadmaps: Send + Sync {
+    /// Do mais novo para o mais antigo.
+    async fn listar(
+        &self,
+        usuario_id: UsuarioId,
+        pagina: RequisicaoPagina,
+    ) -> Result<ResultadoPaginado<ResumoRoadmap>, ErroRepositorio>;
+    async fn buscar(
+        &self,
+        usuario_id: UsuarioId,
+        roadmap_id: RoadmapId,
+    ) -> Result<Option<DetalhesRoadmap>, ErroRepositorio>;
 }
 
 /// Uma chamada ao provedor, sem prompt, resposta nem chave (RNF-15).

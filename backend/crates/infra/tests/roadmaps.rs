@@ -1,7 +1,8 @@
 #![allow(clippy::unwrap_used)]
 
 use application::autenticacao::portas::RepositorioUsuarios;
-use application::compartilhado::{ErroRepositorio, RepositorioIdempotencia, RequisicaoIdempotente, Reserva};
+use application::compartilhado::*;
+use application::roadmaps::casos_de_uso::{ListarRoadmaps, ObterRoadmap};
 use application::roadmaps::portas::{RegistroUsoLlm, RepositorioRoadmaps, UsoLlm};
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::ProvedorLlm;
@@ -10,14 +11,15 @@ use domain::usuarios::{Email, HashSenha, Usuario};
 use infra::repositorios::*;
 use serde_json::json;
 use sqlx::PgPool;
+use std::sync::Arc;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
 const AGORA: OffsetDateTime = OffsetDateTime::UNIX_EPOCH;
 
-async fn criar_usuario(pool: &PgPool) -> UsuarioId {
+async fn criar_usuario(pool: &PgPool, email: &str) -> UsuarioId {
     let usuario = Usuario::new(
-        Email::new("ana@example.com").unwrap(),
+        Email::new(email).unwrap(),
         HashSenha::new("hash".to_string()),
         AGORA,
         AGORA,
@@ -105,7 +107,7 @@ async fn contar(pool: &PgPool, tabela: &'static str) -> i64 {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn grava_o_roadmap_inteiro(pool: PgPool) {
-    let roadmap = montar_roadmap(criar_usuario(&pool).await);
+    let roadmap = montar_roadmap(criar_usuario(&pool, "ana@example.com").await);
 
     RepositorioRoadmapsPostgres::new(pool.clone())
         .salvar(&roadmap, None)
@@ -137,7 +139,7 @@ async fn grava_o_roadmap_inteiro(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn ca_rf03_1_salvar_conclui_a_chave_com_o_id(pool: PgPool) {
-    let roadmap = montar_roadmap(criar_usuario(&pool).await);
+    let roadmap = montar_roadmap(criar_usuario(&pool, "ana@example.com").await);
     let requisicao = requisicao_de(roadmap.usuario_id());
     let chaves = RepositorioIdempotenciaPostgres::new(pool.clone());
     chaves.reservar(&requisicao, AGORA).await.unwrap();
@@ -154,7 +156,7 @@ async fn ca_rf03_1_salvar_conclui_a_chave_com_o_id(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn sem_a_chave_em_processamento_nada_e_gravado(pool: PgPool) {
-    let roadmap = montar_roadmap(criar_usuario(&pool).await);
+    let roadmap = montar_roadmap(criar_usuario(&pool, "ana@example.com").await);
     let chave = ChaveIdempotencia::from(Uuid::new_v4());
 
     let erro = RepositorioRoadmapsPostgres::new(pool.clone())
@@ -170,7 +172,7 @@ async fn sem_a_chave_em_processamento_nada_e_gravado(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn ca_rf03_5_registra_o_uso_mesmo_com_tokens_absurdos(pool: PgPool) {
     let uso = UsoLlm {
-        usuario_id: criar_usuario(&pool).await,
+        usuario_id: criar_usuario(&pool, "ana@example.com").await,
         funcionalidade: "roadmap_generation",
         provedor: ProvedorLlm::Xai,
         modelo: "grok-4.7".to_string(),
@@ -190,4 +192,88 @@ async fn ca_rf03_5_registra_o_uso_mesmo_com_tokens_absurdos(pool: PgPool) {
             .await
             .unwrap();
     assert_eq!(gravado, ("timeout".to_string(), None, Some(i32::MAX), 1200));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn le_o_roadmap_como_foi_gravado(pool: PgPool) {
+    let roadmap = montar_roadmap(criar_usuario(&pool, "ana@example.com").await);
+    RepositorioRoadmapsPostgres::new(pool.clone())
+        .salvar(&roadmap, None)
+        .await
+        .unwrap();
+
+    let lido = ObterRoadmap::new(Arc::new(ConsultaRoadmapsPostgres::new(pool)))
+        .executar(roadmap.usuario_id(), roadmap.id())
+        .await
+        .unwrap();
+
+    assert_eq!(lido.id, roadmap.id().para_uuid());
+    assert_eq!(
+        (lido.cargo_alvo.as_str(), lido.status.as_str()),
+        ("Tech Lead", "draft")
+    );
+    assert_eq!(lido.stack, ["Rust"]);
+    assert_eq!(lido.prazo, roadmap.pedido().prazo());
+    assert_eq!(lido.fases.len(), 3);
+    let fase = &lido.fases[1];
+    assert_eq!((fase.ordem, fase.status.as_str()), (2, "proposed"));
+    assert_eq!(fase.topicos, ["a", "b", "c"]);
+    assert_eq!(fase.tarefas[2].titulo, "t3");
+    assert!(!fase.tarefas[2].obrigatoria);
+    assert_eq!(fase.skills[0].nome, "s1");
+    assert_eq!(fase.skills[0].tarefas, [fase.tarefas[0].id, fase.tarefas[2].id]);
+    assert_eq!(fase.skills[2].tipo, "soft");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_rf03_3_uma_pessoa_nao_ve_o_roadmap_de_outra(pool: PgPool) {
+    let roadmap = montar_roadmap(criar_usuario(&pool, "ana@example.com").await);
+    let bia = criar_usuario(&pool, "bia@example.com").await;
+    RepositorioRoadmapsPostgres::new(pool.clone())
+        .salvar(&roadmap, None)
+        .await
+        .unwrap();
+    let consulta = Arc::new(ConsultaRoadmapsPostgres::new(pool));
+    let pagina = RequisicaoPagina::new(1, 20).unwrap();
+
+    let lido = ObterRoadmap::new(consulta.clone())
+        .executar(bia, roadmap.id())
+        .await;
+    let lista = ListarRoadmaps::new(consulta).executar(bia, pagina).await.unwrap();
+
+    assert_eq!(lido.unwrap_err(), ErroAplicacao::RoadmapNaoEncontrado);
+    assert_eq!((lista.itens.len(), lista.total_de_itens), (0, 0));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn lista_em_paginas_do_mais_novo_para_o_mais_antigo(pool: PgPool) {
+    let usuario_id = criar_usuario(&pool, "ana@example.com").await;
+    let repositorio = RepositorioRoadmapsPostgres::new(pool.clone());
+    let mut ids = Vec::new();
+    for _ in 0..3 {
+        let roadmap = montar_roadmap(usuario_id);
+        repositorio.salvar(&roadmap, None).await.unwrap();
+        ids.push(roadmap.id().para_uuid());
+    }
+    // O primeiro fica mais novo; os outros empatam e saem pelo id, do maior para o menor.
+    sqlx::query("UPDATE roadmaps SET created_at = created_at + interval '1 day' WHERE id = $1")
+        .bind(ids[0])
+        .execute(&pool)
+        .await
+        .unwrap();
+    ids[1..].sort_by(|a, b| b.cmp(a));
+
+    let listar = ListarRoadmaps::new(Arc::new(ConsultaRoadmapsPostgres::new(pool)));
+    let mut listados = Vec::new();
+    for numero in [1, 2] {
+        let pagina = RequisicaoPagina::new(numero, 2).unwrap();
+        let resultado = listar.executar(usuario_id, pagina).await.unwrap();
+        assert_eq!((resultado.total_de_itens, resultado.total_de_paginas()), (3, 2));
+        for item in resultado.itens {
+            assert_eq!(item.total_de_fases, 3);
+            listados.push(item.id);
+        }
+    }
+
+    assert_eq!(listados, ids);
 }
