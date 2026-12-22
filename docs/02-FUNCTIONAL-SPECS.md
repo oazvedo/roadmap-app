@@ -338,6 +338,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - Fase rejeitada bloqueia o aceite das seguintes até ser regenerada ou escrita pela pessoa. Fase aceita não é regenerada, só editada.
 - Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills.
 - O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
+- **Título:** o topo do roadmap mostra só o cargo atual e o cargo-alvo ("Dev pleno para Tech Lead"). O que a pessoa escreveu a mais nessas respostas fica guardado e vai para a IA, mas não aparece no título. Se não der para separar o cargo, aparece o texto como veio.
 - **Antes do aceite:** a próxima fase a aceitar mostra também suas tarefas, com as opcionais identificadas.
 - **Fase atual:** a primeira fase aceita que ainda não foi concluída.
 - **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com a descrição e as notas vinculadas (RF-05).
