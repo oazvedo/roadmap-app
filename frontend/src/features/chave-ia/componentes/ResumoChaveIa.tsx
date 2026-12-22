@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { useRemoverConfigIa } from "../hooks/use-remover-config-ia";
 import { NOMES_PROVEDORES } from "../provedores";
-import type { ConfigIa } from "../tipos";
+import type { ConfigIa, Provedor } from "../tipos";
+import { LogoProvedor } from "./LogoProvedor";
 
 const TITULOS = {
     valid: "Chave validada e salva",
@@ -41,8 +42,8 @@ export function ResumoChaveIa({ config, aoTrocar }: PropsResumoChaveIa) {
                 <p className="font-mono text-[28px]/9 font-medium tracking-[-0.02em] break-all sm:text-[40px]/12">{config.maskedKey}</p>
             </div>
             <dl className="flex flex-wrap gap-x-12 gap-y-4">
-                <Dado rotulo="Provedor" valor={NOMES_PROVEDORES[config.provider]} />
-                <Dado rotulo="Modelo" valor={config.model ?? "Não informado"} />
+                <Dado rotulo="Provedor" valor={NOMES_PROVEDORES[config.provider]} logoDe={config.provider} />
+                <Dado rotulo="Modelo" valor={descreverModelo(config)} />
                 <Dado rotulo="Último teste" valor={testadaEm} />
                 {config.baseUrl && <Dado rotulo="URL base" valor={config.baseUrl} />}
             </dl>
@@ -60,6 +61,14 @@ export function ResumoChaveIa({ config, aoTrocar }: PropsResumoChaveIa) {
             )}
         </section>
     );
+}
+
+function descreverModelo(config: ConfigIa): string {
+    if (config.model) {
+        return config.model;
+    }
+
+    return config.provider === "openai_compatible" ? "Não informado" : "Escolhido pelo app";
 }
 
 type PropsConfirmacaoDeRemocao = {
@@ -90,13 +99,17 @@ function ConfirmacaoDeRemocao({ aoRemover, aoCancelar, estaRemovendo }: PropsCon
 type PropsDado = {
     rotulo: string;
     valor: string;
+    logoDe?: Provedor;
 };
 
-function Dado({ rotulo, valor }: PropsDado) {
+function Dado({ rotulo, valor, logoDe }: PropsDado) {
     return (
         <div>
             <dt className="text-md text-texto-noite">{rotulo}</dt>
-            <dd className="text-md font-semibold break-all">{valor}</dd>
+            <dd className="flex items-center gap-2 text-md font-semibold break-all">
+                {logoDe && <LogoProvedor provedor={logoDe} className="size-5 shrink-0" />}
+                {valor}
+            </dd>
         </div>
     );
 }
