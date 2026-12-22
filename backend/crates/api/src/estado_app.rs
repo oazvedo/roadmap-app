@@ -4,7 +4,7 @@ use application::autenticacao::casos_de_uso::{BuscarUsuarioDaSessao, Cadastrar, 
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::roadmaps::casos_de_uso::{
     AceitarFase, ConcluirFase, EditarFase, EscreverFase, ListarRoadmaps, MudarStatusTarefa, ObterRoadmap,
-    RejeitarFase, ReordenarFases, SolicitarRoadmap,
+    RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 
@@ -31,6 +31,7 @@ pub struct EstadoRoadmaps {
     pub solicitar: Arc<SolicitarRoadmap>,
     pub listar: Arc<ListarRoadmaps>,
     pub obter: Arc<ObterRoadmap>,
+    pub regenerar: Arc<RegenerarFase>,
     pub trilha: EstadoTrilha,
 }
 

@@ -9,8 +9,8 @@ use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
 use application::roadmaps::casos_de_uso::{
-    AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarRoadmap, ListarRoadmaps, MudarStatusTarefa,
-    ObterRoadmap, RejeitarFase, ReordenarFases, SolicitarRoadmap,
+    AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarFase, GerarRoadmap, ListarRoadmaps,
+    MudarStatusTarefa, ObterRoadmap, RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
 use application::roadmaps::{DependenciasGerador, GeracaoUnica, GeradorComTentativas};
@@ -20,7 +20,7 @@ use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
 use infra::banco;
 use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
-use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_roadmap};
+use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_fase, prompt_roadmap};
 use infra::pausa::PausaTokio;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
@@ -151,31 +151,38 @@ fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) 
     let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool.clone()));
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador);
-    let gerador = GeradorComTentativas::new(DependenciasGerador {
+    let gerador = Arc::new(GeradorComTentativas::new(DependenciasGerador {
         chaves: Arc::new(chaves),
         configs: portas.configs,
         gerador: Arc::new(gerador),
         usos: Arc::new(RegistroUsoLlmPostgres::new(pool.clone())),
         relogio: relogio.clone(),
         pausa: Arc::new(PausaTokio),
-    });
+    }));
     let roadmaps = Arc::new(RepositorioRoadmapsPostgres::new(pool.clone()));
-    let gerar = GerarRoadmap::new(Arc::new(gerador), roadmaps, relogio.clone(), prompt_roadmap());
+    let gerar = GerarRoadmap::new(gerador.clone(), roadmaps, relogio.clone(), prompt_roadmap());
     let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
     let geracao_unica = Arc::new(GeracaoUnica::new(idempotencia, relogio.clone()));
-    let trilha = montar_estado_trilha(pool, relogio);
+    let trilhas: Arc<dyn RepositorioTrilha> = Arc::new(RepositorioTrilhaPostgres::new(pool));
+    let regenerar = RegenerarFase::new(
+        GerarFase::new(gerador, relogio.clone(), prompt_fase()),
+        geracao_unica.clone(),
+        trilhas.clone(),
+        consulta.clone(),
+        relogio.clone(),
+    );
+    let trilha = montar_estado_trilha(trilhas, relogio);
 
     EstadoRoadmaps {
         solicitar: Arc::new(SolicitarRoadmap::new(gerar, geracao_unica)),
         listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
         obter: Arc::new(ObterRoadmap::new(consulta)),
+        regenerar: Arc::new(regenerar),
         trilha,
     }
 }
 
-fn montar_estado_trilha(pool: PgPool, relogio: Arc<dyn Relogio>) -> EstadoTrilha {
-    let trilhas: Arc<dyn RepositorioTrilha> = Arc::new(RepositorioTrilhaPostgres::new(pool));
-
+fn montar_estado_trilha(trilhas: Arc<dyn RepositorioTrilha>, relogio: Arc<dyn Relogio>) -> EstadoTrilha {
     EstadoTrilha {
         aceitar: Arc::new(AceitarFase::new(trilhas.clone(), relogio.clone())),
         rejeitar: Arc::new(RejeitarFase::new(trilhas.clone(), relogio.clone())),

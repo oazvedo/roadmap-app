@@ -73,6 +73,10 @@ fn rotas_da_trilha() -> Router<EstadoApp> {
             post(roadmaps::fases::rejeitar),
         )
         .route(
+            "/roadmaps/{id}/phases/{fase_id}/regenerate",
+            post(roadmaps::regeneracao::regenerar),
+        )
+        .route(
             "/roadmaps/{id}/phases/{fase_id}/complete",
             post(roadmaps::fases::concluir),
         )
