@@ -8,7 +8,7 @@ As skills são guias gerais. **A spec do projeto prevalece** quando houver confl
 
 | Conflito | O que vale |
 |---|---|
-| `no-slop-ui` e `apple-design` desaconselham comentário acima do título, sombra com desfoque grande e cantos de 16 px; `apple-design` traz tokens próprios (cores, fontes, vidro) | [11 — Identidade Visual](../../docs/11-VISUAL-IDENTITY.md): paleta Sinal, comentário `//`, cartão com cantos de 16 px |
+| `no-slop-ui` desaconselha cantos grandes e botões em cápsula; `apple-design` traz tokens próprios (cores, fontes, vidro) | [11 — Identidade Visual](../../docs/11-VISUAL-IDENTITY.md): identidade Rampa, com cápsulas, cartões de 26 px e tokens próprios |
 | `no-slop-ui` sugere shadcn/ui e Sonner | Untitled UI ([08](../../docs/08-FRONTEND-ARCHITECTURE.md)) |
 | `rust-best-practices` prefere iteradores a laços manuais | `for`/`if`/`match` em vez de cadeias de closures ([07 §6](../../docs/07-BACKEND-ARCHITECTURE.md)) |
 | `rust-best-practices` sugere `anyhow` em binários e nomes de teste em inglês | `thiserror` e código em português ([ADR-0002](../../docs/adr/0002-idioma-do-codigo.md)) |

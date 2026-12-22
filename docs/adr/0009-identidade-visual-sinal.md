@@ -1,6 +1,6 @@
 # ADR-0009 — Identidade visual: paleta Sinal e layout hero
 
-- Status: Aceita
+- Status: Substituída pela [ADR-0012](./0012-identidade-visual-rampa.md)
 - Data: 2026-12-17
 - Requisitos relacionados: RF-01, RNF-17 (acessibilidade)
 
