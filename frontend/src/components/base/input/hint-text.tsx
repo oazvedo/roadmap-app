@@ -20,11 +20,11 @@ export const HintText = ({ isInvalid, className, size = "md", ...props }: HintTe
             {...props}
             slot={isInvalid ? "errorMessage" : "description"}
             className={cx(
-                "text-sm text-tertiary",
+                "text-md text-tertiary",
 
                 // Size
-                size === "sm" && "text-xs",
-                "in-data-[input-size=sm]:text-xs",
+                size === "sm" && "text-sm",
+                "in-data-[input-size=sm]:text-sm",
 
                 // Invalid state
                 isInvalid && "text-error-primary",

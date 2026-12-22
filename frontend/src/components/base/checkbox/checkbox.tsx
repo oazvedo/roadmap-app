@@ -21,12 +21,12 @@ export const CheckboxBase = ({ className, isSelected, isDisabled, isIndeterminat
     return (
         <div
             className={cx(
-                "relative flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded bg-primary ring-1 ring-primary ring-inset",
-                size === "md" && "size-5 rounded-md",
+                "relative flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded bg-primary ring-[1.5px] ring-primary ring-inset",
+                size === "md" && "size-5.5 rounded-md",
                 (isSelected || isIndeterminate) && "bg-brand-solid ring-brand-solid",
                 isDisabled && "cursor-not-allowed opacity-50",
                 isDisabled && !(isSelected || isIndeterminate) && "bg-tertiary",
-                isFocusVisible && "outline-2 outline-offset-2 outline-focus-ring",
+                isFocusVisible && "outline-3 outline-offset-2 outline-focus-ring",
                 className,
             )}
         >
@@ -82,7 +82,7 @@ export const Checkbox = ({ label, hint, size = "sm", className, ...ariaCheckboxP
         md: {
             root: "gap-3",
             textWrapper: "gap-0.5",
-            label: "text-md font-medium",
+            label: "text-md",
             hint: "text-md",
         },
     };

@@ -2,7 +2,7 @@
 
 > Decisão registrada em [ADR-0012](./adr/0012-identidade-visual-rampa.md), que substitui a [ADR-0009](./adr/0009-identidade-visual-sinal.md). Vale para todas as telas do app.
 > Referência visual: página "Rampa" do [canvas do design system](https://claude.ai/artifact/Pisy4qUHsGppFyGQzjuGeB).
-> Este documento diz **o que** a interface deve ser, não como o código faz. O frontend ainda usa o tema anterior (Sinal); a troca entra num plano próprio.
+> Este documento diz **o que** a interface deve ser, não como o código faz. A troca do tema no frontend segue o [plano da identidade Rampa](./plans/identidade-rampa.md).
 
 ## 1. Conceito
 

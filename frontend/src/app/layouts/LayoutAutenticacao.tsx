@@ -1,15 +1,10 @@
-import { Link, Outlet, useMatches } from "react-router";
-import { JanelaTerminal, MarcaCareerRoadmap } from "@/features/autenticacao";
+import { Outlet, useMatches } from "react-router";
+import { LinhaEmDegraus, MarcaCareerRoadmap } from "@/features/autenticacao";
 import { RouteProvider } from "@/providers/router-provider";
 
-const TAMANHO_GRADE_PX = 48;
-
 export type DadosTelaPublica = {
-    comentario: string;
-    tituloInicio: string;
-    tituloDestaque: string;
-    apoio: string;
-    linkCabecalho: { texto: string; para: string };
+    tituloDaFaixa: string;
+    jaComecou: boolean;
 };
 
 export function LayoutAutenticacao() {
@@ -17,57 +12,42 @@ export function LayoutAutenticacao() {
 
     return (
         <RouteProvider>
-            <div className="min-h-dvh bg-secondary" style={estiloGrade}>
-                <header className="border-b border-secondary">
-                    <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4 lg:px-12">
-                        <MarcaCareerRoadmap />
-                        {dados && (
-                            <Link
-                                to={dados.linkCabecalho.para}
-                                className="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary_hover"
-                            >
-                                {dados.linkCabecalho.texto}
-                            </Link>
-                        )}
-                    </div>
-                </header>
-                <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-10 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-12 lg:py-20">
-                    {dados && <ColunaHero dados={dados} />}
-                    <main className={classeCartao(dados !== undefined)}>
+            {dados ? (
+                <DuasMetades dados={dados} />
+            ) : (
+                <div className="flex min-h-dvh flex-col items-center gap-8 bg-secondary px-5 py-10">
+                    <MarcaCareerRoadmap />
+                    <main className="w-full max-w-3xl rounded-[26px] bg-primary p-7 sm:p-10">
                         <Outlet />
                     </main>
                 </div>
-            </div>
+            )}
         </RouteProvider>
     );
 }
 
-function classeCartao(temHero: boolean): string {
-    const base = "w-full justify-self-center rounded-2xl border border-secondary bg-primary p-6 shadow-lg sm:p-10";
-
-    if (temHero) {
-        return `${base} max-w-[420px] lg:justify-self-end`;
-    }
-
-    return `${base} max-w-3xl lg:col-span-2`;
-}
-
-type PropsColunaHero = {
+type PropsDuasMetades = {
     dados: DadosTelaPublica;
 };
 
-function ColunaHero({ dados }: PropsColunaHero) {
+function DuasMetades({ dados }: PropsDuasMetades) {
     return (
-        <section className="flex flex-col gap-6">
-            <p className="font-mono text-sm text-brand-700">{dados.comentario}</p>
-            <h1 className="font-display text-[36px] leading-tight font-semibold text-primary lg:text-display-lg">
-                {dados.tituloInicio} <span className="text-brand-700">{dados.tituloDestaque}</span>
-            </h1>
-            <p className="max-w-md text-md text-tertiary">{dados.apoio}</p>
-            <div className="hidden lg:block">
-                <JanelaTerminal />
-            </div>
-        </section>
+        <div className="flex min-h-dvh flex-col bg-secondary p-3 min-[960px]:flex-row min-[960px]:p-5">
+            <section className="flex flex-col justify-between overflow-hidden rounded-[34px] bg-noite text-white min-[960px]:flex-[1.5] min-[960px]:rounded-[38px]">
+                <div className="flex flex-col gap-6 px-7 py-7 min-[960px]:gap-10 min-[960px]:px-11 min-[960px]:pt-9.5 min-[960px]:pb-0">
+                    <MarcaCareerRoadmap sobreNoite />
+                    <p className="max-w-[520px] font-display text-pagina font-extrabold text-balance min-[960px]:text-faixa">{dados.tituloDaFaixa}</p>
+                </div>
+                <div className="hidden min-[960px]:-mt-22 min-[960px]:block">
+                    <LinhaEmDegraus jaComecou={dados.jaComecou} />
+                </div>
+            </section>
+            <main className="flex flex-1 items-start justify-center px-4 py-8 min-[960px]:items-center min-[960px]:p-8">
+                <div className="w-full min-[960px]:max-w-[360px]">
+                    <Outlet />
+                </div>
+            </main>
+        </div>
     );
 }
 
@@ -77,8 +57,3 @@ function useDadosTelaPublica(): DadosTelaPublica | undefined {
 
     return rotaComDados?.handle as DadosTelaPublica | undefined;
 }
-
-const estiloGrade = {
-    backgroundImage: "linear-gradient(rgba(17,17,17,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,.05) 1px, transparent 1px)",
-    backgroundSize: `${TAMANHO_GRADE_PX}px ${TAMANHO_GRADE_PX}px`,
-};

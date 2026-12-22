@@ -1,8 +1,8 @@
 @theme {
     /* FONT FAMILY */
-    --font-body: "Inter Variable", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    --font-display: "Space Grotesk Variable", "Inter Variable", -apple-system, "Segoe UI", sans-serif;
-    --font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
+    --font-body: "Red Hat Text Variable", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-display: "Red Hat Display Variable", "Red Hat Text Variable", -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Red Hat Mono Variable", ui-monospace, Menlo, Consolas, monospace;
 
     /* FONT SIZE */
     --text-xs: calc(var(--spacing) * 3);
@@ -12,7 +12,7 @@
     --text-sm--line-height: calc(var(--spacing) * 5);
 
     --text-md: calc(var(--spacing) * 4);
-    --text-md--line-height: calc(var(--spacing) * 6);
+    --text-md--line-height: 25px;
 
     --text-lg: calc(var(--spacing) * 4.5);
     --text-lg--line-height: calc(var(--spacing) * 7);
@@ -49,6 +49,25 @@
     --breakpoint-xxs: 320px;
     /* This must match the breakpoint in Sonner: https://github.com/emilkowalski/sonner/blob/main/src/styles.css */
     --breakpoint-xs: 600px;
+
+    /* TÍTULOS DA RAMPA (docs/11 §3) */
+    --text-faixa: 54px;
+    --text-faixa--line-height: 57px;
+    --text-faixa--letter-spacing: -0.03em;
+    --text-pagina: 34px;
+    --text-pagina--line-height: 40px;
+    --text-pagina--letter-spacing: -0.02em;
+    --text-cartao: 21px;
+    --text-cartao--line-height: 28px;
+    --text-cartao--letter-spacing: -0.01em;
+
+    /* FAIXA NOITE (docs/11 §2) */
+    --color-secundario_hover: rgb(211 217 229);
+    --color-noite: rgb(20 33 63);
+    --color-ceu: rgb(166 208 255);
+    --color-ceu_hover: rgb(191 221 255);
+    --color-texto-noite: rgb(192 202 224);
+    --color-pontilhado-noite: rgb(126 143 184);
 
     /* SHADOW */
     --shadow-xs: 0px 1px 2px rgba(0, 0, 0, 0.05);
@@ -106,28 +125,28 @@
     --color-alpha-white: rgb(255 255 255);
     --color-alpha-black: rgb(0 0 0);
 
-    --color-brand-50: rgb(255 244 239);
-    --color-brand-100: rgb(255 231 220);
-    --color-brand-200: rgb(255 205 184);
-    --color-brand-300: rgb(255 171 139);
-    --color-brand-400: rgb(255 130 84);
-    --color-brand-500: rgb(255 90 31);
-    --color-brand-600: rgb(255 90 31);
-    --color-brand-700: rgb(194 65 12);
-    --color-brand-800: rgb(154 52 10);
-    --color-brand-900: rgb(124 45 18);
-    --color-brand-950: rgb(67 20 7);
+    --color-brand-50: rgb(225 239 255);
+    --color-brand-100: rgb(225 239 255);
+    --color-brand-200: rgb(191 221 255);
+    --color-brand-300: rgb(166 208 255);
+    --color-brand-400: rgb(90 157 240);
+    --color-brand-500: rgb(36 80 178);
+    --color-brand-600: rgb(36 80 178);
+    --color-brand-700: rgb(36 80 178);
+    --color-brand-800: rgb(27 63 144);
+    --color-brand-900: rgb(20 33 63);
+    --color-brand-950: rgb(20 33 63);
 
-    --color-neutral-50: rgb(247 247 245);
-    --color-neutral-100: rgb(239 239 236);
-    --color-neutral-200: rgb(212 212 208);
-    --color-neutral-300: rgb(212 212 208);
-    --color-neutral-400: rgb(138 138 133);
-    --color-neutral-500: rgb(92 92 92);
-    --color-neutral-600: rgb(92 92 92);
-    --color-neutral-700: rgb(61 61 61);
-    --color-neutral-800: rgb(38 38 38);
-    --color-neutral-900: rgb(17 17 17);
+    --color-neutral-50: rgb(239 241 245);
+    --color-neutral-100: rgb(226 230 238);
+    --color-neutral-200: rgb(220 224 232);
+    --color-neutral-300: rgb(203 210 224);
+    --color-neutral-400: rgb(122 130 149);
+    --color-neutral-500: rgb(83 91 110);
+    --color-neutral-600: rgb(83 91 110);
+    --color-neutral-700: rgb(21 26 38);
+    --color-neutral-800: rgb(21 26 38);
+    --color-neutral-900: rgb(21 26 38);
 
     /* LIGHT MODE VARIABLES */
 
@@ -287,9 +306,9 @@
     /* TEXT COLORS */
     --color-text-primary: var(--color-neutral-900);
     --color-text-tertiary: var(--color-neutral-600);
-    --color-text-error-primary: rgb(180 35 24);
+    --color-text-error-primary: rgb(179 38 30);
     --color-text-warning-primary: var(--color-yellow-600);
-    --color-text-success-primary: var(--color-green-600);
+    --color-text-success-primary: var(--color-brand-600);
     --color-text-secondary: var(--color-neutral-700);
     --color-text-secondary_hover: var(--color-neutral-800);
     --color-text-tertiary_hover: var(--color-neutral-700);
@@ -305,34 +324,34 @@
     --color-text-tertiary_on-brand: var(--color-brand-200);
     --color-text-quaternary_on-brand: var(--color-brand-300);
     --color-text-brand-tertiary_alt: var(--color-brand-700);
-    --color-text-error-primary_hover: var(--color-red-700);
+    --color-text-error-primary_hover: rgb(179 38 30);
     --color-text-brand-secondary_hover: var(--color-brand-800);
 
     /* BORDER COLORS */
-    --color-border-primary: rgb(138 138 133);
+    --color-border-primary: var(--color-neutral-400);
     --color-border-secondary: var(--color-neutral-200);
     --color-border-secondary_alt: rgb(0 0 0 / 0.1);
     --color-border-tertiary: var(--color-neutral-100);
-    --color-border-error: rgb(217 45 32);
-    --color-border-error_subtle: var(--color-red-300);
+    --color-border-error: rgb(179 38 30);
+    --color-border-error_subtle: rgb(179 38 30);
     --color-border-brand: var(--color-brand-500);
     --color-border-brand_alt: var(--color-brand-600);
 
     /* FOREGROUND COLORS */
     --color-fg-secondary: var(--color-neutral-700);
     --color-fg-warning-primary: var(--color-yellow-600);
-    --color-fg-success-primary: var(--color-green-600);
+    --color-fg-success-primary: var(--color-brand-600);
     --color-fg-white: var(--color-white);
-    --color-fg-success-secondary: var(--color-green-500);
+    --color-fg-success-secondary: var(--color-brand-600);
     --color-fg-secondary_hover: var(--color-neutral-800);
     --color-fg-primary: var(--color-neutral-900);
     --color-fg-brand-secondary: var(--color-brand-500);
     --color-fg-brand-primary: var(--color-brand-600);
     --color-fg-quaternary: var(--color-neutral-400);
     --color-fg-quaternary_hover: var(--color-neutral-500);
-    --color-fg-error-primary: rgb(217 45 32);
+    --color-fg-error-primary: rgb(179 38 30);
     --color-fg-warning-secondary: var(--color-yellow-500);
-    --color-fg-error-secondary: var(--color-red-500);
+    --color-fg-error-secondary: rgb(179 38 30);
     --color-fg-tertiary: var(--color-neutral-600);
     --color-fg-tertiary_hover: var(--color-neutral-700);
     --color-fg-brand-primary_alt: var(--color-fg-brand-primary);
@@ -350,12 +369,12 @@
     --color-bg-success-secondary: var(--color-green-100);
     --color-bg-brand-solid: var(--color-brand-600);
     --color-bg-secondary-solid: var(--color-neutral-600);
-    --color-bg-error-solid: var(--color-red-600);
+    --color-bg-error-solid: rgb(179 38 30);
     --color-bg-warning-solid: var(--color-yellow-600);
     --color-bg-success-solid: var(--color-green-600);
     --color-bg-secondary_hover: var(--color-neutral-100);
     --color-bg-primary_hover: var(--color-neutral-50);
-    --color-bg-brand-solid_hover: rgb(240 74 14);
+    --color-bg-brand-solid_hover: var(--color-brand-800);
     --color-bg-error-primary: var(--color-red-50);
     --color-bg-brand-secondary: var(--color-brand-100);
     --color-bg-secondary: var(--color-neutral-50);
@@ -377,7 +396,7 @@
     --color-featured-icon-light-fg-gray: var(--color-neutral-500);
     --color-featured-icon-light-fg-success: var(--color-green-600);
     --color-featured-icon-light-fg-warning: var(--color-yellow-600);
-    --color-focus-ring-error: var(--color-red-500);
+    --color-focus-ring-error: rgb(179 38 30);
     --color-focus-ring: var(--color-brand-500);
     --color-footer-button-fg: var(--color-brand-200);
     --color-footer-button-fg_hover: var(--color-white);

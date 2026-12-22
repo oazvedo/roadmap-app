@@ -112,11 +112,11 @@ describe("Tela de entrar", () => {
         expect(await screen.findByRole("heading", { name: "Status do sistema" })).toBeInTheDocument();
     });
 
-    it("tem o link do cabeçalho para o cadastro", async () => {
+    it("tem o link para o cadastro", async () => {
         servidorMsw.use(semSessao());
         renderizar("/entrar");
 
-        expect(await screen.findByRole("link", { name: "Criar conta", description: "" })).toHaveAttribute("href", "/criar-conta");
+        expect(await screen.findByRole("link", { name: "Criar conta" })).toHaveAttribute("href", "/criar-conta");
     });
 
     it("mostra e oculta a senha", async () => {
@@ -158,14 +158,13 @@ describe("Tela de cadastro", () => {
         expect(screen.getByText("Para criar a conta, aceite a Política de Privacidade.")).toBeInTheDocument();
     });
 
-    it("deixa a dica da senha verde ao atingir 10 caracteres", async () => {
+    it("confirma a dica da senha ao atingir 10 caracteres", async () => {
         await abrirCadastro();
-        const dica = screen.getByText("Mínimo de 10 caracteres");
-        expect(dica).toHaveClass("text-tertiary");
+        expect(screen.getByText("Mínimo de 10 caracteres")).toHaveClass("text-tertiary");
 
         await userEvent.type(screen.getByLabelText(/^Senha/), SENHA_VALIDA);
 
-        expect(dica).toHaveClass("text-success-primary");
+        expect(screen.getByText("✓ Mínimo de 10 caracteres")).toHaveClass("text-success-primary");
     });
 
     it("mostra que o e-mail já está em uso", async () => {
@@ -233,6 +232,6 @@ describe("Sair", () => {
         servidorMsw.use(semSessao());
         await userEvent.click(screen.getByRole("button", { name: "Sair" }));
 
-        expect(await screen.findByRole("heading", { name: "Entre na sua conta" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
     });
 });
