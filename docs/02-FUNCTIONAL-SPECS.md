@@ -800,9 +800,10 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - Se a contagem de bloqueios falhar, o menu aparece sem o número.
 - **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair.
 - Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
+- A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
 
 **Critérios de aceite**
-- CA-13.1: Toda tela da área logada mostra o menu; as telas públicas não mostram.
+- CA-13.1: Toda tela da área logada mostra o menu, menos as duas exceções da barra inferior no celular; as telas públicas não mostram.
 - CA-13.2: Só o item da tela atual fica destacado, e leitores de tela o anunciam como página atual (`aria-current="page"`).
 - CA-13.3: O número ao lado de "Bloqueios" é igual ao total de bloqueios abertos da própria pessoa e some quando o total é zero.
 - CA-13.4: O número é atualizado depois de uma análise ou de marcar um bloqueio como resolvido, sem recarregar a página.
