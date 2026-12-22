@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use application::autenticacao::casos_de_uso::{BuscarUsuarioDaSessao, Cadastrar, Entrar, Sair};
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
-use application::roadmaps::casos_de_uso::{ListarRoadmaps, ObterRoadmap};
+use application::roadmaps::casos_de_uso::{ListarRoadmaps, ObterRoadmap, SolicitarRoadmap};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 
 #[derive(Clone)]
@@ -25,6 +25,7 @@ pub struct EstadoIa {
 
 #[derive(Clone)]
 pub struct EstadoRoadmaps {
+    pub solicitar: Arc<SolicitarRoadmap>,
     pub listar: Arc<ListarRoadmaps>,
     pub obter: Arc<ObterRoadmap>,
 }

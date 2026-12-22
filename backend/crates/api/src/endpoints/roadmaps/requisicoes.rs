@@ -1,0 +1,59 @@
+use application::compartilhado::ErroAplicacao;
+use application::roadmaps::casos_de_uso::EntradaGerarRoadmap;
+use domain::compartilhado::UsuarioId;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use time::Date;
+use time::format_description::well_known::Iso8601;
+
+use crate::erros::ErroApi;
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequisicaoGerarRoadmap {
+    current_role: String,
+    target_role: String,
+    experience_years: Option<u8>,
+    #[serde(default)]
+    current_stack: Vec<String>,
+    weekly_hours: Option<u8>,
+    target_date: Option<String>,
+    goals: Option<String>,
+}
+
+impl RequisicaoGerarRoadmap {
+    pub fn para_entrada(self, usuario_id: UsuarioId) -> Result<EntradaGerarRoadmap, ErroApi> {
+        let prazo = match &self.target_date {
+            Some(texto) => match Date::parse(texto, &Iso8601::DATE) {
+                Ok(data) => Some(data),
+                Err(_) => return Err(ErroApi::CorpoInvalido),
+            },
+            None => None,
+        };
+
+        Ok(EntradaGerarRoadmap {
+            usuario_id,
+            chave_idempotencia: None,
+            cargo_atual: self.current_role,
+            cargo_alvo: self.target_role,
+            anos_experiencia: self.experience_years,
+            stack: self.current_stack,
+            horas_por_semana: self.weekly_hours,
+            prazo,
+            objetivos: self.goals,
+        })
+    }
+
+    /// Calculado sobre os campos lidos: espaços e ordem no JSON não mudam o pedido.
+    pub fn hash(&self) -> Result<String, ErroAplicacao> {
+        let bytes = match serde_json::to_vec(self) {
+            Ok(bytes) => bytes,
+            Err(erro) => return Err(ErroAplicacao::Inesperado(erro.to_string())),
+        };
+        let mut hash = String::new();
+        for byte in Sha256::digest(bytes) {
+            hash.push_str(&format!("{byte:02x}"));
+        }
+        Ok(hash)
+    }
+}
