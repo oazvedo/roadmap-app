@@ -23,4 +23,4 @@ A geração leva dezenas de segundos e a tela precisa mostrar etapas e percentua
 - Muito menos código, e nenhum adapter de streaming antes do RF-09.
 - O progresso é uma estimativa, não uma medida.
 - Recarregar a página durante a geração perde a geração.
-- O proxy do deploy precisa aceitar respostas de até 2 minutos.
+- O proxy do deploy precisa aceitar respostas de até 4 minutos.
