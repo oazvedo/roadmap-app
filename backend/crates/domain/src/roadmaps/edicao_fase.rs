@@ -47,6 +47,15 @@ impl EdicaoFase {
         })
     }
 
+    /// A fase que a IA escreveu: tudo é novo, e valem as quantidades exigidas dela.
+    pub fn da_ia(ordem: usize, dados: DadosFase) -> Result<Self, ErroConteudoRoadmap> {
+        Ok(Self {
+            ids_das_tarefas: vec![None; dados.tarefas.len()],
+            ids_das_skills: vec![None; dados.skills.len()],
+            conteudo: Fase::nova(ordem, dados, AutorFase::Ia)?,
+        })
+    }
+
     pub fn conteudo(&self) -> &Fase {
         &self.conteudo
     }
