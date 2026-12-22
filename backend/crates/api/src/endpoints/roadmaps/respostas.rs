@@ -79,6 +79,9 @@ struct RespostaFase {
     topics: Vec<String>,
     estimated_weeks: Option<i16>,
     status: String,
+    /// Volta no `PUT` da fase, para a API perceber uma edição concorrente.
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
     tasks: Vec<RespostaTarefa>,
     skills: Vec<RespostaSkill>,
 }
@@ -101,6 +104,7 @@ impl From<DetalhesFase> for RespostaFase {
             topics: fase.topicos,
             estimated_weeks: fase.semanas_estimadas,
             status: fase.status,
+            updated_at: fase.atualizada_em,
             tasks,
             skills,
         }

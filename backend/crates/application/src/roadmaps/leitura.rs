@@ -36,6 +36,7 @@ pub struct DetalhesFase {
     pub topicos: Vec<String>,
     pub semanas_estimadas: Option<i16>,
     pub status: String,
+    pub atualizada_em: OffsetDateTime,
     pub tarefas: Vec<DetalhesTarefa>,
     pub skills: Vec<DetalhesSkill>,
 }

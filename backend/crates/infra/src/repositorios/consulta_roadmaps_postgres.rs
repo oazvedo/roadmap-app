@@ -22,7 +22,7 @@ impl ConsultaRoadmapsPostgres {
     async fn buscar_fases(&self, roadmap_id: Uuid) -> Result<Vec<DetalhesFase>, ErroRepositorio> {
         let linhas = sqlx::query!(
             r#"SELECT id, order_index, title, objective, topics AS "topics: Json<Vec<String>>",
-                estimated_weeks, status
+                estimated_weeks, status, updated_at
              FROM phases
              WHERE roadmap_id = $1
              ORDER BY order_index"#,
@@ -44,6 +44,7 @@ impl ConsultaRoadmapsPostgres {
                 topicos: linha.topics.0,
                 semanas_estimadas: linha.estimated_weeks,
                 status: linha.status,
+                atualizada_em: linha.updated_at,
             });
         }
         Ok(fases)
