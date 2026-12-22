@@ -463,7 +463,7 @@ Cada crate herda com `[lints] workspace = true`. No CI: `cargo clippy --workspac
 
 - Erro de regra de negócio é **valor de retorno** (`Result`), nunca pânico.
 - Conversões entre camadas por `impl From`, para o `?` funcionar sem closures.
-- As variantes de `ErroLlm` correspondem aos códigos do RNF-14, que continuam sendo os valores enviados na API e gravados no log (`invalid_key`, `rate_limited`, `quota_exceeded`, `timeout`, `provider_unavailable`, `invalid_output`, `schema_violation`, `context_too_large`).
+- As variantes de `ErroLlm` correspondem aos códigos do RNF-14, que continuam sendo os valores enviados na API e gravados no log (`invalid_key`, `request_refused`, `rate_limited`, `quota_exceeded`, `timeout`, `provider_unavailable`, `invalid_output`, `schema_violation`, `context_too_large`).
 
 ## 8. Testes
 

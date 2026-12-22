@@ -100,6 +100,18 @@ async fn rnf_14_normaliza_o_erro_e_respeita_o_retry_after() {
 }
 
 #[tokio::test]
+async fn rnf_14_so_401_na_geracao_acusa_a_chave() {
+    for (status, esperado) in [(401, ErroLlm::ChaveInvalida), (403, ErroLlm::PedidoRecusado)] {
+        let resposta = ResponseTemplate::new(status);
+        let servidor = servidor("/chat/completions", json!({}), resposta).await;
+
+        let falha = gerar(ProvedorLlm::Xai, &servidor, None).await.err().unwrap();
+
+        assert_eq!(falha.erro, esperado, "{status}");
+    }
+}
+
+#[tokio::test]
 async fn provedor_lento_vira_timeout() {
     let resposta = ResponseTemplate::new(200).set_delay(Duration::from_secs(2));
     let servidor = servidor("/messages", json!({}), resposta).await;
