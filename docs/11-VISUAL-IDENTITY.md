@@ -179,7 +179,14 @@ As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esque
 
 ### 7.4 Conversa de roadmap (RF-03)
 
-Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, a barra de progresso e a etapa atual aparecem como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
+Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, o progresso aparece como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
+
+O progresso tem duas partes:
+
+- **Percentual:** dentro de um círculo de 76 px, ao lado de "Montando o seu roadmap", com a borda de 7 px se enchendo de Azul-tinta sobre Céu. Sobe de 1 em 1, para em 95% até a resposta chegar ([ADR-0005](./adr/0005-progresso-da-geracao.md)) e só então vai a 100%. Os algarismos têm largura fixa.
+- **Etapas:** a atual tem um anel de 22 px que se enche. Quando termina, o círculo se preenche e o check é desenhado em 260 ms. As que faltam ficam pontilhadas.
+
+O leitor de tela anuncia só a troca de etapa. Com movimento reduzido, os valores mudam sem animação, de 20 em 20.
 
 Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta do cargo atual, e "Tenho uma vaga", junto da pergunta do cargo-alvo. O campo da vaga tem contador de caracteres e a ação "Remover vaga".
 
@@ -241,7 +248,7 @@ Anatomia, nesta ordem:
 
 - **Fundo:** `#0A1022` a 66% sobre a tela toda, com um recorte arredondado e um contorno branco de 3 px em volta do item da vez.
 - **Cartão:** branco, até 424 px, raio de 26 px, ao lado do item e com uma seta para ele; sem espaço ao lado, vai para baixo ou para cima. Traz título, uma ou duas frases, um exemplo pequeno quando ajuda, "2 de 8", "Pular", "Voltar" e "Próximo".
-- **Movimento:** abrir leva 250 ms; entre passos, o recorte e o cartão deslizam em 280 ms, e o texto entra logo depois. Pelo teclado, a troca é imediata. Com movimento reduzido, só opacidade.
+- **Movimento** ([§11](#11-movimento-e-transições)): abrir leva 250 ms; entre passos, o recorte e o cartão deslizam em 280 ms, e o texto entra logo depois. Pelo teclado, a troca é imediata. Com movimento reduzido, só opacidade.
 - **Acessibilidade:** `role="dialog"` com `aria-modal`, o resto da tela em `inert`, e o passo anunciado por leitor de tela.
 
 ## 10. Notificações e toasts
@@ -256,3 +263,32 @@ Anatomia, nesta ordem:
 | Item não lido | Título em peso 600, ícone sobre Céu claro e ponto Azul-tinta, com "Não lida" para leitor de tela |
 | Lista | Agrupada em Hoje, Esta semana e Antes |
 | Vazio | "Nenhuma notificação por enquanto" e o que chega ali |
+
+## 11. Movimento e transições
+
+> Referência visual: tela 9.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR), com um botão para rever cada movimento. No celular, o menu "Mais" está no [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+
+O movimento mostra de onde a coisa veio ou o que mudou. Quanto mais rara a ação, mais tempo ele pode levar.
+
+| Quando | Movimento | Duração |
+|---|---|---|
+| Trocar de tela pelo menu | Só o conteúdo aparece; o menu fica parado | 240 ms |
+| Avançar ou voltar num fluxo | A próxima etapa entra 24 px da direita; a anterior, 24 px da esquerda | 450 ms |
+| Entrar no app ou sair dele | A tela inteira aparece | 400 ms |
+| Janela | O fundo escurece e a janela vai de 97% a 100% | Abre em 360 ms, fecha em 240 ms |
+| Menu "Mais" no celular | Sobe da borda de baixo e desce por ela | Abre em 480 ms, fecha em 320 ms |
+| Painel de notificações | Vai de 97% a 100%, a partir do sino | Abre em 300 ms, fecha em 200 ms |
+| Bloco que abre no lugar (tarefa, edição, ajuste de datas) | Desce 6 px a partir do botão | Abre em 320 ms, fecha na hora |
+| Mensagem de erro ou texto que troca no lugar | Só aparece | 240 ms |
+| Conversa | A mensagem sobe 8 px; a resposta começa 180 ms depois | 380 ms |
+| Fase concluída | Sobe 12 px e vai de 98% a 100% | 650 ms |
+| Tarefa marcada ou fase aceita | Só a cor muda | 220 ms na tarefa, 360 ms no cartão da fase |
+
+Progresso da geração no [§7.4](#74-conversa-de-roadmap-rf-03), tour no [§9](#9-tour-guiado) e toasts no [§10](#10-notificações-e-toasts).
+
+- **Fluxos com direção:** entrada na conta, conversa, chave de IA, rascunho, roadmap e portfólio da fase. Fora deles, trocar de tela segue a regra do menu.
+- **Curvas:** `cubic-bezier(.33, 1, .68, 1)` no que entra ou sai pela tabela acima; `cubic-bezier(.32, .72, 0, 1)` no menu "Mais"; `linear` no que se enche com o tempo; `ease` nas cores.
+- **Propriedades:** só cor, opacidade e, para posição e escala, `transform`, `translate` ou `scale`. Nunca largura, altura ou margem.
+- **Sem espera:** o conteúdo já responde a clique e recebe o foco enquanto se move. Abrir uma tela pelo endereço ou recarregar não anima.
+- **Teclado:** telas, janelas, menus e blocos trocam na hora. A conversa continua animada.
+- **Movimento reduzido:** nada se desloca nem muda de tamanho; só a opacidade muda, em até 240 ms.
