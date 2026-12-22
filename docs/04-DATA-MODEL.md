@@ -570,10 +570,11 @@ Roadmap:  draft -> active -> completed
                   active -> archived ; draft -> archived
 
 Phase:    proposed -> accepted -> in_progress -> completed
-          proposed -> rejected -> proposed (ao regenerar)
+          proposed -> rejected -> proposed (ao regenerar ou escrever a fase)
 
 Task:     todo -> in_progress -> done
           todo|in_progress -> skipped
+          done|skipped -> todo (até a fase ser concluída)
 
 Skill:    missing -> in_progress -> mastered (qualquer transição manual permitida)
 

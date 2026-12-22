@@ -313,6 +313,11 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - É possível pedir à IA para **regenerar uma fase** com instruções do usuário (ex.: "mais foco em gestão de pessoas").
 - Editar uma fase aceita mantém o status `accepted`, mas registra `updated_at`.
 - Concluir fase exige todas as tarefas obrigatórias concluídas (ou marcadas como dispensadas pelo usuário).
+- Tarefas de uma fase aceita podem ser concluídas, dispensadas e reabertas até a fase ser concluída. A primeira concluída ou dispensada leva a fase a `in_progress`.
+- Concluir a última fase muda o roadmap para `completed`.
+- Só há um roadmap ativo. Aceitar a primeira fase de outro arquiva o ativo, depois de a pessoa confirmar.
+- Fase rejeitada bloqueia o aceite das seguintes até ser regenerada ou escrita pela pessoa. Fase aceita não é regenerada, só editada.
+- Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills.
 - O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
 
 **Critérios de aceite**
