@@ -1,6 +1,7 @@
 import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
 import { Cartao } from "@/compartilhado/componentes/Cartao";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
+import { Button } from "@/components/base/buttons/button";
 import { useUsuarioAtual } from "@/features/autenticacao";
 import { useConfigIa } from "@/features/chave-ia";
 import { ConversaRoadmap } from "../componentes/ConversaRoadmap";
@@ -24,6 +25,11 @@ export function PaginaCriarRoadmap() {
 
     return (
         <div className="flex flex-col gap-5">
+            <div data-voltar className="min-[960px]:hidden">
+                <Button color="tertiary" size="md" href="/roadmap">
+                    Voltar
+                </Button>
+            </div>
             <CabecalhoPagina titulo="Criar o roadmap" apoio="Duas perguntas e a IA propõe as fases." />
             <div className="grid items-start gap-5 min-[960px]:grid-cols-[3fr_2fr]">
                 <ConversaRoadmap usuarioId={usuario.data.id} semChave={semChave} />

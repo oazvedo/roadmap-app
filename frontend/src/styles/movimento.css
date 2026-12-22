@@ -1,6 +1,7 @@
 /* Movimentos do docs/11 §11. */
 :root {
     --curva-entrada: cubic-bezier(0.33, 1, 0.68, 1);
+    --curva-folha: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes tela-troca {
@@ -86,9 +87,36 @@
     }
 }
 
+/* Folha "Mais": sobe da borda de baixo e desce por ela. */
+@keyframes folha-sobe {
+    from {
+        translate: 0 100%;
+    }
+}
+
+[data-interacao="ponteiro"] {
+    .folha[data-entering] {
+        animation: folha-sobe 480ms var(--curva-folha);
+    }
+
+    .folha[data-exiting] {
+        animation: folha-sobe 320ms var(--curva-folha) reverse forwards;
+    }
+
+    .folha-veu[data-entering] {
+        animation: tela-troca 480ms var(--curva-folha);
+    }
+
+    .folha-veu[data-exiting] {
+        animation: tela-troca 320ms var(--curva-folha) reverse forwards;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     [data-movimento],
-    [data-interacao] [data-entrada] {
+    [data-interacao] [data-entrada],
+    [data-interacao] .folha[data-entering],
+    [data-interacao] .folha[data-exiting] {
         animation-name: tela-troca;
         animation-duration: 240ms;
     }

@@ -1,6 +1,8 @@
 export type Interacao = {
     teclado: boolean;
     pelaNavegacao: boolean;
+    /** Num "Voltar" fora do menu: a tela anterior entra pela esquerda. */
+    voltar?: boolean;
 };
 
 // `null` até a pessoa interagir: abrir pelo endereço ou recarregar não anima.
@@ -13,7 +15,12 @@ function registrar(evento: Event, teclado: boolean) {
     const alvo = evento.target;
     // O CSS usa isto para não animar antes da primeira interação nem pelo teclado (11 §11).
     document.documentElement.dataset.interacao = teclado ? "teclado" : "ponteiro";
-    ultima = { teclado, pelaNavegacao: alvo instanceof Element && alvo.closest("nav, header") !== null };
+    const elemento = alvo instanceof Element ? alvo : null;
+    ultima = {
+        teclado,
+        pelaNavegacao: Boolean(elemento?.closest("nav, header")),
+        voltar: Boolean(elemento?.closest("[data-voltar]")),
+    };
 }
 
 export function ultimaInteracao(): Interacao | null {

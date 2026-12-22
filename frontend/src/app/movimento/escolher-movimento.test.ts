@@ -21,6 +21,10 @@ describe("escolherMovimento", () => {
         expect(escolherMovimento("/roadmap", "/roadmap/r1", PONTEIRO)).toBe("troca");
     });
 
+    it('num "Voltar", entra pela esquerda', () => {
+        expect(escolherMovimento("/roadmap/novo", "/roadmap", { ...PONTEIRO, voltar: true })).toBe("volta");
+    });
+
     it("entrar no app ou sair dele anima a tela inteira, mesmo pelo menu", () => {
         expect(escolherMovimento("/entrar", "/", PONTEIRO)).toBe("entrada");
         expect(escolherMovimento("/roadmap", "/entrar", MENU)).toBe("entrada");
