@@ -28,6 +28,8 @@ pub enum ErroAplicacao {
     ConteudoFase(#[from] ErroConteudoRoadmap),
     #[error("Há uma tarefa ou skill que não é desta fase.")]
     ItemDeOutraFase,
+    #[error("A instrução pode ter até 500 caracteres.")]
+    InstrucaoLonga,
     #[error("Esta fase mudou em outra aba. Compare com o que você escreveu antes de salvar.")]
     FaseMudou,
     #[error("Informe o modelo nas configurações de IA.")]

@@ -92,6 +92,8 @@ pub trait TrilhaAberta: Send {
         autor: Option<AutorFase>,
         agora: OffsetDateTime,
     ) -> Result<(), ErroRepositorio>;
+    /// Junto com o que for salvo, para a repetição da requisição não gerar de novo.
+    async fn concluir_chave(&mut self, chave: ChaveIdempotencia) -> Result<(), ErroRepositorio>;
     /// Grava só o que mudou desde a abertura, inclusive a ordem das fases.
     async fn salvar(self: Box<Self>, trilha: &Trilha, agora: OffsetDateTime) -> Result<(), ErroRepositorio>;
 }

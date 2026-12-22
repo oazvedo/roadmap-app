@@ -1,8 +1,8 @@
 use application::compartilhado::ErroRepositorio;
 use application::roadmaps::portas::RepositorioRoadmaps;
 use async_trait::async_trait;
-use domain::compartilhado::ChaveIdempotencia;
-use domain::roadmaps::{Fase, Roadmap, Skill, StatusFase, Tarefa};
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
+use domain::roadmaps::{Fase, Roadmap, RoadmapId, Skill, StatusFase, Tarefa};
 use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
@@ -35,7 +35,7 @@ impl RepositorioRoadmaps for RepositorioRoadmapsPostgres {
             inserir_fase(&mut transacao, roadmap, fase).await?;
         }
         if let Some(chave) = chave {
-            concluir_chave(&mut transacao, roadmap, chave).await?;
+            concluir_chave(&mut transacao, roadmap.usuario_id(), roadmap.id(), chave).await?;
         }
         transacao.commit().await.map_err(converter_erro)
     }
@@ -183,18 +183,19 @@ pub(super) async fn ligar_tarefas(
 }
 
 /// Sem uma chave em processamento para concluir, outra requisição já respondeu por ela.
-async fn concluir_chave(
+pub(super) async fn concluir_chave(
     transacao: &mut Transacao<'_>,
-    roadmap: &Roadmap,
+    usuario_id: UsuarioId,
+    roadmap_id: RoadmapId,
     chave: ChaveIdempotencia,
 ) -> Result<(), ErroRepositorio> {
     let resultado = sqlx::query!(
         "UPDATE idempotency_keys
          SET status = 'completed', response_status = 201, response_body = jsonb_build_object('id', $3::uuid)
          WHERE user_id = $1 AND key = $2 AND status = 'processing'",
-        roadmap.usuario_id().para_uuid(),
+        usuario_id.para_uuid(),
         chave.para_uuid(),
-        roadmap.id().para_uuid(),
+        roadmap_id.para_uuid(),
     )
     .execute(&mut **transacao)
     .await

@@ -27,6 +27,14 @@ pub fn resposta_valida() -> &'static str {
     format!(r#"{{"phases":[{fase},{fase},{fase}]}}"#).leak()
 }
 
+pub fn prompt() -> PromptLlm {
+    PromptLlm {
+        versao: "v1".to_string(),
+        instrucoes: "instruções".to_string(),
+        schema: "{}".to_string(),
+    }
+}
+
 #[derive(Default)]
 struct Mundo {
     respostas: Mutex<VecDeque<Result<&'static str, ErroLlm>>>,
@@ -160,9 +168,12 @@ impl Cenario {
         self.gerar_roadmap().executar(self.entrada(cargo_alvo)).await
     }
 
+    pub fn geracao_unica(&self) -> Arc<GeracaoUnica> {
+        Arc::new(GeracaoUnica::new(self.mundo.clone(), self.mundo.clone()))
+    }
+
     pub fn solicitar_roadmap(&self) -> SolicitarRoadmap {
-        let geracao_unica = GeracaoUnica::new(self.mundo.clone(), self.mundo.clone());
-        SolicitarRoadmap::new(self.gerar_roadmap(), Arc::new(geracao_unica))
+        SolicitarRoadmap::new(self.gerar_roadmap(), self.geracao_unica())
     }
 
     pub fn requisicao(&self) -> RequisicaoIdempotente {
@@ -176,15 +187,10 @@ impl Cenario {
     }
 
     fn gerar_roadmap(&self) -> GerarRoadmap {
-        let prompt = PromptLlm {
-            versao: "v1".to_string(),
-            instrucoes: "instruções".to_string(),
-            schema: "{}".to_string(),
-        };
-        GerarRoadmap::new(self.gerador(), self.mundo.clone(), self.mundo.clone(), prompt)
+        GerarRoadmap::new(self.gerador(), self.mundo.clone(), self.mundo.clone(), prompt())
     }
 
-    fn gerador(&self) -> Arc<GeradorComTentativas> {
+    pub fn gerador(&self) -> Arc<GeradorComTentativas> {
         Arc::new(GeradorComTentativas::new(DependenciasGerador {
             chaves: Arc::new(ObterChaveParaUso::new(self.banco.clone(), self.banco.clone())),
             configs: self.banco.clone(),

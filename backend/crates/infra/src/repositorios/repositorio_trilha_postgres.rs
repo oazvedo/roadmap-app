@@ -1,7 +1,7 @@
 use application::compartilhado::ErroRepositorio;
 use application::roadmaps::portas::{RepositorioTrilha, TrilhaAberta};
 use async_trait::async_trait;
-use domain::compartilhado::UsuarioId;
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::roadmaps::{
     AutorFase, EdicaoFase, FaseDaTrilha, FaseId, RoadmapId, StatusFase, StatusRoadmap, StatusTarefa,
     TarefaDaTrilha, TarefaId, Trilha,
@@ -11,7 +11,7 @@ use time::OffsetDateTime;
 
 use super::conteudo_da_fase;
 use super::erro::converter_erro;
-use super::repositorio_roadmaps_postgres::converter_posicao;
+use super::repositorio_roadmaps_postgres::{concluir_chave, converter_posicao};
 
 /// Acima do máximo de fases de um roadmap.
 const DESLOCAMENTO_TEMPORARIO: usize = 100;
@@ -120,6 +120,10 @@ impl TrilhaAberta for TrilhaAbertaPostgres {
         agora: OffsetDateTime,
     ) -> Result<(), ErroRepositorio> {
         conteudo_da_fase::gravar(&mut self.transacao, fase_id, edicao, autor, agora).await
+    }
+
+    async fn concluir_chave(&mut self, chave: ChaveIdempotencia) -> Result<(), ErroRepositorio> {
+        concluir_chave(&mut self.transacao, self.usuario_id, self.roadmap_id, chave).await
     }
 
     async fn salvar(
