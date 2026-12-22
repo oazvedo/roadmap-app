@@ -1,8 +1,11 @@
 import type { MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { useConsultaDeMidia } from "@/compartilhado/hooks/use-consulta-de-midia";
 import { MarcaCareerRoadmap, useSair, useUsuarioAtual } from "@/features/autenticacao";
 import { RouteProvider } from "@/providers/router-provider";
+import { cx } from "@/utils/cx";
 import { useMovimento } from "../movimento/movimento-de-tela";
+import { BarraInferior } from "./BarraInferior";
 import { MenuPrincipal } from "./MenuPrincipal";
 
 const ID_DO_CONTEUDO = "conteudo";
@@ -14,6 +17,9 @@ export function LayoutApp() {
     const { pathname } = useLocation();
     const movimento = useMovimento();
     const entrando = movimento === "entrada";
+    const telaEstreita = useConsultaDeMidia("(max-width: 959px)");
+    // Na conversa a barra sai, para dar espaço ao teclado e à resposta (RF-13).
+    const mostraBarra = telaEstreita && pathname !== "/roadmap/novo";
 
     // Sem seguir o link: mudar o endereço faria o roteador tratar como outra navegação.
     function aoPularParaOConteudo(evento: MouseEvent) {
@@ -43,13 +49,18 @@ export function LayoutApp() {
                     <Link to="/" className="self-start rounded-full px-3 outline-focus-ring focus-visible:outline-3">
                         <MarcaCareerRoadmap />
                     </Link>
-                    <MenuPrincipal email={usuario.data?.email} aoSair={aoSair} estaSaindo={sair.isPending} />
+                    {!telaEstreita && <MenuPrincipal email={usuario.data?.email} aoSair={aoSair} estaSaindo={sair.isPending} />}
                 </header>
-                <main id={ID_DO_CONTEUDO} tabIndex={-1} className="min-w-0 flex-1 overflow-x-clip px-5 pt-6 pb-8 outline-none min-[960px]:pr-7">
+                <main
+                    id={ID_DO_CONTEUDO}
+                    tabIndex={-1}
+                    className={cx("min-w-0 flex-1 overflow-x-clip px-5 pt-6 pb-8 outline-none min-[960px]:pr-7", mostraBarra && "pb-28")}
+                >
                     <div key={pathname} data-movimento={entrando ? undefined : movimento} className="max-w-[1240px]">
                         <Outlet />
                     </div>
                 </main>
+                {mostraBarra && <BarraInferior email={usuario.data?.email} aoSair={aoSair} estaSaindo={sair.isPending} />}
             </div>
         </RouteProvider>
     );

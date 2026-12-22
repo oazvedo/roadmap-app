@@ -20,6 +20,9 @@ export function escolherMovimento(de: string, para: string, interacao: Interacao
     if (TELAS_PUBLICAS.includes(de) !== TELAS_PUBLICAS.includes(para)) {
         return "entrada";
     }
+    if (interacao.voltar) {
+        return "volta";
+    }
     const origem = passoDe(de);
     const destino = passoDe(para);
     if (interacao.pelaNavegacao || origem === undefined || destino === undefined || origem === destino) {
