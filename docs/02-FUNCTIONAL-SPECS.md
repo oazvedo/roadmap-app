@@ -1061,15 +1061,19 @@ Funcionalidade: RF-16 Tour guiado
 
 | Evento | Origem | Toast | Notificação | E-mail | Texto |
 |---|---|---|---|---|---|
+| Login feito | RF-01 | Sim | Não | Não | Você entrou na sua conta |
+| Conta criada | RF-01 | Sim | Não | Não | Conta criada |
+| Logout feito | RF-01 | Sim | Não | Não | Você saiu da sua conta |
+| Roadmap criado | RF-03 | Sim | Não | Não | Roadmap criado, com "Ver roadmap" |
 | Nota salva ou editada | RF-05 | Sim | Não | Não | Nota salva |
 | Nota excluída | RF-05 | Sim | Não | Não | Nota excluída, com "Desfazer" |
 | Status de skill mudado pela pessoa | RF-07 | Sim | Não | Não | Status salvo, com "Desfazer" |
 | Fase editada | RF-04 | Sim | Não | Não | Fase atualizada |
 | Texto do portfólio copiado ou salvo | RF-10 | Sim | Não | Não | Texto copiado / Texto salvo |
-| Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave removida |
+| Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave salva sem verificação / Chave removida |
 | Dados exportados | RF-11 | Sim | Não | Não | Preparando o arquivo…, depois Arquivo pronto |
 | Falha ao salvar ou sem conexão | Todos | Sim | Não | Não | A nota não foi salva, com "Tentar de novo" |
-| Roadmap pronto com a pessoa em outra tela | RF-03 | Não | Sim | Opcional | O seu rascunho está pronto |
+| Roadmap pronto com a pessoa em outra tela | RF-03 | Sim, o mesmo "Roadmap criado" | Sim | Opcional | O seu rascunho está pronto |
 | Dúvida repetida encontrada nas notas | RF-06 | Não | Sim | Opcional | A mesma dúvida apareceu em 3 notas |
 | Link validado | RF-08 | Não | Sim | Opcional | Link validado para Eventos assíncronos |
 | Chave recusada ou no limite de uso | RF-02 | Não | Sim | Sim | A sua chave atingiu o limite de uso |
@@ -1085,6 +1089,7 @@ Funcionalidade: RF-16 Tour guiado
 - O tempo para de contar com o mouse em cima ou com o foco do teclado dentro. Esc fecha.
 - No máximo 3 ao mesmo tempo: o mais antigo sai primeiro, e os erros ficam.
 - "Desfazer" devolve o dado como estava, com os vínculos.
+- Sair da conta fecha os toasts abertos.
 - Erro de campo aparece ao lado do campo, nunca em toast. Falha ao salvar nunca apaga o que a pessoa escreveu.
 
 **Regras das notificações**

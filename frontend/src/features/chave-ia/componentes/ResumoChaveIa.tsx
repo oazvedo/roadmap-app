@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { AvisoErro } from "@/compartilhado/componentes/AvisoErro";
 import { Button } from "@/components/base/buttons/button";
 import { useRemoverConfigIa } from "../hooks/use-remover-config-ia";
 import { NOMES_PROVEDORES } from "../provedores";
@@ -47,7 +46,6 @@ export function ResumoChaveIa({ config, aoTrocar }: PropsResumoChaveIa) {
                 <Dado rotulo="Último teste" valor={testadaEm} />
                 {config.baseUrl && <Dado rotulo="URL base" valor={config.baseUrl} />}
             </dl>
-            {remover.error && <AvisoErro mensagem={remover.error.message} />}
             {estaConfirmando ? (
                 <ConfirmacaoDeRemocao aoRemover={aoRemover} aoCancelar={aoCancelarRemocao} estaRemovendo={remover.isPending} />
             ) : (

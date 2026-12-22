@@ -1,4 +1,5 @@
-import type { RouteObject } from "react-router";
+import { Outlet, type RouteObject } from "react-router";
+import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaChaveIa } from "@/features/chave-ia";
 import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
@@ -12,7 +13,7 @@ import { type DadosTelaPublica, LayoutAutenticacao } from "./layouts/LayoutAuten
 const TELA_ENTRAR: DadosTelaPublica = { tituloDaFaixa: "Do cargo de hoje ao cargo que você quer", jaComecou: true };
 const TELA_CADASTRO: DadosTelaPublica = { tituloDaFaixa: "Comece pelo cargo que você quer", jaComecou: false };
 
-export const rotas: RouteObject[] = [
+const rotasDoApp: RouteObject[] = [
     {
         element: <LayoutAutenticacao />,
         children: [
@@ -45,3 +46,14 @@ export const rotas: RouteObject[] = [
         children: [{ path: "*", element: <PaginaNaoEncontrada /> }],
     },
 ];
+
+function AppComToasts() {
+    return (
+        <>
+            <Outlet />
+            <RegiaoToasts />
+        </>
+    );
+}
+
+export const rotas: RouteObject[] = [{ element: <AppComToasts />, children: rotasDoApp }];

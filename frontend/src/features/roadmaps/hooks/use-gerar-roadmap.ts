@@ -1,7 +1,9 @@
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
+import { mostrarToast } from "@/compartilhado/toasts/fila-toasts";
 import { type DadosGerarRoadmap, gerarRoadmap } from "../api/roadmaps-api";
+import { resumirDuracao } from "../resumo";
 import type { PedidoRoadmap, Roadmap } from "../tipos";
 import { CHAVE_ROADMAPS } from "./use-roadmap-mais-recente";
 
@@ -9,6 +11,7 @@ export function useGerarRoadmap() {
     const queryClient = useQueryClient();
     const mutacao = useMutation<Roadmap, ErroApi, DadosGerarRoadmap>({
         mutationFn: gerarRoadmap,
+        onSuccess: avisarRoadmapCriado,
         // Também no erro: um cancelamento tardio pode ter deixado o roadmap salvo.
         onSettled: () => queryClient.invalidateQueries({ queryKey: CHAVE_ROADMAPS }),
     });
@@ -36,4 +39,13 @@ export function useGerarRoadmap() {
     }
 
     return { gerar, tentarDeNovo, cancelar, estaGerando: mutacao.isPending, erro: mutacao.error, roadmap: mutacao.data };
+}
+
+function avisarRoadmapCriado(roadmap: Roadmap) {
+    mostrarToast({
+        tipo: "sucesso",
+        titulo: "Roadmap criado",
+        detalhe: `${resumirDuracao(roadmap)}.`,
+        acao: { texto: "Ver roadmap", para: "/roadmap" },
+    });
 }

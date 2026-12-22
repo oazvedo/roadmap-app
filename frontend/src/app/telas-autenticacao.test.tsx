@@ -45,6 +45,10 @@ function renderizar(caminho: string) {
     return roteador;
 }
 
+function avisos() {
+    return screen.getByRole("region", { name: "Avisos" });
+}
+
 async function preencherEntrar(email: string, senha: string) {
     await userEvent.type(screen.getByLabelText(/^E-mail/), email);
     await userEvent.type(screen.getByLabelText(/^Senha/), senha);
@@ -103,6 +107,7 @@ describe("Tela de entrar", () => {
         await preencherEntrar("ana@example.com", SENHA_VALIDA);
 
         expect(await screen.findByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
+        expect(avisos()).toHaveTextContent("Você entrou na sua conta");
     });
 
     it("leva quem já tem sessão para a página inicial", async () => {
@@ -190,6 +195,7 @@ describe("Tela de cadastro", () => {
         await preencherCadastro("ana@example.com", SENHA_VALIDA, true);
 
         expect(await screen.findByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
+        expect(avisos()).toHaveTextContent("Conta criada");
         expect(corpoRecebido).toEqual({ email: "ana@example.com", password: SENHA_VALIDA, acceptPrivacy: true });
     });
 });
@@ -234,5 +240,6 @@ describe("Sair", () => {
         await userEvent.click(screen.getByRole("button", { name: "Sair" }));
 
         expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+        expect(avisos()).toHaveTextContent("Você saiu da sua conta");
     });
 });

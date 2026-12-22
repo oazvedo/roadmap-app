@@ -1,12 +1,14 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
+import { limparToasts } from "@/compartilhado/toasts/fila-toasts";
 import { servidorMsw } from "./servidor-msw";
 
 beforeAll(() => servidorMsw.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {
     cleanup();
+    limparToasts();
     servidorMsw.resetHandlers();
 });
 

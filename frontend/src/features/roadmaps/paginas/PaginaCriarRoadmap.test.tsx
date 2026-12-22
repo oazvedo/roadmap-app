@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
+import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { servidorMsw } from "../../../../tests/servidor-msw";
 import { PaginaCriarRoadmap } from "./PaginaCriarRoadmap";
 
@@ -31,7 +33,10 @@ function renderizar() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={queryClient}>
-            <PaginaCriarRoadmap />
+            <MemoryRouter>
+                <PaginaCriarRoadmap />
+                <RegiaoToasts />
+            </MemoryRouter>
         </QueryClientProvider>,
     );
 }
@@ -64,7 +69,9 @@ describe("PaginaCriarRoadmap", () => {
         await responderCargos();
         await clicar("Criar o roadmap agora");
 
-        expect(await screen.findByText(/2 fases em 8 semanas/)).toBeInTheDocument();
+        expect(await screen.findByRole("status")).toHaveTextContent("2 fases em 8 semanas");
+        expect(screen.getByRole("region", { name: "Avisos" })).toHaveTextContent("Roadmap criado");
+        expect(screen.getByRole("link", { name: "Ver roadmap" })).toHaveAttribute("href", "/roadmap");
         expect(screen.getByRole("link", { name: "Ver o meu roadmap" })).toHaveAttribute("href", "/roadmap");
         expect(envios).toEqual([{ corpo: { currentRole: "Dev Pleno", targetRole: "Tech Lead" }, chave: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
     });
