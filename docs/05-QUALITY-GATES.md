@@ -131,7 +131,7 @@ Verificações que entram no workflow quando existir o que verificar:
 
 ~~~bash
 # exemplo: critérios de aceite sem teste correspondente
-node scripts/check-traceability.mjs --specs docs/specs --tests "tests/**"
+node scripts/check-traceability.mjs --specs docs --tests "tests/**"
 ~~~
 
 **Bloqueia o merge se**

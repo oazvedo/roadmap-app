@@ -40,21 +40,10 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 
 ## 4. Como usar no fluxo SDD
 
-### 4.1 Preparar o repositório
+### 4.1 Onde fica cada coisa
 
-1. Copie esta pasta para o repositório em `/docs/specs/`.
-2. Crie `/docs/adr/` para os ADRs e `/evals/` para os datasets de avaliação de IA.
-3. Adicione um arquivo de instruções para o agente na raiz, por exemplo `CLAUDE.md` (Claude Code) ou `.cursor/rules/specs.mdc` (Cursor), apontando para as specs:
-
-~~~markdown
-## Regras de desenvolvimento
-- Antes de implementar qualquer feature, leia /docs/specs/00-INDEX.md e o arquivo de spec correspondente.
-- A spec é a fonte da verdade. Se o código precisar divergir, atualize a spec PRIMEIRO e registre a mudança.
-- Toda implementação deve citar os IDs (RF-xx, RNF-xx, CA-xx) no PR.
-- Não implemente nada listado como "Fora de escopo" em 01-VISION-AND-SCOPE.md.
-- Siga os Quality Gates de /docs/specs/05-QUALITY-GATES.md.
-- Módulos críticos (criptografia BYOK, parser/validador de resposta de LLM, regras de progresso e validação de skills) são desenvolvidos com TDD.
-~~~
+- Specs em `docs/`, ADRs em `docs/adr/`, planos em `docs/plans/` e datasets de avaliação de IA em `evals/`.
+- As regras para agentes de código estão no `CLAUDE.md`, na raiz.
 
 ### 4.2 Ciclo por feature (resumo)
 
@@ -72,7 +61,7 @@ O passo a passo detalhado está em [06-METHODOLOGY-AND-WORKFLOW.md](./06-METHODO
 
 **Planejar uma feature**
 ~~~text
-Leia /docs/specs/02-FUNCTIONAL-SPECS.md (RF-03) e /docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md.
+Leia docs/02-FUNCTIONAL-SPECS.md (RF-03) e docs/03-NON-FUNCTIONAL-AND-SECURITY.md.
 Gere um plano de implementação em fatias verticais, listando para cada passo os IDs RF/CA/RNF atendidos,
 os testes BDD/TDD a escrever e os arquivos do modelo de dados afetados. Não escreva código ainda.
 ~~~
@@ -85,7 +74,7 @@ Cada teste deve ter no nome o ID do cenário. Não implemente a feature ainda; o
 
 **Auditar conformidade com a spec**
 ~~~text
-Compare o diff atual com /docs/specs/. Liste: requisitos atendidos, critérios de aceite sem teste,
+Compare o diff atual com docs/. Liste: requisitos atendidos, critérios de aceite sem teste,
 divergências entre código e spec e qualquer funcionalidade fora de escopo. Responda no formato do checklist QG-03.
 ~~~
 
@@ -93,7 +82,7 @@ divergências entre código e spec e qualquer funcionalidade fora de escopo. Res
 
 | Ordem | Fatia | Requisitos |
 |---|---|---|
-| 1 | Conta, autenticação e LGPD | RF-01, RF-11 |
+| 1 | Conta e autenticação | RF-01 |
 | 2 | Configuração BYOK e teste de chave | RF-02, RNF-01 a RNF-05 |
 | 3 | Geração de roadmap e aceite por fase | RF-03, RF-04 |
 | 4 | Notas diárias e detecção de bloqueios | RF-05, RF-06 |
@@ -101,3 +90,4 @@ divergências entre código e spec e qualquer funcionalidade fora de escopo. Res
 | 6 | Entrevista simulada e feedback | RF-09 |
 | 7 | Resumo de portfólio por fase | RF-10 |
 | 8 | Painel e primeiros passos | RF-12 |
+| 9 | Exportação e exclusão de dados, antes de abrir o app a outras pessoas | RF-11 |

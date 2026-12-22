@@ -448,7 +448,7 @@ erDiagram
 | prompt_version | VARCHAR(20) | NULL |
 | input_tokens / output_tokens | INT | NULL |
 | latency_ms | INT | NOT NULL |
-| status | VARCHAR(30) | NOT NULL (`ok` ou código de erro do RNF-14) |
+| status | VARCHAR(30) | NOT NULL (`ok`, `cancelled` ou código de erro do RNF-14) |
 | request_id | VARCHAR(64) | NULL |
 | created_at | TIMESTAMPTZ | NOT NULL |
 

@@ -15,10 +15,10 @@
 **Artefatos SDD neste projeto**
 | Artefato | Onde |
 |---|---|
-| Visão e escopo | `docs/specs/01-VISION-AND-SCOPE.md` |
-| Requisitos funcionais + BDD | `docs/specs/02-FUNCTIONAL-SPECS.md` |
-| Requisitos não funcionais | `docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md` |
-| Modelo de dados | `docs/specs/04-DATA-MODEL.md` |
+| Visão e escopo | `docs/01-VISION-AND-SCOPE.md` |
+| Requisitos funcionais + BDD | `docs/02-FUNCTIONAL-SPECS.md` |
+| Requisitos não funcionais | `docs/03-NON-FUNCTIONAL-AND-SECURITY.md` |
+| Modelo de dados | `docs/04-DATA-MODEL.md` |
 | Plano técnico por feature | descrição do PR ou `docs/plans/RF-xx.md` |
 | Lista de tarefas por feature | checklist no PR |
 
@@ -193,7 +193,7 @@ flowchart LR
 
 **Etapa 3 — Plano**
 ~~~text
-Leia docs/specs/02-FUNCTIONAL-SPECS.md (RF-06) e docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md.
+Leia docs/02-FUNCTIONAL-SPECS.md (RF-06) e docs/03-NON-FUNCTIONAL-AND-SECURITY.md.
 Proponha um plano em fatias verticais. Para cada fatia, liste IDs atendidos, testes BDD/TDD e mudanças no modelo de dados.
 Não escreva código.
 ~~~
@@ -213,7 +213,7 @@ Respeite RNF-09 (isolamento por usuário) e RNF-13 (validação de schema).
 
 **Etapa 7 — Auditoria**
 ~~~text
-Audite o diff contra docs/specs/ usando o checklist do QG-03. Liste lacunas e desvios de escopo.
+Audite o diff contra docs/ usando o checklist do QG-03. Liste lacunas e desvios de escopo.
 ~~~
 
 ---
