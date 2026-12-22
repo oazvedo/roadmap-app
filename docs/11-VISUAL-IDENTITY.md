@@ -162,8 +162,8 @@ Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `n
 
 ### 7.1 Estrutura
 
-- **Casca:** menu lateral de 236 px sobre o próprio Chão, sem borda, com ícone e nome; o item ativo é uma cápsula branca. Chave de IA, Conta e dados e Sair ficam no pé do menu. Itens e comportamento no [RF-13](./02-FUNCTIONAL-SPECS.md#rf-13--navegação-e-menu-lateral).
-- **Topo da tela:** faixa Noite quando a tela tem um estado para mostrar (Painel, Roadmap, Skills, entrevista em andamento, chave salva); nas outras, só título e uma frase.
+- **Casca:** menu lateral de 236 px sobre o próprio Chão, sem borda, com ícone e nome; o item ativo é uma cápsula branca. Perfil, Chave de IA, Conta e dados e Sair ficam no pé do menu. Itens e comportamento no [RF-13](./02-FUNCTIONAL-SPECS.md#rf-13--navegação-e-menu-lateral).
+- **Topo da tela:** faixa Noite quando a tela tem um estado para mostrar (Painel, Roadmap, Skills, entrevista em andamento, chave salva, Perfil); nas outras, só título e uma frase.
 - **Duas colunas:** conteúdo principal (3 partes) e contexto (2 partes), com 20 px entre elas. Abaixo de 960 px a lateral desce e o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais" ([canvas](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X)).
 
 ### 7.2 Progresso
@@ -191,12 +191,13 @@ Abaixo dos cartões, uma linha diz "O Gemini tem plano gratuito.". Com ele escol
 
 No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-celular-rnf-17), com a logo do provedor escolhido dentro do campo. O plano gratuito do Gemini vem escrito na própria opção.
 
-### 7.6 Bloqueios, entrevistas, portfólio e conta
+### 7.6 Bloqueios, entrevistas, portfólio, conta e perfil
 
 - **Bloqueios (RF-06):** cada bloqueio tem topo Céu na severidade alta e `#E2E6EE` nas outras, com a severidade por escrito; dentro, os trechos das notas com data e o que fazer agora.
 - **Entrevistas (RF-09):** a pergunta ocupa a faixa Noite, com um ponto por pergunta; a resposta e o feedback vêm abaixo. O resultado abre com a nota e a recomendação.
 - **Portfólio (RF-10):** o texto editável é o principal; ao lado, os ajustes e as contagens de onde ele veio.
 - **Conta e dados (RF-11):** cartões numa coluna de até 860 px. Excluir pede o e-mail digitado antes do botão em Alerta.
+- **Perfil (RF-18):** a faixa Noite traz as iniciais num círculo Céu, o nome, "Dev Pleno, a caminho de Tech Lead" e a linha do roadmap. Abaixo, "Sobre você" e "Seu momento hoje", com um só "Salvar perfil"; "Descartar mudanças" aparece quando algo mudou. Cada item da stack é uma cápsula Céu claro com botão para tirar. Referência: telas 8.4 e 4.10 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
 
 ### 7.7 Acessibilidade no celular (RNF-17)
 

@@ -200,8 +200,11 @@ erDiagram
 | email | VARCHAR(254) | NOT NULL, UNIQUE, lowercase |
 | password_hash | VARCHAR(255) | NOT NULL (Argon2id, formato PHC; [ADR-0006](./adr/0006-autenticacao-e-sessao.md)) |
 | display_name | VARCHAR(120) | NULL |
-| locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
+| locale | VARCHAR(10) | NOT NULL, IN (`pt-BR`, `en`, `es`), default `pt-BR` (idioma dos textos da IA; RF-18) |
 | weekly_hours_default | SMALLINT | NULL, 1–60 |
+| current_job_role | VARCHAR(120) | NULL (cargo hoje; RF-18) |
+| experience_years | SMALLINT | NULL, 0–50 |
+| current_stack | JSONB | NULL, array de strings (máx. 20) |
 | consent_privacy_at | TIMESTAMPTZ | NOT NULL |
 | adult_confirmed_at | TIMESTAMPTZ | NOT NULL (confirmação de 18 anos ou mais) |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
