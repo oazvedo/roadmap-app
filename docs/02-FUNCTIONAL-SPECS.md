@@ -25,6 +25,7 @@
 | RF-16 | Tour guiado | Should | Proposto |
 | RF-17 | Notificações e toasts | Should | Proposto |
 | RF-18 | Perfil | Should | Proposto |
+| RF-19 | Exclusão de roadmap | Must | Proposto |
 
 ---
 
@@ -335,6 +336,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - Tarefas de uma fase aceita podem ser concluídas, dispensadas e reabertas até a fase ser concluída. A primeira concluída ou dispensada leva a fase a `in_progress`.
 - Concluir a última fase muda o roadmap para `completed`.
 - Só há um roadmap ativo. Aceitar a primeira fase de outro arquiva o ativo, depois de a pessoa confirmar.
+- Para apagar um roadmap, ver [RF-19](#rf-19--exclusão-de-roadmap).
 - Fase rejeitada bloqueia o aceite das seguintes até ser regenerada ou escrita pela pessoa. Fase aceita não é regenerada, só editada.
 - Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills.
 - O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
@@ -863,7 +865,7 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - **Com roadmap em rascunho** (nenhuma fase aceita): em vez da fase atual, mostra o rascunho com link para revisar as fases.
 - Constância e foco são só da própria pessoa: não há ranking nem compartilhamento. Gamificação pública continua fora de escopo ([01 §5](./01-VISION-AND-SCOPE.md#5-fora-de-escopo-do-mvp-v2--backlog)).
 - **Cabeçalho:** data de hoje, saudação e, com roadmap ativo, uma linha com cargo atual, cargo-alvo e "fase N de M". A saudação usa o nome da pessoa quando a conta tiver um; sem nome, mostra só a saudação.
-- **Primeiros passos** ficam visíveis até a primeira fase ser aceita. Com roadmap em rascunho, aparecem junto do link para revisar as fases.
+- **Primeiros passos** ficam visíveis até a primeira fase ser aceita. Com roadmap em rascunho, aparecem junto do link para revisar as fases. Voltam a aparecer se a pessoa excluir o roadmap (RF-19) e não restar ativo nem rascunho; os passos que já têm dado, como a chave e a primeira nota, continuam concluídos.
 - **Ações com roadmap ativo:** "Abrir roadmap" (principal), "Escrever nota de hoje" e "Gerar novo roadmap" (secundárias).
 - **Volta depois de uma pausa:** com roadmap ativo e 7 dias ou mais sem escrever nota nem concluir tarefa, a fase atual mostra "Você parou aqui", com a data da última atividade, a tarefa ligada à última nota e um trecho dela. Se a nota não tiver tarefa em aberto, ou se não houver nota, mostra a primeira tarefa em aberto da fase.
 - **Prazo vencido:** quando o prazo da fase atual passa (RF-04), o painel mostra "O prazo da fase N passou em dd/mm", quantas tarefas faltam, "Ajustar as datas" e "Manter as datas". Manter tira o aviso daquela fase até o prazo mudar.
@@ -1165,6 +1167,7 @@ Funcionalidade: RF-16 Tour guiado
 | Sugestão adicionada às tarefas | RF-06, RF-09 | Sim | Não | Não | Tarefa adicionada |
 | Texto do portfólio copiado ou salvo | RF-10 | Sim | Não | Não | Texto copiado / Texto salvo |
 | Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave salva sem verificação / Chave removida |
+| Roadmap excluído | RF-19 | Sim | Não | Não | Roadmap excluído |
 | Perfil salvo | RF-18 | Sim | Não | Não | Perfil salvo |
 | Dados exportados | RF-11 | Sim | Não | Não | Preparando o arquivo…, depois Arquivo pronto |
 | Falha ao salvar ou sem conexão | Todos | Sim | Não | Não | A nota não foi salva, com "Tentar de novo" |
@@ -1310,4 +1313,97 @@ Funcionalidade: RF-18 Perfil
     Quando crio um roadmap com o cargo atual "Dev Júnior" e 5 horas por semana
     Então o meu perfil passa a ter o cargo "Dev Júnior" e 5 horas por semana
     E o nome continua "Ana Souza"
+~~~
+
+---
+
+## RF-19 — Exclusão de roadmap
+
+**Descrição:** A pessoa apaga um roadmap que não quer mais, como um teste ou um cargo escolhido por engano, sem excluir a conta. As notas do diário ficam, porque foi ela que escreveu. Telas em [11 §7.3](./11-VISUAL-IDENTITY.md#73-roadmap-em-trilha).
+
+**Regras**
+- Vale para roadmap em qualquer status: `draft`, `active`, `completed` ou `archived`. Não precisa de chave de IA e não chama a IA.
+- **Onde fica:** "Excluir roadmap", no menu "Mais opções do roadmap" (botão "⋯"), no topo do roadmap aberto.
+- **O que é apagado:** o roadmap com as fases, tarefas, skills, links de evidência, bloqueios, entrevistas e textos do portfólio, e as notificações sobre qualquer um deles.
+- **O que fica:** as notas do diário, sem a ligação com o roadmap, as tarefas e as skills; o perfil; a chave de IA; o registro de uso da IA.
+- Tudo é apagado de uma vez: se algo falhar, nada é apagado. Não dá para desfazer.
+- Nenhum outro roadmap é ativado ou desarquivado por causa da exclusão.
+
+**Confirmação**
+- Uma janela mostra o título do roadmap, avisa que não dá para desfazer e lista o que será apagado e o que fica, com as quantidades: fases, tarefas e quantas já foram concluídas, links, bloqueios, entrevistas, textos do portfólio e notas.
+- As quantidades vêm do servidor quando a janela abre. O que tem zero não aparece. Se a contagem falhar, a lista aparece sem números, e ainda dá para excluir.
+- O foco começa em "Cancelar". Cancelar, Esc e clicar fora fecham a janela sem apagar nada, e o foco volta para o botão "⋯".
+- Durante a exclusão, o botão mostra "Excluindo…" e a janela não aceita outro clique nem fecha.
+- Se falhar, a janela continua aberta com "O roadmap não foi excluído" e "Tentar de novo".
+
+**Depois de excluir**
+- A pessoa vai para o painel e vê o toast "Roadmap excluído", sem "Desfazer". Se havia notas ligadas, o toast diz quantas continuam no diário.
+- O painel segue o RF-12: mostra o roadmap ativo ou o rascunho que restar. Sem nenhum dos dois, volta aos primeiros passos, com "Criar o roadmap" como ação principal.
+- Abrir o endereço de um roadmap excluído mostra a mesma tela de não encontrado de um endereço que nunca existiu.
+
+**API**
+- `DELETE /roadmaps/{id}` responde `204`. Repetir responde `204` de novo.
+- Roadmap de outra pessoa ou que não existe também responde `204`, sem apagar nada, para não revelar que existe (RNF-09).
+- Se a IA estiver gerando outra versão de uma fase (RF-04), a exclusão não espera, e o resultado é descartado.
+- Repetir a criação com a `Idempotency-Key` de um roadmap já excluído não chama a IA nem recria o roadmap: responde `404`.
+- As telas criadas por fatias posteriores (diário, bloqueios, entrevistas, portfólio) acrescentam a própria linha à contagem da janela.
+
+**Critérios de aceite**
+- CA-19.1: Excluir apaga o roadmap e tudo o que a regra lista, e nenhum desses dados volta a aparecer no app nem na exportação (RF-11).
+- CA-19.2: As notas continuam no diário com o mesmo texto e a mesma data, sem tarefa, skill nem roadmap ligados.
+- CA-19.3: Nada é apagado antes de a pessoa confirmar na janela.
+- CA-19.4: A janela mostra as quantidades atuais do roadmap e não mostra linha com zero.
+- CA-19.5: Falha no meio da exclusão deixa o roadmap inteiro como estava, e a janela oferece tentar de novo.
+- CA-19.6: Tentar excluir o roadmap de outra pessoa não apaga nada e recebe a mesma resposta de um roadmap que não existe (RNF-09).
+- CA-19.7: Excluir um roadmap não muda os outros roadmaps da pessoa.
+- CA-19.8: Excluir não chama o provedor de IA e funciona sem chave.
+- CA-19.9: Menu e janela funcionam só com o teclado, e o foco volta para o botão "⋯" ao cancelar (RNF-17).
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-19 Exclusão de roadmap
+
+  Contexto:
+    Dado que estou autenticada
+
+  Cenário: Excluir o roadmap ativo e manter as notas
+    Dado que tenho um roadmap ativo com 5 fases e 41 tarefas, 20 já concluídas
+    E 11 notas ligadas às tarefas dele
+    Quando escolho "Excluir roadmap" no menu do roadmap
+    Então vejo "5 fases e 41 tarefas, 20 já concluídas" no que será apagado
+    E vejo que as minhas 11 notas ficam
+    Quando confirmo a exclusão
+    Então vou para o painel e vejo "Roadmap excluído"
+    E a ação principal é "Criar o roadmap"
+    E as 11 notas continuam no diário, sem tarefa ligada
+
+  Cenário: Excluir um rascunho sem perder o roadmap ativo
+    Dado que tenho um roadmap ativo e outro em rascunho
+    Quando excluo o rascunho
+    Então o rascunho deixa de existir
+    E o painel mostra o roadmap ativo, sem mudanças
+
+  Cenário: Desistir da exclusão
+    Dado que abri a janela de exclusão
+    Quando aperto Esc
+    Então a janela fecha e nada é apagado
+    E o foco volta para o botão de mais opções
+
+  Cenário: Falha ao excluir
+    Dado que abri a janela de exclusão
+    Quando confirmo e o servidor falha
+    Então vejo "O roadmap não foi excluído" com "Tentar de novo"
+    E o roadmap continua com todas as fases e tarefas
+
+  Cenário: Roadmap de outra pessoa
+    Dado que existe um roadmap de outra pessoa
+    Quando envio a exclusão com o id dele
+    Então recebo a mesma resposta de um roadmap que não existe
+    E o roadmap da outra pessoa continua igual
+
+  Cenário: Repetir a exclusão
+    Dado que excluí um roadmap
+    Quando envio a mesma exclusão outra vez
+    Então recebo a mesma resposta
+    E nenhum outro dado é apagado
 ~~~

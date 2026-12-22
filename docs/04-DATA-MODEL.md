@@ -566,7 +566,8 @@ Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail
 | Origem | Relação | Destino | Exclusão |
 |---|---|---|---|
 | User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey, Session, Notification, NotificationPreference | CASCADE |
-| Roadmap | 1:N | Phase | CASCADE |
+| Roadmap | 1:N | Phase, Blocker, InterviewSession | CASCADE |
+| Roadmap | 1:N | Note | SET NULL em `roadmap_id` |
 | Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
 | Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |
 | Note | N:N | Skill (via NoteSkill) | CASCADE nos vínculos |
@@ -603,3 +604,4 @@ InterviewSession: in_progress -> completed | ended_early
 5. Exclusão de conta remove em cascata todas as entidades, inclusive `LlmProviderConfig` (RF-11).
 6. O fim das fases seguintes não é guardado: é calculado a partir do `due_date` da fase atual e das semanas estimadas (RF-04).
 7. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).
+8. Excluir um roadmap (RF-19) é uma transação só. Ela apaga também as `Notification` cujo `subject_id` é o roadmap ou uma fase, um bloqueio ou uma validação dele, porque esse campo não tem FK.
