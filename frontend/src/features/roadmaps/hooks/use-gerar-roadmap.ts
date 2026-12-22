@@ -5,7 +5,7 @@ import { mostrarToast } from "@/compartilhado/toasts/fila-toasts";
 import { type DadosGerarRoadmap, gerarRoadmap } from "../api/roadmaps-api";
 import { resumirDuracao } from "../resumo";
 import type { PedidoRoadmap, Roadmap } from "../tipos";
-import { CHAVE_ROADMAPS } from "./use-roadmap-mais-recente";
+import { CHAVE_ROADMAPS } from "./use-roadmap";
 
 export function useGerarRoadmap() {
     const queryClient = useQueryClient();
@@ -46,6 +46,6 @@ function avisarRoadmapCriado(roadmap: Roadmap) {
         tipo: "sucesso",
         titulo: "Roadmap criado",
         detalhe: `${resumirDuracao(roadmap)}.`,
-        acao: { texto: "Ver roadmap", para: "/roadmap" },
+        acao: { texto: "Ver roadmap", para: `/roadmap/${roadmap.id}` },
     });
 }

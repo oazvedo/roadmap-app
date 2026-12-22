@@ -129,7 +129,7 @@ function ResumoDoRascunho({ roadmap }: PropsResumoDoRascunho) {
             <Balao autor="ia">
                 <strong className="font-semibold">Seu rascunho está pronto:</strong> {resumirDuracao(roadmap)}.
                 <div className="mt-3.5">
-                    <Button size="md" href="/roadmap">
+                    <Button size="md" href={`/roadmap/${roadmap.id}`}>
                         Ver o meu roadmap
                     </Button>
                 </div>

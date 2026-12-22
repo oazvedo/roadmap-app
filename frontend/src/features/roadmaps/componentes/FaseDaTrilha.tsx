@@ -1,27 +1,49 @@
-import type { Fase, Skill } from "../tipos";
+import { cx } from "@/utils/cx";
+import { foiAceita } from "../andamento";
+import type { Fase, Skill, StatusFase } from "../tipos";
+
+const NOMES_DOS_STATUS: Record<StatusFase, string> = {
+    proposed: "Proposta",
+    accepted: "Aceita",
+    in_progress: "Em andamento",
+    completed: "Concluída",
+    rejected: "Rejeitada",
+};
 
 type PropsFaseDaTrilha = {
     fase: Fase;
-    ehUltima: boolean;
+    proxima?: Fase;
 };
 
-export function FaseDaTrilha({ fase, ehUltima }: PropsFaseDaTrilha) {
+export function FaseDaTrilha({ fase, proxima }: PropsFaseDaTrilha) {
+    const aceita = foiAceita(fase);
     const duracao = fase.estimatedWeeks === null ? "" : `, ${fase.estimatedWeeks} semanas`;
 
     return (
         <li className="relative flex gap-3 sm:gap-5">
-            {!ehUltima && <span aria-hidden="true" className="absolute top-14 -bottom-3.5 left-[17px] border-l-6 border-dotted border-primary" />}
+            {proxima && <LigacaoComAProxima ehContinua={foiAceita(proxima)} />}
             <span
                 aria-hidden="true"
-                className="relative mt-4 flex size-10 shrink-0 items-center justify-center rounded-full border-3 border-dotted border-primary bg-secondary font-display text-lg font-bold text-tertiary"
+                className={cx(
+                    "relative mt-4 flex size-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold",
+                    aceita ? "bg-brand-solid text-white" : "border-3 border-dotted border-primary bg-secondary text-tertiary",
+                )}
             >
                 {fase.order}
             </span>
-            <article className="flex min-w-0 flex-1 flex-col gap-4 rounded-[26px] border-2 border-dashed border-primary px-5 py-6 text-md sm:px-7">
+            <article
+                className={cx(
+                    "flex min-w-0 flex-1 flex-col gap-4 rounded-[26px] border-2 px-5 py-6 text-md sm:px-7",
+                    aceita ? "border-transparent bg-primary" : "border-dashed border-primary",
+                )}
+            >
                 <header>
                     <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
                         <h2 className="font-display text-cartao font-bold text-primary">{fase.title}</h2>
-                        <span className="text-tertiary">Proposta{duracao}</span>
+                        <span className="text-tertiary">
+                            {NOMES_DOS_STATUS[fase.status]}
+                            {duracao}
+                        </span>
                     </div>
                     <p className="text-tertiary">{fase.objective}</p>
                 </header>
@@ -45,6 +67,22 @@ export function FaseDaTrilha({ fase, ehUltima }: PropsFaseDaTrilha) {
                 </details>
             </article>
         </li>
+    );
+}
+
+type PropsLigacaoComAProxima = {
+    ehContinua: boolean;
+};
+
+function LigacaoComAProxima({ ehContinua }: PropsLigacaoComAProxima) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cx(
+                "absolute top-14 -bottom-3.5 left-[17px] border-l-6",
+                ehContinua ? "border-solid border-brand-solid" : "border-dotted border-primary",
+            )}
+        />
     );
 }
 

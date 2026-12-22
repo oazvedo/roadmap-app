@@ -71,8 +71,8 @@ describe("PaginaCriarRoadmap", () => {
 
         expect(await screen.findByRole("status")).toHaveTextContent("2 fases em 8 semanas");
         expect(screen.getByRole("region", { name: "Avisos" })).toHaveTextContent("Roadmap criado");
-        expect(screen.getByRole("link", { name: "Ver roadmap" })).toHaveAttribute("href", "/roadmap");
-        expect(screen.getByRole("link", { name: "Ver o meu roadmap" })).toHaveAttribute("href", "/roadmap");
+        expect(screen.getByRole("link", { name: "Ver roadmap" })).toHaveAttribute("href", "/roadmap/r1");
+        expect(screen.getByRole("link", { name: "Ver o meu roadmap" })).toHaveAttribute("href", "/roadmap/r1");
         expect(envios).toEqual([{ corpo: { currentRole: "Dev Pleno", targetRole: "Tech Lead" }, chave: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
     });
 

@@ -9,6 +9,9 @@ export type PedidoRoadmap = {
     goals?: string;
 };
 
+export type StatusRoadmap = "draft" | "active" | "completed" | "archived";
+export type StatusFase = "proposed" | "accepted" | "in_progress" | "completed" | "rejected";
+
 export type Fase = {
     id: string;
     order: number;
@@ -16,7 +19,7 @@ export type Fase = {
     objective: string;
     topics: string[];
     estimatedWeeks: number | null;
-    status: string;
+    status: StatusFase;
     tasks: Tarefa[];
     skills: Skill[];
 };
@@ -35,13 +38,14 @@ export type Skill = {
 
 export type ResumoRoadmap = {
     id: string;
+    status: StatusRoadmap;
 };
 
 export type Roadmap = {
     id: string;
     currentRole: string;
     targetRole: string;
-    status: string;
+    status: StatusRoadmap;
     phases: Fase[];
 };
 

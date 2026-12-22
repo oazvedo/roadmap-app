@@ -36,6 +36,7 @@ const rotasDoApp: RouteObject[] = [
                     { path: "/", element: <PaginaInicialComConvite /> },
                     { path: "/roadmap", element: <PaginaRoadmap /> },
                     { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
+                    { path: "/roadmap/:id", element: <PaginaRoadmap /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
             },
