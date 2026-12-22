@@ -65,6 +65,7 @@ describe("PaginaCriarRoadmap", () => {
         await clicar("Criar o roadmap agora");
 
         expect(await screen.findByText(/2 fases em 8 semanas/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Ver o meu roadmap" })).toHaveAttribute("href", "/roadmap");
         expect(envios).toEqual([{ corpo: { currentRole: "Dev Pleno", targetRole: "Tech Lead" }, chave: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
     });
 
