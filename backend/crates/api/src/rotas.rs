@@ -2,7 +2,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderName, HeaderValue, Method, Request, header};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
@@ -43,6 +43,7 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
             get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
         )
         .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
+        .merge(rotas_da_trilha())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     Router::new()
@@ -53,6 +54,26 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
         .merge(rotas_autenticadas)
         .layer(camadas_http)
         .with_state(estado)
+}
+
+fn rotas_da_trilha() -> Router<EstadoApp> {
+    Router::new()
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/accept",
+            post(roadmaps::fases::aceitar),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/reject",
+            post(roadmaps::fases::rejeitar),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/complete",
+            post(roadmaps::fases::concluir),
+        )
+        .route(
+            "/roadmaps/{id}/tasks/{tarefa_id}/status",
+            put(roadmaps::tarefas::mudar_status),
+        )
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

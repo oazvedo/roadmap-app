@@ -1,6 +1,7 @@
 use application::compartilhado::ErroAplicacao;
 use application::roadmaps::casos_de_uso::EntradaGerarRoadmap;
 use domain::compartilhado::UsuarioId;
+use domain::roadmaps::StatusTarefa;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use time::Date;
@@ -55,5 +56,36 @@ impl RequisicaoGerarRoadmap {
             hash.push_str(&format!("{byte:02x}"));
         }
         Ok(hash)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequisicaoAceitarFase {
+    #[serde(default)]
+    pub archive_active: bool,
+}
+
+#[derive(Deserialize)]
+pub struct RequisicaoStatusTarefa {
+    pub status: StatusPedido,
+}
+
+/// Os status que a pessoa pode escolher.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StatusPedido {
+    Todo,
+    Done,
+    Skipped,
+}
+
+impl From<StatusPedido> for StatusTarefa {
+    fn from(status: StatusPedido) -> Self {
+        match status {
+            StatusPedido::Todo => Self::Todo,
+            StatusPedido::Done => Self::Done,
+            StatusPedido::Skipped => Self::Skipped,
+        }
     }
 }

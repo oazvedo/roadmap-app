@@ -9,9 +9,10 @@ use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
 use application::roadmaps::casos_de_uso::{
-    DependenciasGerarRoadmap, GerarRoadmap, ListarRoadmaps, ObterRoadmap, SolicitarRoadmap,
+    AceitarFase, ConcluirFase, DependenciasGerarRoadmap, GerarRoadmap, ListarRoadmaps, MudarStatusTarefa,
+    ObterRoadmap, RejeitarFase, SolicitarRoadmap,
 };
-use application::roadmaps::portas::ConsultaRoadmaps;
+use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
 use axum::http::HeaderValue;
@@ -24,7 +25,7 @@ use infra::relogio::RelogioSistema;
 use infra::repositorios::{
     ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
     RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioRoadmapsPostgres,
-    RepositorioSessoesPostgres, RepositorioUsuariosPostgres,
+    RepositorioSessoesPostgres, RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -33,7 +34,7 @@ use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::{EstadoApp, EstadoIa, EstadoRoadmaps};
+use crate::estado_app::{EstadoApp, EstadoIa, EstadoRoadmaps, EstadoTrilha};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -159,12 +160,25 @@ fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) 
         pausa: Arc::new(PausaTokio),
         prompt: prompt_roadmap(),
     });
-    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool));
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
+    let trilha = montar_estado_trilha(pool, relogio.clone());
 
     EstadoRoadmaps {
         solicitar: Arc::new(SolicitarRoadmap::new(gerar, idempotencia, relogio)),
         listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
         obter: Arc::new(ObterRoadmap::new(consulta)),
+        trilha,
+    }
+}
+
+fn montar_estado_trilha(pool: PgPool, relogio: Arc<dyn Relogio>) -> EstadoTrilha {
+    let trilhas: Arc<dyn RepositorioTrilha> = Arc::new(RepositorioTrilhaPostgres::new(pool));
+
+    EstadoTrilha {
+        aceitar: Arc::new(AceitarFase::new(trilhas.clone(), relogio.clone())),
+        rejeitar: Arc::new(RejeitarFase::new(trilhas.clone(), relogio.clone())),
+        concluir: Arc::new(ConcluirFase::new(trilhas.clone(), relogio.clone())),
+        mudar_tarefa: Arc::new(MudarStatusTarefa::new(trilhas, relogio)),
     }
 }
 
