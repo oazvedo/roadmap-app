@@ -1,0 +1,18 @@
+# Evals
+
+Avaliam as saídas de IA (QG-04, [ADR-0007](../docs/adr/0007-evals.md)). Rodam sob demanda, com a sua chave, e **geram custo na sua conta**.
+
+## EVAL-01: roadmap
+
+Num terminal seu, na raiz do repositório. O script pede a chave, que não aparece na tela nem fica salva:
+
+```bash
+bash evals/rodar.sh grok-4.7 low
+```
+
+Sem argumentos, usa `grok-4.7` em `low`. Para a Anthropic, rode o teste `eval_roadmap` direto, com `EVAL_PROVEDOR=anthropic` e `EVAL_CHAVE` no ambiente.
+
+- `reports/`: o relatório de cada execução, que vai no PR.
+- `planos/`: os roadmaps gerados, para conferir à mão. Fora do git.
+- `roadmap/golden.jsonl`: os casos. `weeksToTarget` vira o prazo, contado a partir de hoje.
+- `roadmap/juiz.v1.md` e `juiz.v1.json`: rubrica e formato da nota.

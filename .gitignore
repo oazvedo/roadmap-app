@@ -22,3 +22,6 @@ Thumbs.db
 # Logs
 *.log
 /history/
+
+# Roadmaps gerados pelos evals
+evals/planos/
