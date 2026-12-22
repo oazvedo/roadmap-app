@@ -1,8 +1,8 @@
-use application::roadmaps::casos_de_uso::PromptRoadmap;
+use application::roadmaps::PromptLlm;
 
 /// Uma mudança no texto ou no schema é uma versão nova, avaliada pelo EVAL-01.
-pub fn prompt_roadmap() -> PromptRoadmap {
-    PromptRoadmap {
+pub fn prompt_roadmap() -> PromptLlm {
+    PromptLlm {
         versao: "v2".to_string(),
         instrucoes: include_str!("../../prompts/roadmap/v2.md").to_string(),
         schema: include_str!("../../schemas/roadmap.v1.json").to_string(),

@@ -14,7 +14,7 @@ pub use aceitar_fase::{AceitarFase, EntradaAceitarFase};
 pub use concluir_fase::ConcluirFase;
 pub use editar_fase::{EditarFase, EntradaEditarFase};
 pub use escrever_fase::{EntradaEscreverFase, EscreverFase};
-pub use gerar_roadmap::{DependenciasGerarRoadmap, EntradaGerarRoadmap, GerarRoadmap, PromptRoadmap};
+pub use gerar_roadmap::{EntradaGerarRoadmap, GerarRoadmap};
 pub use listar_roadmaps::ListarRoadmaps;
 pub use mudar_status_tarefa::{EntradaMudarStatusTarefa, MudarStatusTarefa};
 pub use obter_roadmap::ObterRoadmap;

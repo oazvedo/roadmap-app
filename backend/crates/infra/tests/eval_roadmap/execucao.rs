@@ -4,8 +4,9 @@ use std::time::{Duration, Instant};
 use application::compartilhado::{ErroAplicacao, ErroRepositorio};
 use application::ia::casos_de_uso::ObterChaveParaUso;
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm};
-use application::roadmaps::casos_de_uso::{DependenciasGerarRoadmap, GerarRoadmap};
+use application::roadmaps::casos_de_uso::GerarRoadmap;
 use application::roadmaps::portas::{Pausa, RegistroUsoLlm, RepositorioRoadmaps, UsoLlm};
+use application::roadmaps::{DependenciasGerador, GeradorComTentativas};
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ChaveCifrada, ConfigLlm, EntradaConfigLlm, ProvedorLlm};
@@ -108,16 +109,20 @@ impl Pausa for Ambiente {
 }
 
 fn montar_caso_de_uso(ambiente: &Arc<Ambiente>, padrao: ModeloPadrao) -> GerarRoadmap {
-    GerarRoadmap::new(DependenciasGerarRoadmap {
+    let gerador = GeradorComTentativas::new(DependenciasGerador {
         chaves: Arc::new(ObterChaveParaUso::new(ambiente.clone(), ambiente.clone())),
         configs: ambiente.clone(),
         gerador: Arc::new(GeradorHttp::new().com_padrao(ambiente.config.provedor(), padrao)),
-        roadmaps: ambiente.clone(),
         usos: ambiente.clone(),
         relogio: Arc::new(RelogioSistema),
         pausa: ambiente.clone(),
-        prompt: prompt_roadmap(),
-    })
+    });
+    GerarRoadmap::new(
+        Arc::new(gerador),
+        ambiente.clone(),
+        Arc::new(RelogioSistema),
+        prompt_roadmap(),
+    )
 }
 
 pub async fn executar_caso(
