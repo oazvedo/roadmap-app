@@ -159,9 +159,10 @@ fn escrever_casos(texto: &mut String, resultados: &[Resultado]) {
         let mut chamadas = Vec::new();
         for uso in &resultado.usos {
             chamadas.push(format!(
-                "{} ({:.1} s)",
+                "{} ({:.1} s, {} tokens)",
                 uso.status,
-                f64::from(uso.latencia_ms) / 1000.0
+                f64::from(uso.latencia_ms) / 1000.0,
+                uso.tokens_saida.unwrap_or(0),
             ));
         }
         let (media, menor, observacao) = descrever(resultado);

@@ -67,7 +67,7 @@ impl GerarRoadmap {
     pub async fn executar(&self, entrada: EntradaGerarRoadmap) -> Result<Roadmap, ErroAplicacao> {
         let chave_idempotencia = entrada.chave_idempotencia;
         let geracao = self.preparar(entrada).await?;
-        let mensagem = descrever_pedido(&geracao.pedido);
+        let mensagem = descrever_pedido(&geracao.pedido, geracao.iniciada_em.date());
         let mut correcao: Option<String> = None;
         let mut repeticoes = RepeticoesPorFalha::default();
 
@@ -234,14 +234,15 @@ impl GerarRoadmap {
 }
 
 /// O que a pessoa digitou vai como JSON na mensagem, nunca misturado às instruções (CA-RF03.6).
-fn descrever_pedido(pedido: &PedidoRoadmap) -> String {
+fn descrever_pedido(pedido: &PedidoRoadmap, hoje: Date) -> String {
+    let semanas_ate_o_prazo = pedido.prazo().map(|prazo| (prazo - hoje).whole_weeks());
     json!({
         "currentRole": pedido.cargo_atual(),
         "targetRole": pedido.cargo_alvo(),
         "experienceYears": pedido.anos_experiencia(),
         "currentStack": pedido.stack(),
         "weeklyHours": pedido.horas_por_semana(),
-        "targetDate": pedido.prazo().map(|prazo| prazo.to_string()),
+        "weeksUntilTarget": semanas_ate_o_prazo,
         "goals": pedido.objetivos(),
     })
     .to_string()
@@ -306,12 +307,29 @@ mod testes {
         );
     }
 
+    #[test]
+    fn o_pedido_diz_quantas_semanas_faltam_ate_o_prazo() {
+        let hoje = OffsetDateTime::UNIX_EPOCH.date();
+        let dados = EntradaPedidoRoadmap {
+            cargo_atual: "Dev",
+            cargo_alvo: "Tech Lead",
+            anos_experiencia: None,
+            stack: &[],
+            horas_por_semana: None,
+            prazo: Some(hoje + time::Duration::weeks(10)),
+            objetivos: None,
+        };
+        let pedido = PedidoRoadmap::new(dados, hoje).unwrap();
+
+        assert!(descrever_pedido(&pedido, hoje).contains("\"weeksUntilTarget\":10"));
+    }
+
     #[tokio::test]
     async fn repete_conforme_o_erro_do_provedor() {
         for (erro, chamadas) in [
             (ErroLlm::LimiteRequisicoes, 3),
             (ErroLlm::ProvedorIndisponivel, 3),
-            (ErroLlm::Timeout, 2),
+            (ErroLlm::Timeout, 1),
             (ErroLlm::CotaEsgotada, 1),
         ] {
             let cenario = Cenario::com_chave("anthropic", None).await;

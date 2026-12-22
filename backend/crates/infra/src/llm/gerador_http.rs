@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use application::ia::ErroLlm;
+use application::roadmaps::politica_tentativas::DURACAO_MAXIMA_DA_TENTATIVA;
 use application::roadmaps::portas::{FalhaGeracao, GeradorLlm, PedidoGeracao, RespostaLlm};
 use async_trait::async_trait;
 use domain::ia::ProvedorLlm;
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use super::http::{UrlsProvedores, cabecalhos_de, erro_de_transporte};
 use super::mapeamento_erros::classificar_resposta;
 
-const PRAZO_DA_TENTATIVA: Duration = Duration::from_secs(45);
+const PRAZO_DA_TENTATIVA: Duration = DURACAO_MAXIMA_DA_TENTATIVA;
 const LIMITE_DA_RESPOSTA: usize = 1_000_000;
 
 /// O esforço só acompanha o modelo padrão: nem todo modelo que a pessoa informa aceita o campo (ADR-0011).
