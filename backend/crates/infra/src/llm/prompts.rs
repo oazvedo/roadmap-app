@@ -9,6 +9,14 @@ pub fn prompt_roadmap() -> PromptLlm {
     }
 }
 
+pub fn prompt_fase() -> PromptLlm {
+    PromptLlm {
+        versao: "v1".to_string(),
+        instrucoes: include_str!("../../prompts/fase/v1.md").to_string(),
+        schema: include_str!("../../schemas/fase.v1.json").to_string(),
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use application::roadmaps::interpretar;
@@ -38,6 +46,13 @@ mod testes {
     #[test]
     fn o_schema_segue_as_regras_dos_provedores() {
         conferir(&schema());
+    }
+
+    #[test]
+    fn a_fase_sozinha_tem_o_mesmo_formato_da_fase_do_roadmap() {
+        let fase: Value = serde_json::from_str(&prompt_fase().schema).unwrap();
+
+        assert_eq!(fase, schema()["properties"]["phases"]["items"]);
     }
 
     /// Cada valor de `enum` do schema precisa ser entendido pelo parser.

@@ -2,6 +2,7 @@ use domain::roadmaps::{
     CategoriaSkill, DadosFase, ErroConteudoRoadmap, Skill, Tarefa, TipoSkill, TipoTarefa,
 };
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -86,8 +87,22 @@ enum Categoria {
     Other,
 }
 
-/// Aceita texto ou cerca de Markdown em volta do objeto. As regras de negócio ficam no domínio.
 pub fn interpretar(texto: &str) -> Result<Vec<DadosFase>, ErroSaida> {
+    let resposta: Resposta = ler_objeto(texto)?;
+
+    let mut fases = Vec::new();
+    for fase in resposta.phases {
+        fases.push(converter_fase(fase));
+    }
+    Ok(fases)
+}
+
+pub fn interpretar_fase(texto: &str) -> Result<DadosFase, ErroSaida> {
+    Ok(converter_fase(ler_objeto(texto)?))
+}
+
+/// Aceita texto ou cerca de Markdown em volta do objeto. As regras de negócio ficam no domínio.
+fn ler_objeto<T: DeserializeOwned>(texto: &str) -> Result<T, ErroSaida> {
     let (Some(inicio), Some(fim)) = (texto.find('{'), texto.rfind('}')) else {
         return Err(ErroSaida::JsonInvalido);
     };
@@ -95,14 +110,7 @@ pub fn interpretar(texto: &str) -> Result<Vec<DadosFase>, ErroSaida> {
         return Err(ErroSaida::JsonInvalido);
     };
     let valor: Value = serde_json::from_str(objeto).map_err(|_| ErroSaida::JsonInvalido)?;
-    let resposta: Resposta =
-        serde_json::from_value(valor).map_err(|erro| ErroSaida::ForaDoFormato(erro.to_string()))?;
-
-    let mut fases = Vec::new();
-    for fase in resposta.phases {
-        fases.push(converter_fase(fase));
-    }
-    Ok(fases)
+    serde_json::from_value(valor).map_err(|erro| ErroSaida::ForaDoFormato(erro.to_string()))
 }
 
 fn converter_fase(fase: FaseDaResposta) -> DadosFase {

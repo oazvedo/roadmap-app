@@ -190,6 +190,17 @@ impl Trilha {
         Ok(())
     }
 
+    /// Outra versão no mesmo lugar, só para a fase ainda não aceita; a rejeitada volta a ser proposta.
+    pub fn regenerar(&mut self, fase_id: FaseId) -> Result<(), ErroTrilha> {
+        let posicao = self.posicao_da_fase(fase_id)?;
+        self.exigir_aberto()?;
+        if foi_aceita(self.fases[posicao].status) {
+            return Err(ErroTrilha::StatusNaoPermite);
+        }
+        self.fases[posicao].status = StatusFase::Proposed;
+        Ok(())
+    }
+
     /// As aceitas ficam no começo, como estão; `ids` traz todas as outras, na nova ordem.
     pub fn reordenar(&mut self, ids: &[FaseId]) -> Result<(), ErroTrilha> {
         self.exigir_aberto()?;
