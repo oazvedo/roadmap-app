@@ -66,6 +66,7 @@ Especialmente importante aqui: um `POST` repetido que chama LLM **gasta dinheiro
   - mesma chave e corpo diferente → `422`;
   - chave ainda em processamento → `409`;
   - a operação falhou → a chave é liberada, e repetir executa de novo. Só respostas de sucesso são salvas;
+  - sem o cabeçalho, ou com um valor que não é UUID → `400`;
   - registro em processamento há mais tempo que o limite da operação → pode ser retomado.
 - O dado criado e a conclusão da chave são gravados na mesma transação. A resposta salva pode ser só o `id` do que foi criado; a repetição lê o dado atual e responde com ele.
 - Endpoints com streaming (SSE) registram a chave como "em processamento" e salvam o resultado final; repetição durante o processamento recebe `409`.

@@ -1,11 +1,12 @@
 use std::time::Duration;
 
+use api::inicializacao::ClientesLlm;
 use api::rotas::montar_rotas;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
-use infra::llm::{TestadorChaveHttp, UrlsProvedores};
+use infra::llm::{GeradorHttp, TestadorChaveHttp, UrlsProvedores};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -17,20 +18,18 @@ pub const CHAVE: &str = "sk-ant-api03-FALSAabcdefghij7f3a";
 pub const CHAVE_NOVA: &str = "sk-ant-api03-FALSAqrstuvwxyzabcb21c";
 
 pub struct Cenario {
-    app: Router,
+    pub app: Router,
     pub provedor: MockServer,
 }
 
 impl Cenario {
     pub async fn new(pool: &PgPool) -> Self {
         let provedor = MockServer::start().await;
-        let urls = UrlsProvedores {
-            anthropic: provedor.uri(),
-            openai: provedor.uri(),
-            xai: provedor.uri(),
+        let clientes = ClientesLlm {
+            testador: TestadorChaveHttp::com_urls(urls(&provedor), Duration::from_millis(500)),
+            gerador: GeradorHttp::com_urls(urls(&provedor), Duration::from_secs(30)),
         };
-        let testador = TestadorChaveHttp::com_urls(urls, Duration::from_millis(500));
-        let estado = crate::comum::estado(pool.clone(), testador);
+        let estado = crate::comum::estado_com(pool.clone(), clientes);
         let app = montar_rotas(estado, HeaderValue::from_static(ORIGEM));
         Self { app, provedor }
     }
@@ -92,6 +91,14 @@ impl Cenario {
         self.chamar(Method::DELETE, "/ai-config", cookie, Value::Null)
             .await
             .0
+    }
+}
+
+fn urls(provedor: &MockServer) -> UrlsProvedores {
+    UrlsProvedores {
+        anthropic: provedor.uri(),
+        openai: provedor.uri(),
+        xai: provedor.uri(),
     }
 }
 

@@ -6,9 +6,11 @@ use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
 use application::compartilhado::{ErroAplicacao, Relogio};
-use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
+use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
-use application::roadmaps::casos_de_uso::{ListarRoadmaps, ObterRoadmap};
+use application::roadmaps::casos_de_uso::{
+    DependenciasGerarRoadmap, GerarRoadmap, ListarRoadmaps, ObterRoadmap, SolicitarRoadmap,
+};
 use application::roadmaps::portas::ConsultaRoadmaps;
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
@@ -16,10 +18,12 @@ use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
 use infra::banco;
 use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
-use infra::llm::TestadorChaveHttp;
+use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_roadmap};
+use infra::pausa::PausaTokio;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
-    ConsultaRoadmapsPostgres, RepositorioBloqueiosLoginPostgres, RepositorioConfigsLlmPostgres,
+    ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
+    RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioRoadmapsPostgres,
     RepositorioSessoesPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
@@ -48,6 +52,17 @@ pub enum ErroInicializacao {
     Servidor(#[from] std::io::Error),
 }
 
+/// Quem fala com os provedores de IA; os testes apontam para um provedor falso.
+pub struct ClientesLlm {
+    pub testador: TestadorChaveHttp,
+    pub gerador: GeradorHttp,
+}
+
+struct PortasIa {
+    configs: Arc<dyn RepositorioConfigsLlm>,
+    cifrador: Arc<dyn CifradorChave>,
+}
+
 pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
     let configuracao = Configuracao::carregar()?;
     let pool = banco::criar_pool(&configuracao.url_banco)?;
@@ -58,8 +73,11 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
         Duration::hours(configuracao.horas_validade_sessao.into()),
         Duration::days(configuracao.dias_limite_sessao.into()),
     );
-    let testador = TestadorChaveHttp::new();
-    let estado = montar_estado_app(pool, politica, configuracao.chave_mestra, testador)?;
+    let clientes = ClientesLlm {
+        testador: TestadorChaveHttp::new(),
+        gerador: GeradorHttp::new(),
+    };
+    let estado = montar_estado_app(pool, politica, configuracao.chave_mestra, clientes)?;
     let app = rotas::montar_rotas(estado, origem_cors);
 
     let endereco = SocketAddr::from(([0, 0, 0, 0], configuracao.porta_api));
@@ -75,10 +93,14 @@ pub fn montar_estado_app(
     pool: PgPool,
     politica: PoliticaSessao,
     chave_mestra: ChaveMestra,
-    testador: TestadorChaveHttp,
+    clientes: ClientesLlm,
 ) -> Result<EstadoApp, ErroInicializacao> {
-    let ia = montar_estado_ia(pool.clone(), chave_mestra, testador);
-    let roadmaps = montar_estado_roadmaps(pool.clone());
+    let portas_ia = PortasIa {
+        configs: Arc::new(RepositorioConfigsLlmPostgres::new(pool.clone())),
+        cifrador: Arc::new(CifradorChaveAesGcm::new(chave_mestra)),
+    };
+    let ia = montar_estado_ia(&portas_ia, clientes.testador);
+    let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -111,24 +133,36 @@ pub fn montar_estado_app(
     })
 }
 
-fn montar_estado_ia(pool: PgPool, chave_mestra: ChaveMestra, testador: TestadorChaveHttp) -> EstadoIa {
-    let configs: Arc<dyn RepositorioConfigsLlm> = Arc::new(RepositorioConfigsLlmPostgres::new(pool));
-    let cifrador: Arc<dyn CifradorChave> = Arc::new(CifradorChaveAesGcm::new(chave_mestra));
+fn montar_estado_ia(portas: &PortasIa, testador: TestadorChaveHttp) -> EstadoIa {
     let testador: Arc<dyn TestadorChaveLlm> = Arc::new(testador);
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
-    let salvar = SalvarConfigLlm::new(configs.clone(), cifrador, testador, relogio);
+    let salvar = SalvarConfigLlm::new(portas.configs.clone(), portas.cifrador.clone(), testador, relogio);
 
     EstadoIa {
         salvar: Arc::new(salvar),
-        obter: Arc::new(ObterConfigLlm::new(configs.clone())),
-        remover: Arc::new(RemoverConfigLlm::new(configs)),
+        obter: Arc::new(ObterConfigLlm::new(portas.configs.clone())),
+        remover: Arc::new(RemoverConfigLlm::new(portas.configs.clone())),
     }
 }
 
-fn montar_estado_roadmaps(pool: PgPool) -> EstadoRoadmaps {
-    let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool));
+fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) -> EstadoRoadmaps {
+    let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool.clone()));
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador);
+    let gerar = GerarRoadmap::new(DependenciasGerarRoadmap {
+        chaves: Arc::new(chaves),
+        configs: portas.configs,
+        gerador: Arc::new(gerador),
+        roadmaps: Arc::new(RepositorioRoadmapsPostgres::new(pool.clone())),
+        usos: Arc::new(RegistroUsoLlmPostgres::new(pool.clone())),
+        relogio: relogio.clone(),
+        pausa: Arc::new(PausaTokio),
+        prompt: prompt_roadmap(),
+    });
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool));
 
     EstadoRoadmaps {
+        solicitar: Arc::new(SolicitarRoadmap::new(gerar, idempotencia, relogio)),
         listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
         obter: Arc::new(ObterRoadmap::new(consulta)),
     }

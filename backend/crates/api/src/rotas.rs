@@ -1,6 +1,6 @@
 use axum::Router;
 use axum::body::Body;
-use axum::http::{HeaderValue, Method, Request, header};
+use axum::http::{HeaderName, HeaderValue, Method, Request, header};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
 use tower::ServiceBuilder;
@@ -11,6 +11,7 @@ use tracing::{Level, Span};
 
 use crate::endpoints::{autenticacao, ia, roadmaps, saude};
 use crate::estado_app::EstadoApp;
+use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
 use crate::middlewares::autenticar::autenticar;
 use crate::middlewares::conferir_origem::conferir_origem;
 
@@ -37,7 +38,10 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
                 .put(ia::handlers::salvar)
                 .delete(ia::handlers::remover),
         )
-        .route("/roadmaps", get(roadmaps::handlers::listar))
+        .route(
+            "/roadmaps",
+            get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
+        )
         .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
@@ -84,5 +88,8 @@ fn criar_camada_cors(origem: HeaderValue) -> CorsLayer {
             Method::DELETE,
         ])
         .allow_credentials(true)
-        .allow_headers([header::CONTENT_TYPE])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            HeaderName::from_static(CABECALHO_IDEMPOTENCIA),
+        ])
 }
