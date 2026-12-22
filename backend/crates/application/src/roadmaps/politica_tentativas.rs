@@ -2,9 +2,10 @@ use std::time::Duration;
 
 use crate::ia::ErroLlm;
 
-pub const DURACAO_MAXIMA_DA_TENTATIVA: Duration = Duration::from_secs(45);
-const DURACAO_MAXIMA_TOTAL: Duration = Duration::from_secs(120);
+pub const DURACAO_MAXIMA_DA_TENTATIVA: Duration = Duration::from_secs(120);
+const DURACAO_MAXIMA_TOTAL: Duration = Duration::from_secs(240);
 const ESPERA_BASE: Duration = Duration::from_secs(2);
+const MAXIMO_DE_REPETICOES: u32 = 2;
 
 /// Se mais uma chamada ao provedor termina dentro do limite da geração (ADR-0011).
 pub fn cabe_outra_tentativa(decorrido: Duration, espera: Duration) -> bool {
@@ -13,8 +14,7 @@ pub fn cabe_outra_tentativa(decorrido: Duration, espera: Duration) -> bool {
 
 #[derive(Default)]
 pub struct RepeticoesPorFalha {
-    por_timeout: u32,
-    por_provedor: u32,
+    feitas: u32,
 }
 
 impl RepeticoesPorFalha {
@@ -25,14 +25,12 @@ impl RepeticoesPorFalha {
         pedida_pelo_provedor: Option<Duration>,
         decorrido: Duration,
     ) -> Option<Duration> {
-        let (feitas, maximo) = match erro {
-            ErroLlm::Timeout => (&mut self.por_timeout, 1),
-            ErroLlm::LimiteRequisicoes | ErroLlm::ProvedorIndisponivel => (&mut self.por_provedor, 2),
-            ErroLlm::ChaveInvalida | ErroLlm::CotaEsgotada | ErroLlm::DestinoNaoPermitido => return None,
-        };
-        *feitas += 1;
-        let espera = pedida_pelo_provedor.unwrap_or(ESPERA_BASE * *feitas);
-        if *feitas > maximo || !cabe_outra_tentativa(decorrido, espera) {
+        if !matches!(erro, ErroLlm::LimiteRequisicoes | ErroLlm::ProvedorIndisponivel) {
+            return None;
+        }
+        self.feitas += 1;
+        let espera = pedida_pelo_provedor.unwrap_or(ESPERA_BASE * self.feitas);
+        if self.feitas > MAXIMO_DE_REPETICOES || !cabe_outra_tentativa(decorrido, espera) {
             return None;
         }
         Some(espera)
@@ -60,18 +58,18 @@ mod testes {
     fn cada_falha_tem_o_seu_numero_de_repeticoes() {
         assert_eq!(esperas(ErroLlm::LimiteRequisicoes), [2, 4]);
         assert_eq!(esperas(ErroLlm::ProvedorIndisponivel), [2, 4]);
-        assert_eq!(esperas(ErroLlm::Timeout), [2]);
+        assert!(esperas(ErroLlm::Timeout).is_empty());
         assert!(esperas(ErroLlm::CotaEsgotada).is_empty());
         assert!(esperas(ErroLlm::ChaveInvalida).is_empty());
     }
 
     #[test]
-    fn respeita_o_retry_after_enquanto_couber_em_dois_minutos() {
+    fn respeita_o_retry_after_enquanto_couber_no_limite() {
         let erro = ErroLlm::LimiteRequisicoes;
         let mut repeticoes = RepeticoesPorFalha::default();
 
-        let curta = repeticoes.espera_para_repetir(erro, Some(segundos(30)), segundos(45));
-        let longa = repeticoes.espera_para_repetir(erro, Some(segundos(31)), segundos(45));
+        let curta = repeticoes.espera_para_repetir(erro, Some(segundos(30)), segundos(90));
+        let longa = repeticoes.espera_para_repetir(erro, Some(segundos(31)), segundos(90));
 
         assert_eq!(curta, Some(segundos(30)));
         assert_eq!(longa, None);

@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use domain::ia::ProvedorLlm;
-use infra::llm::ModeloPadrao;
+use infra::llm::{ModeloPadrao, prompt_roadmap};
 use serde_json::Map;
 use time::OffsetDateTime;
 use tokio::sync::Semaphore;
@@ -19,7 +19,7 @@ use caso::{Caso, ler_casos, pasta_evals};
 use execucao::{Resultado, executar_caso};
 use relatorio::{Cabecalho, montar_relatorio};
 
-const CASOS_AO_MESMO_TEMPO: usize = 8;
+const CASOS_AO_MESMO_TEMPO: usize = 4;
 
 fn variavel(nome: &str, padrao: String) -> String {
     match std::env::var(nome) {
@@ -69,7 +69,7 @@ fn gravar(resultados: &[Resultado], provedor: ProvedorLlm, modelo: String, esfor
     }
 
     let data = OffsetDateTime::now_utc().date();
-    let nome = format!("{data}-roadmap-{modelo}-{esforco}");
+    let nome = format!("{data}-roadmap-{}-{modelo}-{esforco}", prompt_roadmap().versao);
     let relatorio = pasta_evals().join(format!("reports/{nome}.md"));
     let arquivo_dos_planos = pasta_evals().join(format!("planos/{nome}.json"));
     let cabecalho = Cabecalho {

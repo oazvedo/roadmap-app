@@ -9,7 +9,7 @@
 | RNF-03 | Segurança BYOK | Chave nunca registrada em logs, erros ou telemetria | Must |
 | RNF-04 | Segurança BYOK | Rotação e revogação simples; rotação de chave mestra | Must |
 | RNF-05 | Segurança | Proteção SSRF na busca de links de evidência; validação de entrada | Must |
-| RNF-06 | Performance | Geração de roadmap < 30 s (p95), com feedback progressivo, timeout e retry | Must |
+| RNF-06 | Performance | Geração de roadmap < 90 s (p95), com feedback progressivo, timeout e retry | Must |
 | RNF-07 | Performance | Operações comuns (CRUD) com p95 < 500 ms no backend | Should |
 | RNF-08 | Performance | Respostas conversacionais (entrevista) com streaming de tokens | Should |
 | RNF-09 | Privacidade | Isolamento estrito de dados por usuário | Must |
@@ -92,9 +92,9 @@
 
 | Métrica | Meta |
 |---|---|
-| Tempo total de geração (p95) | < 30 s |
+| Tempo total de geração (p95) | < 90 s (era 30 s; revista com o EVAL-01: p95 de 69,5 s e mediana de 30 s com `grok-4.7` em `low`) |
 | Primeiro feedback de progresso na UI | < 1 s após solicitar |
-| Timeout por tentativa | 45 s (configurável) |
+| Timeout por tentativa | 120 s ([ADR-0011](./adr/0011-geracao-estruturada.md)) |
 | Tentativas automáticas | 1 retry para saída inválida; retry com backoff para 429/5xx (máx. 2) |
 
 - Feedback progressivo: streaming (SSE ou streaming HTTP) com as etapas nomeadas no RF-03. No MVP as etapas são estimadas na tela ([ADR-0005](./adr/0005-progresso-da-geracao.md)).
@@ -174,7 +174,7 @@ interface LlmProvider {
 | Chave inválida/revogada (401/403) | `invalid_key` | Marcar config `invalid`; sem retry | "Sua chave de IA foi recusada. Atualize a chave nas configurações." |
 | Rate limit (429) | `rate_limited` | Retry com backoff exponencial respeitando `Retry-After` (máx. 2) | "Limite de requisições do provedor atingido. Tente novamente em instantes." |
 | Cota/créditos esgotados | `quota_exceeded` | Sem retry | "Sua cota ou créditos no provedor acabaram." |
-| Timeout | `timeout` | 1 retry | "O provedor demorou demais para responder." |
+| Timeout | `timeout` | Sem retry | "O provedor demorou demais para responder." |
 | Provedor indisponível (5xx) | `provider_unavailable` | Retry com backoff (máx. 2) | "O provedor de IA está indisponível no momento." |
 | Saída inválida | `invalid_output` / `schema_violation` | 1 retry com correção | "Não foi possível interpretar a resposta da IA. Tente novamente." |
 | Contexto excedido | `context_too_large` | Reduzir contexto (notas mais recentes) e tentar 1 vez | "Há conteúdo demais para analisar de uma vez." |

@@ -3,8 +3,8 @@ use application::roadmaps::casos_de_uso::PromptRoadmap;
 /// Uma mudança no texto ou no schema é uma versão nova, avaliada pelo EVAL-01.
 pub fn prompt_roadmap() -> PromptRoadmap {
     PromptRoadmap {
-        versao: "v1".to_string(),
-        instrucoes: include_str!("../../prompts/roadmap/v1.md").to_string(),
+        versao: "v2".to_string(),
+        instrucoes: include_str!("../../prompts/roadmap/v2.md").to_string(),
         schema: include_str!("../../schemas/roadmap.v1.json").to_string(),
     }
 }
