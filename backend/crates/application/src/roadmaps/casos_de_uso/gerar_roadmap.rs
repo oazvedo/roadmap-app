@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use domain::compartilhado::UsuarioId;
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::StatusConfigLlm;
 use domain::roadmaps::{EntradaPedidoRoadmap, OrigemGeracao, PedidoRoadmap, Roadmap};
 use serde_json::json;
@@ -20,6 +20,7 @@ const MAXIMO_TOKENS: u32 = 16_000;
 
 pub struct EntradaGerarRoadmap {
     pub usuario_id: UsuarioId,
+    pub chave_idempotencia: Option<ChaveIdempotencia>,
     pub cargo_atual: String,
     pub cargo_alvo: String,
     pub anos_experiencia: Option<u8>,
@@ -64,6 +65,7 @@ impl GerarRoadmap {
     }
 
     pub async fn executar(&self, entrada: EntradaGerarRoadmap) -> Result<Roadmap, ErroAplicacao> {
+        let chave_idempotencia = entrada.chave_idempotencia;
         let geracao = self.preparar(entrada).await?;
         let mensagem = descrever_pedido(&geracao.pedido);
         let mut correcao: Option<String> = None;
@@ -83,7 +85,8 @@ impl GerarRoadmap {
                 Ok(resposta) => match self.montar_roadmap(&geracao, &resposta.texto) {
                     Ok(roadmap) => {
                         self.registrar(&geracao, inicio, Some(&resposta), "ok").await;
-                        self.dependencias.roadmaps.salvar(&roadmap).await?;
+                        let roadmaps = &self.dependencias.roadmaps;
+                        roadmaps.salvar(&roadmap, chave_idempotencia).await?;
                         return Ok(roadmap);
                     }
                     Err((codigo, erro)) => {
