@@ -201,6 +201,7 @@ erDiagram
 | locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
 | weekly_hours_default | SMALLINT | NULL, 1–60 |
 | consent_privacy_at | TIMESTAMPTZ | NOT NULL |
+| adult_confirmed_at | TIMESTAMPTZ | NOT NULL (confirmação de 18 anos ou mais) |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 | deleted_at | TIMESTAMPTZ | NULL (soft delete opcional antes da exclusão definitiva) |
 

@@ -36,6 +36,7 @@
 - Após 5 tentativas falhas para o mesmo e-mail em 15 minutos, bloquear novas tentativas desse e-mail por 15 minutos, mesmo com a senha certa.
 - Login com e-mail inexistente ou senha errada mostra a mesma mensagem ("E-mail ou senha incorretos."), para não revelar quais e-mails têm conta.
 - O cadastro exige aceite da Política de Privacidade (RNF-11); a data do aceite é guardada.
+- O app é só para maiores de 18 anos. O cadastro exige a confirmação "Tenho 18 anos ou mais", separada do aceite da política; a data da confirmação é guardada. A data de nascimento não é pedida.
 - Cadastro bem-sucedido já deixa o usuário logado.
 - Sair encerra a sessão no servidor, não só no navegador.
 
@@ -47,6 +48,7 @@
 - CA-01.5: E-mail inexistente e senha errada retornam a mesma resposta.
 - CA-01.6: Depois de sair, o cookie da sessão antiga não autentica mais nenhuma requisição.
 - CA-01.7: Cadastro sem aceite da Política de Privacidade é recusado e nenhuma conta é criada.
+- CA-01.8: Cadastro sem a confirmação de 18 anos ou mais é recusado e nenhuma conta é criada.
 
 ~~~gherkin
 # language: pt
@@ -57,6 +59,12 @@ Funcionalidade: RF-01 Cadastro e autenticação
     Quando eu me cadastro com "ana@example.com" e uma senha válida
     Então minha conta é criada
     E sou direcionada para a configuração da chave de IA
+
+  Cenário: Cadastro sem confirmar a idade
+    Dado que preenchi o e-mail e a senha e aceitei a Política de Privacidade
+    Quando tento criar a conta sem marcar "Tenho 18 anos ou mais"
+    Então vejo "Para criar a conta, confirme que você tem 18 anos ou mais."
+    E nenhuma conta é criada
 
   Cenário: E-mail já cadastrado
     Dado que já existe usuário com o e-mail "ana@example.com"
@@ -759,7 +767,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 **Regras**
 - Os botões "Continuar com o Google" e "Continuar com o GitHub" aparecem no login e no cadastro.
 - O app usa só o identificador da conta no provedor, o nome e o e-mail **verificado** por ele. Sem e-mail verificado, o acesso é recusado com orientação.
-- No primeiro acesso, a conta só é criada depois do aceite da Política de Privacidade (RNF-11), com a data guardada, como no RF-01.
+- No primeiro acesso, a conta só é criada depois do aceite da Política de Privacidade (RNF-11) e da confirmação de 18 anos ou mais, com as datas guardadas, como no RF-01.
 - Se o e-mail já tem conta, o provedor **não é ligado sozinho**: a pessoa digita a senha da conta uma vez para ligar. As tentativas contam para o bloqueio do RF-01.
 - Nos acessos seguintes, a conta é achada pelo identificador do provedor, não pelo e-mail, que pode mudar lá.
 - Conta criada por provedor nasce sem senha e com o e-mail confirmado. Ela pode criar uma senha depois pela recuperação (RF-15).
@@ -767,7 +775,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - A sessão é a mesma do RF-01.
 
 **Critérios de aceite**
-- CA-14.1: O primeiro acesso sem aceite da política não cria conta.
+- CA-14.1: O primeiro acesso sem aceite da política ou sem a confirmação de 18 anos ou mais não cria conta.
 - CA-14.2: E-mail que já tem conta só é ligado ao provedor depois da senha certa.
 - CA-14.3: Uma conta ligada entra pelo provedor e pela senha, e vê os mesmos dados.
 - CA-14.4: Resposta do provedor sem e-mail verificado, adulterada ou repetida é recusada, e nenhuma sessão é criada.
@@ -782,6 +790,7 @@ Funcionalidade: RF-14 Login com Google e GitHub
     Dado que não existe usuário com o e-mail "ana@example.com"
     Quando continuo com o Google usando "ana@example.com"
     E aceito a Política de Privacidade
+    E confirmo que tenho 18 anos ou mais
     Então minha conta é criada com o e-mail confirmado
     E sou direcionada para a configuração da chave de IA
 

@@ -61,7 +61,7 @@ O RF-01 pede cadastro e login com e-mail e senha (login social ficou fora do MVP
 | `POST /auth/logout` | `204`, apaga a sessão, expira o cookie | `401 unauthenticated` |
 | `GET /auth/me` | `200 { id, email }` | `401 unauthenticated` |
 
-Corpos: cadastro recebe `{ email, password, acceptPrivacy }`; login recebe `{ email, password }`. Cadastro e login devolvem `{ id, email }`.
+Corpos: cadastro recebe `{ email, password, acceptPrivacy, confirmAdult }`; login recebe `{ email, password }`. Cadastro e login devolvem `{ id, email }`.
 
 Cadastro e login não usam `Idempotency-Key`, porque ainda não existe usuário para guardar a chave ([10 §6](../10-PRACTICES.md)). O frontend chama a API com `credentials: "include"`, e a API responde CORS com `Access-Control-Allow-Credentials: true` só para `CORS_ALLOWED_ORIGIN`.
 

@@ -28,7 +28,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | Dev pleno querendo virar Tech Lead | 3 a 6 anos de experiência, forte tecnicamente, pouca exposição a liderança | Roadmap com liderança, arquitetura, comunicação e gestão de pessoas |
 | Dev júnior/pleno em transição de stack | Quer migrar de área ou tecnologia | Plano faseado com projetos práticos |
 | Profissional preparando entrevistas | Está aplicando para vagas | Treino de entrevista com feedback de hiring manager |
-| Estudante buscando estágio ou primeiro emprego | Estuda tecnologia, ainda não trabalhou na área e pode não ter como pagar por uma chave de IA | Plano que parte dos fundamentos, vira portfólio e prepara para a seleção |
+| Estudante buscando estágio ou primeiro emprego | Tem 18 anos ou mais, estuda tecnologia, ainda não trabalhou na área e pode não ter como pagar por uma chave de IA | Plano que parte dos fundamentos, vira portfólio e prepara para a seleção |
 
 ## 4. Escopo do MVP (dentro do escopo)
 
@@ -61,6 +61,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 
 - O usuário tem (ou consegue criar) uma chave de API de um provedor de LLM.
 - O app é usado em navegador desktop e mobile (responsivo).
+- O app é só para pessoas com 18 anos ou mais (RF-01).
 - Interface em pt-BR no MVP; conteúdo gerado no idioma escolhido pelo usuário (padrão pt-BR).
 - Stack técnica: backend Rust em camadas, frontend React + Untitled UI, PostgreSQL em Docker ([ADR-0001](./adr/0001-stack.md)). Novas decisões registradas em ADRs (ver 06).
 
