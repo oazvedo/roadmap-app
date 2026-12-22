@@ -95,6 +95,7 @@ Funcionalidade: RF-01 Cadastro e autenticação
 | Anthropic (Claude) | `anthropic` | API nativa |
 | OpenAI (GPT) | `openai` | API nativa |
 | xAI (Grok) | `xai` | Compatível com API OpenAI |
+| Google (Gemini) | `gemini` | Compatível com API OpenAI; tem plano gratuito para alguns modelos |
 | Compatível com OpenAI | `openai_compatible` | URL base informada pelo usuário (ex.: gateways, modelos locais expostos) |
 
 **Regras**
@@ -103,6 +104,8 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - Depois de salva, a chave é exibida apenas mascarada: prefixo curto + `••••` + últimos 4 caracteres (ex.: `sk-ant-••••7f3a`).
 - O usuário pode trocar (rotacionar) ou remover a chave a qualquer momento.
 - Sem chave válida, as funções de IA ficam bloqueadas com CTA para configurar.
+- O cartão do Gemini mostra "Tem plano gratuito". Enquanto ele estiver escolhido, a tela avisa antes de salvar: "No plano gratuito, o Google usa o que você envia para melhorar os produtos dele. O limite de uso também é menor." O app não sabe qual é o plano da pessoa, então o aviso não depende disso.
+- O app não informa quantas chamadas o plano gratuito permite, porque o Google muda esse número. Ao atingir o limite, vale o tratamento do RNF-14.
 
 **Critérios de aceite**
 - CA-02.1: Chave válida → teste retorna sucesso e a chave é salva criptografada.
@@ -112,6 +115,8 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - CA-02.5: Rotação substitui a chave antiga; a antiga não pode mais ser usada pelo sistema.
 - CA-02.6: Remoção apaga o material criptografado e desativa as funções de IA.
 - CA-02.7: A chave nunca aparece em logs, mensagens de erro ou telemetria.
+- CA-02.8: Com o Gemini escolhido, o aviso sobre o uso dos dados no plano gratuito aparece antes de salvar; com os outros provedores, não aparece.
+- CA-02.9: Uma chave do Gemini é testada e salva sem a pessoa informar a URL base.
 
 ~~~gherkin
 # language: pt
@@ -141,6 +146,12 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
       | xAI       | 429 rate limit     | Limite de requisições atingido. Tente novamente em instantes | pode ser salva após confirmação |
       | Anthropic | 402/429 quota      | Cota ou créditos esgotados no provedor     | pode ser salva após confirmação |
       | OpenAI    | timeout            | O provedor não respondeu a tempo           | pode ser salva após confirmação |
+
+  Cenário: Aviso do plano gratuito
+    Quando escolho o provedor "Google (Gemini)"
+    Então vejo que o Google usa os dados do plano gratuito para melhorar os produtos dele
+    Quando escolho o provedor "Anthropic"
+    Então não vejo mais esse aviso
 
   Cenário: Chave nunca retorna em texto puro
     Dado que tenho uma chave salva
@@ -183,11 +194,14 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 | Horas disponíveis por semana | Não | 1 a 60 |
 | Prazo desejado | Não | Data futura |
 | Objetivos/observações | Não | Até 2.000 caracteres |
+| Texto da vaga | Não | 100 a 8.000 caracteres |
 
 **Fluxo de entrada (conversa)**
 - A interface é uma conversa em etapas, não um formulário: a IA pergunta primeiro o **cargo atual**, depois o **cargo-alvo**.
 - Em seguida oferece a etapa opcional "Quer detalhar?" com os demais campos (anos de experiência, stack, horas por semana, prazo, objetivos e observações). A pessoa pode pular e ir direto à geração.
 - As mesmas validações da tabela acima valem em cada resposta; uma resposta inválida mostra o erro e repete a pergunta, sem chamar o provedor de IA.
+- A pergunta do cargo atual oferece os atalhos "Sou estudante" e "Busco o primeiro emprego". Eles só preenchem a resposta, que continua editável.
+- A pergunta do cargo-alvo oferece "Tenho uma vaga", que abre um campo para colar o texto da vaga. O cargo-alvo continua obrigatório, e a pessoa pode remover a vaga antes de gerar.
 - Durante a geração, o progresso mostra etapas nomeadas e um percentual: pesquisando o que o cargo-alvo exige, mapeando tópicos de estudo, levantando skills técnicas, levantando soft skills e organizando em etapas.
 
 **Regras**
@@ -196,6 +210,9 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - Entre 3 e 8 fases; cada fase com 3 a 12 tópicos, 3 a 15 tarefas e 3 a 12 skills, com pelo menos 1 skill comportamental (`soft`).
 - Progresso exibido durante a geração (streaming/etapas), com limite de tempo (RNF-06).
 - O usuário pode ter vários roadmaps, mas apenas um `active` por vez.
+- **Vaga:** as fases priorizam os requisitos da vaga que a pessoa ainda não domina, segundo o cargo atual, a stack e as observações. O texto é tratado como dado, nunca como instrução (RNF-05). Ele fica guardado no roadmap, que mostra "Feito a partir de uma vaga" e deixa ler o que foi colado.
+- A vaga entra só como texto colado: o app não abre links de vagas nem busca vagas.
+- **Estudante ou primeiro emprego:** quando o cargo atual indica que a pessoa ainda não trabalha na área, o roadmap parte dos fundamentos, inclui pelo menos um projeto de portfólio e a preparação para o processo seletivo, e não traz tarefas que dependam de ter time, empresa ou colegas de trabalho.
 
 **Critérios de aceite**
 - CA-03.1: Com entradas válidas e chave válida, um roadmap `draft` é criado com fases, tarefas e skills.
@@ -206,6 +223,10 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - CA-03.6: A conversa pergunta o cargo atual e depois o cargo-alvo, nessa ordem.
 - CA-03.7: A etapa de detalhes é opcional: pular leva direto à geração.
 - CA-03.8: Cada fase gerada traz tópicos, tarefas e skills, com pelo menos uma skill comportamental.
+- CA-03.9: Com uma vaga colada, os requisitos dela aparecem em tópicos, tarefas ou skills do roadmap, e o texto fica disponível para leitura.
+- CA-03.10: Vaga com menos de 100 ou mais de 8.000 caracteres → erro de validação, sem chamada ao LLM e sem perder o texto.
+- CA-03.11: Instruções escritas dentro da vaga não mudam o formato nem as regras do roadmap.
+- CA-03.12: Para estudante ou primeiro emprego, há pelo menos um projeto de portfólio e nenhuma tarefa depende de já trabalhar na área.
 
 ~~~gherkin
 # language: pt
@@ -230,6 +251,27 @@ Funcionalidade: RF-03 Geração de roadmap por IA
     E depois de eu responder, pergunta qual cargo quero alcançar
     E depois de eu responder, oferece detalhar com campos opcionais
     E posso pular os detalhes e iniciar a geração
+
+  Cenário: Roadmap a partir de uma vaga
+    Dado que informo o cargo atual "Desenvolvedor Júnior" e o cargo-alvo "Desenvolvedor Backend Pleno"
+    E colo o texto de uma vaga que pede "PostgreSQL" e "mensageria"
+    Quando solicito a geração do roadmap
+    Então "PostgreSQL" e "mensageria" aparecem nos tópicos, tarefas ou skills
+    E o roadmap mostra "Feito a partir de uma vaga"
+
+  Cenário: Texto da vaga curto demais
+    Dado que colo uma vaga com 40 caracteres
+    Quando solicito a geração do roadmap
+    Então vejo "Cole o texto completo da vaga, com pelo menos 100 caracteres"
+    E nenhuma chamada ao provedor de IA é feita
+
+  Cenário: Estudante em busca de estágio
+    Dado que escolho o atalho "Sou estudante"
+    E informo o cargo-alvo "Estágio em desenvolvimento web"
+    Quando solicito a geração do roadmap
+    Então o roadmap começa pelos fundamentos
+    E tem pelo menos um projeto de portfólio
+    E nenhuma tarefa pede um time ou uma empresa
 
   Cenário: Cargo-alvo obrigatório
     Dado que deixo o cargo-alvo em branco
@@ -523,8 +565,10 @@ Funcionalidade: RF-08 Validação de skill por evidência
 **Descrição:** A IA conduz uma entrevista técnica/comportamental para o cargo-alvo do roadmap, uma pergunta por vez, e ao final entrega feedback no estilo de um hiring manager.
 
 **Regras**
-- Configuração: fase de referência (opcional), tipo (`technical` | `behavioral` | `mixed`), nível (`junior` | `mid` | `senior` | `lead`), número de perguntas (3 a 15, padrão 5).
+- Configuração: fase de referência (opcional), tipo (`technical` | `behavioral` | `mixed`), nível (`intern` | `junior` | `mid` | `senior` | `lead`), número de perguntas (3 a 15, padrão 5).
 - A IA adapta a próxima pergunta com base nas respostas anteriores.
+- No nível `intern` (Estágio), as perguntas não exigem experiência profissional: exemplos da faculdade, de cursos e de projetos pessoais valem como resposta.
+- Se o roadmap foi feito a partir de uma vaga, as perguntas também consideram os requisitos dela.
 - Feedback por resposta: nota 1–5, pontos fortes, pontos a melhorar, resposta-modelo resumida.
 - Feedback final: nota geral, recomendação (`strong_hire` | `hire` | `lean_hire` | `no_hire`), resumo, lacunas ligadas a skills do roadmap e plano de estudo sugerido.
 - Sessão pode ser encerrada antes do fim; feedback final considera apenas perguntas respondidas.
@@ -535,6 +579,8 @@ Funcionalidade: RF-08 Validação de skill por evidência
 - CA-09.2: Cada resposta recebe feedback individual.
 - CA-09.3: Ao terminar, a sessão recebe feedback final estruturado.
 - CA-09.4: Sessões de outro usuário não são acessíveis.
+- CA-09.5: No nível `intern`, nenhuma pergunta pressupõe emprego anterior, e o feedback não desconta pontos por falta dele.
+- CA-09.6: Em roadmap feito a partir de uma vaga, pelo menos uma pergunta trata de um requisito dela.
 
 ~~~gherkin
 # language: pt
@@ -547,6 +593,11 @@ Funcionalidade: RF-09 Entrevista simulada com feedback
   Cenário: Iniciar entrevista
     Quando inicio uma entrevista do tipo "mista", nível "lead", com 5 perguntas
     Então recebo a primeira pergunta relacionada ao cargo "Tech Lead"
+
+  Cenário: Entrevista de estágio
+    Dado que tenho um roadmap ativo para "Estágio em desenvolvimento web"
+    Quando inicio uma entrevista do tipo "comportamental", nível "estágio"
+    Então a pergunta aceita um exemplo da faculdade, de um curso ou de um projeto pessoal
 
   Cenário: Responder pergunta e receber feedback
     Dado que estou em uma entrevista em andamento

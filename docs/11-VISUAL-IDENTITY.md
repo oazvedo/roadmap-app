@@ -177,9 +177,13 @@ Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até
 
 Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, a barra de progresso e a etapa atual aparecem como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
 
+Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta do cargo atual, e "Tenho uma vaga", junto da pergunta do cargo-alvo. O campo da vaga tem contador de caracteres e a ação "Remover vaga".
+
 ### 7.5 Seleção de provedor (RF-02)
 
 Cada provedor é um cartão com nome e descrição curta. O selecionado leva borda Azul-tinta de 2,5 px e fundo Céu claro. A chave salva aparece na faixa Noite, sempre mascarada, com provedor, modelo e data da validação.
+
+O cartão do Gemini leva a etiqueta "Tem plano gratuito". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
 
 ### 7.6 Bloqueios, entrevistas, portfólio e conta
 

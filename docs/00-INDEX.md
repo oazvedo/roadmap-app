@@ -4,7 +4,7 @@
 
 ## 1. O que é este kit
 
-Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok etc.), então a operação não tem custo de API para o dono do app.
+Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok, Google/Gemini etc.), então a operação não tem custo de API para o dono do app.
 
 A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenciar os IDs definidos aqui (`RF-xx`, `RNF-xx`, `CA-xx`, `QG-xx`).
 
