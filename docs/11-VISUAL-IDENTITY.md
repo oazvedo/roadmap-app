@@ -98,6 +98,7 @@ Texto de interface em pt-BR, com acentos, em frases curtas e na segunda pessoa (
 | Botão principal | Altura 46 px, Azul-tinta, texto branco 16 px peso 600; sobre a Noite, Céu com texto Noite |
 | Botão secundário | Altura 46 px, fundo `#E2E6EE`, texto Tinta |
 | Botão de texto | Sem fundo, texto Azul-tinta; em ação destrutiva, Alerta |
+| Botão destrutivo | Altura 46 px, fundo Alerta, texto branco; só na janela que confirma uma exclusão |
 | Botão desativado | Fundo Chão, texto Grafite, com o motivo escrito ao lado ou abaixo |
 | Campo | Altura 50 px, fundo branco, borda Contorno de 1,5 px, rótulo acima |
 | Campo com erro | Borda e mensagem em Alerta, com `role="alert"` e `aria-invalid` no campo |
@@ -177,6 +178,8 @@ Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até
 
 As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esquerda, e o título abre a descrição e as notas ali mesmo. Só a fase atual tem o prazo, com "Ajustar datas" ao lado. Quando acabam as obrigatórias, "Concluir fase" vira a ação principal; depois de concluir, o foco vai para "Gerar o texto". Referência: telas 5.2 a 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
 
+**Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um ícone de lixeira vermelho, em `#FF6B60` e sem fundo, com área de toque de 46 px e o nome "Excluir roadmap". Esse tom é só para a faixa Noite, onde o Alerta não tem contraste suficiente (2,4:1, contra 5,7:1). Com o mouse em cima, ganha um fundo claro translúcido. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.12 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+
 ### 7.4 Conversa de roadmap (RF-03)
 
 Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, o progresso aparece como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
@@ -255,7 +258,7 @@ Anatomia, nesta ordem:
 
 | Elemento | Especificação |
 |---|---|
-| Toast | Fundo Noite, texto branco, raio de 24 px, 420 px de largura, no topo à direita, com o mais novo em cima; abaixo de 900 px, ocupa a largura da tela |
+| Toast | Fundo Noite, texto branco, contorno de 1,5 px `#4B5D8A` para não sumir sobre a faixa Noite, raio de 24 px, 420 px de largura, no topo à direita, com o mais novo em cima; abaixo de 900 px, ocupa a largura da tela |
 | Toast de erro | Fundo branco, borda de 2 px em Alerta e `role="alert"`; os outros usam `aria-live="polite"` |
 | Movimento do toast | Entra de cima para baixo e sai para cima, em 400 ms; com movimento reduzido, só opacidade |
 | Contador no menu | Cápsula Azul-tinta com número branco ao lado de "Notificações"; some no zero |

@@ -242,7 +242,7 @@ Audite o diff contra docs/ usando o checklist do QG-03. Liste lacunas e desvios 
 |---|---|---|
 | M1 — Fundação | Setup do repo, CI com QG-01/QG-02, RF-01, ADR-0001/0004/0006 | App com login e pipeline de qualidade |
 | M2 — BYOK | RF-02, ADR-0003/0010 | Usuário configura e testa chave com segurança |
-| M3 — Roadmap | RF-03, RF-04, EVAL-01 | Roadmap gerado, revisado e aceito por fase |
+| M3 — Roadmap | RF-03, RF-04, RF-19, EVAL-01 | Roadmap gerado, revisado, aceito por fase e excluído |
 | M4 — Acompanhamento | RF-13, RF-05, RF-06, EVAL-02 | Menu lateral, diário e detecção de bloqueios |
 | M5 — Skills | RF-07, RF-08, EVAL-03/04 | Checklist e validação por evidência |
 | M6 — Entrevista, portfólio e painel | RF-09, RF-10, RF-12, EVAL-05/06 | Preparação para entrevistas, resumo de portfólio e painel inicial |
