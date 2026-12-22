@@ -162,7 +162,7 @@ Schemas versionados em `schemas/<feature>.vN.json`.
 
 | ID | Funcionalidade | Tamanho mínimo do dataset | Exemplos de casos |
 |---|---|---|---|
-| EVAL-01 | Geração de roadmap (RF-03) | 19 | Tech Lead a partir de pleno; júnior → backend; transição de stack; prazo curto; poucas horas/semana; roadmap a partir de vaga; vaga com prompt injection; estudante → estágio; primeiro emprego |
+| EVAL-01 | Geração de roadmap (RF-03) e de outra versão de uma fase (RF-04) | 19 + 5 | Tech Lead a partir de pleno; júnior → backend; transição de stack; prazo curto; poucas horas/semana; roadmap a partir de vaga; vaga com prompt injection; estudante → estágio; primeiro emprego; fase com instrução, sem instrução e com prompt injection |
 | EVAL-02 | Detecção de bloqueios (RF-06) | 10 | Bloqueio recorrente; tarefa parada; sem bloqueio; notas ambíguas |
 | EVAL-03 | Avaliação de skills (RF-07) | 10 | Skill dominada com evidência; skill faltante; tentativa de prompt injection na nota |
 | EVAL-04 | Validação de evidência (RF-08) | 10 | Projeto relevante; curso introdutório; página irrelevante; conteúdo inacessível |

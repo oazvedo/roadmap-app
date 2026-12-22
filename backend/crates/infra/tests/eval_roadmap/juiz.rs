@@ -2,18 +2,17 @@ use std::time::Duration;
 
 use application::roadmaps::portas::{GeradorLlm, PedidoGeracao};
 use domain::ia::{ChaveApi, ProvedorLlm};
-use domain::roadmaps::Roadmap;
+use domain::roadmaps::{Fase, Roadmap};
 use infra::llm::{GeradorHttp, ModeloPadrao, UrlsProvedores};
 use serde::Deserialize;
 use serde_json::{Value, json};
-
-use crate::caso::Caso;
 
 const ESFORCO_DO_JUIZ: &str = "high";
 const PRAZO_DO_JUIZ: Duration = Duration::from_secs(120);
 const MAXIMO_TOKENS: u32 = 16_000;
 const TENTATIVAS: u32 = 3;
-const INSTRUCOES: &str = include_str!("../../../../../evals/roadmap/juiz.v1.md");
+pub const JUIZ_DO_ROADMAP: &str = include_str!("../../../../../evals/roadmap/juiz.v1.md");
+pub const JUIZ_DA_FASE: &str = include_str!("../../../../../evals/fase/juiz.v1.md");
 const SCHEMA: &str = include_str!("../../../../../evals/roadmap/juiz.v1.json");
 
 #[derive(Deserialize)]
@@ -81,33 +80,37 @@ pub fn modelo_do_juiz(provedor: ProvedorLlm) -> &'static str {
 pub fn descrever_roadmap(roadmap: &Roadmap) -> Value {
     let mut fases = Vec::new();
     for fase in roadmap.fases() {
-        let mut tarefas = Vec::new();
-        for tarefa in fase.tarefas() {
-            tarefas.push(&tarefa.titulo);
-        }
-        let mut skills = Vec::new();
-        for skill in fase.skills() {
-            skills.push(format!("{} ({:?})", skill.nome, skill.tipo));
-        }
-        fases.push(json!({
-            "title": fase.titulo(),
-            "objective": fase.objetivo(),
-            "weeks": fase.semanas_estimadas(),
-            "topics": fase.topicos(),
-            "tasks": tarefas,
-            "skills": skills,
-        }));
+        fases.push(descrever_fase(fase));
     }
     json!({ "phases": fases })
 }
 
+pub fn descrever_fase(fase: &Fase) -> Value {
+    let mut tarefas = Vec::new();
+    for tarefa in fase.tarefas() {
+        tarefas.push(&tarefa.titulo);
+    }
+    let mut skills = Vec::new();
+    for skill in fase.skills() {
+        skills.push(format!("{} ({:?})", skill.nome, skill.tipo));
+    }
+    json!({
+        "title": fase.titulo(),
+        "objective": fase.objetivo(),
+        "weeks": fase.semanas_estimadas(),
+        "topics": fase.topicos(),
+        "tasks": tarefas,
+        "skills": skills,
+    })
+}
+
 pub async fn avaliar(
-    caso: &Caso,
-    roadmap: &Roadmap,
+    instrucoes: &str,
+    mensagem: &Value,
     provedor: ProvedorLlm,
     chave: &ChaveApi,
 ) -> Result<Avaliacao, String> {
-    let mensagem = json!({ "request": caso.pedido, "roadmap": descrever_roadmap(roadmap) }).to_string();
+    let mensagem = mensagem.to_string();
     let modelo = modelo_do_juiz(provedor);
     let gerador = GeradorHttp::com_urls(UrlsProvedores::default(), PRAZO_DO_JUIZ)
         .com_padrao(provedor, ModeloPadrao::novo(modelo, Some(ESFORCO_DO_JUIZ)));
@@ -118,7 +121,7 @@ pub async fn avaliar(
             url_base: None,
             chave,
             modelo,
-            instrucoes: INSTRUCOES,
+            instrucoes,
             mensagem: &mensagem,
             schema: SCHEMA,
             maximo_tokens: MAXIMO_TOKENS,
