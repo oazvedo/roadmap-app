@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use super::erro::converter_erro;
 
-type Transacao<'a> = Transaction<'a, Postgres>;
+pub(super) type Transacao<'a> = Transaction<'a, Postgres>;
 
 pub struct RepositorioRoadmapsPostgres {
     pool: PgPool,
@@ -110,7 +110,7 @@ async fn inserir_fase(
     Ok(())
 }
 
-async fn inserir_tarefa(
+pub(super) async fn inserir_tarefa(
     transacao: &mut Transacao<'_>,
     fase_id: Uuid,
     ordem: i16,
@@ -135,7 +135,7 @@ async fn inserir_tarefa(
     Ok(id)
 }
 
-async fn inserir_skill(
+pub(super) async fn inserir_skill(
     transacao: &mut Transacao<'_>,
     fase_id: Uuid,
     skill: &Skill,
@@ -158,7 +158,7 @@ async fn inserir_skill(
     Ok(id)
 }
 
-async fn ligar_tarefas(
+pub(super) async fn ligar_tarefas(
     transacao: &mut Transacao<'_>,
     skill_id: Uuid,
     skill: &Skill,
@@ -205,6 +205,6 @@ async fn concluir_chave(
     Ok(())
 }
 
-fn converter_posicao(posicao: usize) -> Result<i16, ErroRepositorio> {
+pub(super) fn converter_posicao(posicao: usize) -> Result<i16, ErroRepositorio> {
     i16::try_from(posicao).map_err(|erro| ErroRepositorio::Falha(erro.to_string()))
 }

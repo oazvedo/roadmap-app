@@ -1,4 +1,5 @@
 mod consulta_roadmaps_postgres;
+mod conteudo_da_fase;
 mod erro;
 mod registro_uso_llm_postgres;
 mod repositorio_bloqueios_login_postgres;

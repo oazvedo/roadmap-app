@@ -113,6 +113,20 @@ impl TrilhaAberta for TrilhaAbertaFake {
         Ok(())
     }
 
+    async fn fase_atualizada_em(&mut self, _fase_id: FaseId) -> Result<OffsetDateTime, ErroRepositorio> {
+        Ok(OffsetDateTime::UNIX_EPOCH)
+    }
+
+    async fn gravar_conteudo(
+        &mut self,
+        _fase_id: FaseId,
+        _edicao: &EdicaoFase,
+        _autor: Option<AutorFase>,
+        _agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio> {
+        Ok(())
+    }
+
     async fn salvar(
         mut self: Box<Self>,
         trilha: &Trilha,
