@@ -367,12 +367,15 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
 - Uma nota pode estar vinculada a 0..N tarefas do próprio usuário.
 - Marcar tarefa como concluída atualiza o progresso da fase.
 - Notas podem ser editadas e excluídas pelo autor.
+- **Nota não salva:** ao sair do diário por um link do app com texto não salvo, numa nota nova ou em edição, a pessoa vê "Sua nota não foi salva" com "Salvar e sair", "Sair sem salvar" e "Continuar escrevendo". Ao recarregar ou fechar a aba, vale o aviso do próprio navegador.
 
 **Critérios de aceite**
 - CA-05.1: Nota salva aparece no diário ordenada por data decrescente.
 - CA-05.2: Nota vinculada a tarefa aparece também no detalhe da tarefa.
 - CA-05.3: Não é possível vincular nota a tarefa de outro usuário.
 - CA-05.4: Progresso da fase = tarefas concluídas / tarefas não dispensadas.
+- CA-05.5: Com texto não salvo, sair do diário pede confirmação; sem mudanças, sai direto.
+- CA-05.6: "Salvar e sair" só sai depois de salvar; se falhar, a pessoa continua no diário com o texto na tela.
 
 ~~~gherkin
 # language: pt
@@ -391,6 +394,13 @@ Funcionalidade: RF-05 Notas diárias vinculadas a tarefas
   Cenário: Concluir tarefa
     Quando marco a tarefa "Conduzir 1:1 com o time" como concluída
     Então o progresso da fase 1 é recalculado
+
+  Cenário: Sair com nota não salva
+    Dado que escrevi uma nota e ainda não salvei
+    Quando clico em "Roadmap" no menu
+    Então vejo "Sua nota não foi salva"
+    Quando escolho "Continuar escrevendo"
+    Então continuo no diário com o texto na tela
 
   Cenário: Nota vazia
     Quando tento salvar uma nota sem conteúdo
@@ -624,6 +634,7 @@ Funcionalidade: RF-08 Validação de skill por evidência
 
 **Regras**
 - Configuração: fase de referência (opcional), tipo (`technical` | `behavioral` | `mixed`), nível (`intern` | `junior` | `mid` | `senior` | `lead`), número de perguntas (3 a 15, padrão 5).
+- **Exige roadmap ativo**, porque as perguntas seguem o cargo-alvo dele. Sem roadmap ativo, a tela abre no estado vazio, sem o formulário, com um link para criar o roadmap ou, se houver rascunho, para revisá-lo.
 - A IA adapta a próxima pergunta com base nas respostas anteriores.
 - No nível `intern` (Estágio), as perguntas não exigem experiência profissional: exemplos da faculdade, de cursos e de projetos pessoais valem como resposta.
 - Se o roadmap foi feito a partir de uma vaga, as perguntas também consideram os requisitos dela.
@@ -639,6 +650,7 @@ Funcionalidade: RF-08 Validação de skill por evidência
 - CA-09.4: Sessões de outro usuário não são acessíveis.
 - CA-09.5: No nível `intern`, nenhuma pergunta pressupõe emprego anterior, e o feedback não desconta pontos por falta dele.
 - CA-09.6: Em roadmap feito a partir de uma vaga, pelo menos uma pergunta trata de um requisito dela.
+- CA-09.7: Sem roadmap ativo, não é possível iniciar entrevista, nem pela API, e nenhuma chamada ao provedor de IA é feita. O histórico continua disponível.
 
 ~~~gherkin
 # language: pt
@@ -651,6 +663,12 @@ Funcionalidade: RF-09 Entrevista simulada com feedback
   Cenário: Iniciar entrevista
     Quando inicio uma entrevista do tipo "mista", nível "lead", com 5 perguntas
     Então recebo a primeira pergunta relacionada ao cargo "Tech Lead"
+
+  Cenário: Sem roadmap ativo
+    Dado que ainda não tenho roadmap
+    Quando abro a tela de entrevistas
+    Então vejo "Crie o roadmap primeiro"
+    E não vejo o formulário de nova entrevista
 
   Cenário: Entrevista de estágio
     Dado que tenho um roadmap ativo para "Estágio em desenvolvimento web"
