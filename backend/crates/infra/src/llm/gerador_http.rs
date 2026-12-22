@@ -15,16 +15,27 @@ const PRAZO_DA_TENTATIVA: Duration = Duration::from_secs(45);
 const LIMITE_DA_RESPOSTA: usize = 1_000_000;
 
 /// O esforço só acompanha o modelo padrão: nem todo modelo que a pessoa informa aceita o campo (ADR-0011).
-pub struct PadraoAnthropic {
+#[derive(Clone)]
+pub struct ModeloPadrao {
     pub modelo: String,
-    pub esforco: String,
+    pub esforco: Option<String>,
 }
 
-impl Default for PadraoAnthropic {
-    fn default() -> Self {
+impl ModeloPadrao {
+    pub fn novo(modelo: &str, esforco: Option<&str>) -> Self {
         Self {
-            modelo: "claude-sonnet-5-5".to_string(),
-            esforco: "medium".to_string(),
+            modelo: modelo.to_string(),
+            esforco: esforco.map(str::to_string),
+        }
+    }
+
+    /// Conferidos na documentação de cada provedor em 2026-12-22.
+    pub fn do_provedor(provedor: ProvedorLlm) -> Option<Self> {
+        match provedor {
+            ProvedorLlm::Anthropic => Some(Self::novo("claude-sonnet-5-5", Some("medium"))),
+            ProvedorLlm::Openai => Some(Self::novo("gpt-6.2-sol", None)),
+            ProvedorLlm::Xai => Some(Self::novo("grok-4.7", Some("low"))),
+            ProvedorLlm::OpenaiCompatible => None,
         }
     }
 }
@@ -32,7 +43,7 @@ impl Default for PadraoAnthropic {
 pub struct GeradorHttp {
     urls: UrlsProvedores,
     prazo: Duration,
-    padrao_anthropic: PadraoAnthropic,
+    padrao_trocado: Option<(ProvedorLlm, ModeloPadrao)>,
 }
 
 impl GeradorHttp {
@@ -44,14 +55,29 @@ impl GeradorHttp {
         Self {
             urls,
             prazo,
-            padrao_anthropic: PadraoAnthropic::default(),
+            padrao_trocado: None,
         }
     }
 
     /// O EVAL-01 compara modelos e esforços por aqui.
-    pub fn com_padrao_anthropic(mut self, padrao: PadraoAnthropic) -> Self {
-        self.padrao_anthropic = padrao;
+    pub fn com_padrao(mut self, provedor: ProvedorLlm, padrao: ModeloPadrao) -> Self {
+        self.padrao_trocado = Some((provedor, padrao));
         self
+    }
+
+    fn padrao(&self, provedor: ProvedorLlm) -> Option<ModeloPadrao> {
+        match &self.padrao_trocado {
+            Some((trocado, padrao)) if *trocado == provedor => Some(padrao.clone()),
+            _ => ModeloPadrao::do_provedor(provedor),
+        }
+    }
+
+    fn esforco(&self, pedido: &PedidoGeracao<'_>) -> Option<String> {
+        let padrao = self.padrao(pedido.provedor)?;
+        if padrao.modelo != pedido.modelo {
+            return None;
+        }
+        padrao.esforco
     }
 
     async fn enviar(&self, pedido: &PedidoGeracao<'_>) -> Result<Response, ErroLlm> {
@@ -68,7 +94,7 @@ impl GeradorHttp {
             .post(url)
             .headers(cabecalhos)
             .header(CONTENT_TYPE, "application/json")
-            .body(montar_corpo(pedido, &self.padrao_anthropic)?.to_string())
+            .body(montar_corpo(pedido, self.esforco(pedido))?.to_string())
             .send()
             .await
             .map_err(erro_de_transporte)
@@ -83,15 +109,8 @@ impl Default for GeradorHttp {
 
 #[async_trait]
 impl GeradorLlm for GeradorHttp {
-    /// Conferidos na documentação de cada provedor em 2026-12-20 (ADR-0011).
     fn modelo_padrao(&self, provedor: ProvedorLlm) -> Option<String> {
-        let modelo = match provedor {
-            ProvedorLlm::Anthropic => &self.padrao_anthropic.modelo,
-            ProvedorLlm::Openai => "gpt-6.2-sol",
-            ProvedorLlm::Xai => "grok-4.7",
-            ProvedorLlm::OpenaiCompatible => return None,
-        };
-        Some(modelo.to_string())
+        self.padrao(provedor).map(|padrao| padrao.modelo)
     }
 
     async fn gerar_estruturado(&self, pedido: PedidoGeracao<'_>) -> Result<RespostaLlm, FalhaGeracao> {
@@ -113,7 +132,7 @@ fn sem_espera(erro: ErroLlm) -> FalhaGeracao {
     FalhaGeracao { erro, esperar: None }
 }
 
-fn montar_corpo(pedido: &PedidoGeracao<'_>, padrao: &PadraoAnthropic) -> Result<Value, ErroLlm> {
+fn montar_corpo(pedido: &PedidoGeracao<'_>, esforco: Option<String>) -> Result<Value, ErroLlm> {
     let schema: Value = serde_json::from_str(pedido.schema).map_err(|_| ErroLlm::ProvedorIndisponivel)?;
     if pedido.provedor == ProvedorLlm::Anthropic {
         let mut corpo = json!({
@@ -123,8 +142,8 @@ fn montar_corpo(pedido: &PedidoGeracao<'_>, padrao: &PadraoAnthropic) -> Result<
             "messages": [{ "role": "user", "content": pedido.mensagem }],
             "output_config": { "format": { "type": "json_schema", "schema": schema } },
         });
-        if pedido.modelo == padrao.modelo {
-            corpo["output_config"]["effort"] = json!(padrao.esforco);
+        if let Some(esforco) = esforco {
+            corpo["output_config"]["effort"] = json!(esforco);
         }
         return Ok(corpo);
     }
@@ -145,6 +164,9 @@ fn montar_corpo(pedido: &PedidoGeracao<'_>, padrao: &PadraoAnthropic) -> Result<
         _ => "max_completion_tokens",
     };
     corpo[limite] = json!(pedido.maximo_tokens);
+    if let Some(esforco) = esforco {
+        corpo["reasoning_effort"] = json!(esforco);
+    }
     Ok(corpo)
 }
 
@@ -171,7 +193,7 @@ fn ler_resposta(provedor: ProvedorLlm, corpo: &Value) -> RespostaLlm {
     RespostaLlm {
         texto,
         tokens_entrada: ler_tokens(corpo, entrada),
-        tokens_saida: ler_tokens(corpo, saida),
+        tokens_saida: ler_tokens_de_saida(provedor, corpo, saida),
     }
 }
 
@@ -183,6 +205,17 @@ fn terminou_normalmente(provedor: ProvedorLlm, corpo: &Value) -> bool {
         (&corpo["choices"][0]["finish_reason"], "stop")
     };
     motivo.is_null() || motivo == esperado
+}
+
+/// A xAI cobra o raciocínio, mas o deixa fora de `completion_tokens`; ele só aparece no total.
+fn ler_tokens_de_saida(provedor: ProvedorLlm, corpo: &Value, campo: &str) -> Option<u32> {
+    let saida = ler_tokens(corpo, campo)?;
+    if provedor != ProvedorLlm::Xai {
+        return Some(saida);
+    }
+    let raciocinio = corpo["usage"]["completion_tokens_details"]["reasoning_tokens"].as_u64();
+    let raciocinio = u32::try_from(raciocinio.unwrap_or(0)).ok()?;
+    Some(saida.saturating_add(raciocinio))
 }
 
 fn ler_tokens(corpo: &Value, campo: &str) -> Option<u32> {

@@ -5,7 +5,7 @@ use std::time::Duration;
 use application::ia::ErroLlm;
 use application::roadmaps::portas::{FalhaGeracao, GeradorLlm, PedidoGeracao, RespostaLlm};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
-use infra::llm::{GeradorHttp, PadraoAnthropic, UrlsProvedores};
+use infra::llm::{GeradorHttp, ModeloPadrao, UrlsProvedores};
 use serde_json::{Value, json};
 use wiremock::matchers::{body_partial_json, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -162,35 +162,59 @@ async fn resposta_cortada_ou_recusada_vira_texto_vazio() {
     assert_eq!(gerada.texto, "");
 }
 
+async fn corpo_enviado(provedor: ProvedorLlm, caminho: &str, padrao: &str) -> Value {
+    let servidor = servidor(
+        caminho,
+        json!({}),
+        ResponseTemplate::new(200).set_body_json(json!({})),
+    )
+    .await;
+    let urls = UrlsProvedores {
+        anthropic: servidor.uri(),
+        openai: servidor.uri(),
+        xai: servidor.uri(),
+    };
+    let gerador = GeradorHttp::com_urls(urls, Duration::from_secs(5))
+        .com_padrao(provedor, ModeloPadrao::novo(padrao, Some("low")));
+
+    gerador
+        .gerar_estruturado(pedido_simples(provedor))
+        .await
+        .ok()
+        .unwrap();
+
+    servidor.received_requests().await.unwrap()[0]
+        .body_json()
+        .unwrap()
+}
+
 #[tokio::test]
 async fn esforco_acompanha_so_o_modelo_padrao() {
     for (padrao, esperado) in [("modelo", json!("low")), ("outro", Value::Null)] {
-        let resposta = ResponseTemplate::new(200).set_body_json(json!({
-            "stop_reason": "end_turn", "content": [{ "type": "text", "text": "{}" }],
-        }));
-        let servidor = servidor("/messages", json!({}), resposta).await;
-        let urls = UrlsProvedores {
-            anthropic: servidor.uri(),
-            ..UrlsProvedores::default()
-        };
-        let gerador =
-            GeradorHttp::com_urls(urls, Duration::from_secs(5)).com_padrao_anthropic(PadraoAnthropic {
-                modelo: padrao.to_string(),
-                esforco: "low".to_string(),
-            });
+        let anthropic = corpo_enviado(ProvedorLlm::Anthropic, "/messages", padrao).await;
+        let xai = corpo_enviado(ProvedorLlm::Xai, "/chat/completions", padrao).await;
 
-        let gerada = gerador.gerar_estruturado(pedido_simples()).await.ok().unwrap();
-
-        let requisicoes = servidor.received_requests().await.unwrap();
-        let corpo: Value = requisicoes[0].body_json().unwrap();
-        assert_eq!(corpo["output_config"]["effort"], esperado);
-        assert_eq!(gerada.texto, "{}");
+        assert_eq!(anthropic["output_config"]["effort"], esperado);
+        assert_eq!(xai["reasoning_effort"], esperado);
     }
 }
 
-fn pedido_simples() -> PedidoGeracao<'static> {
+#[tokio::test]
+async fn tokens_de_raciocinio_da_xai_entram_na_saida() {
+    let uso = json!({ "usage": {
+        "completion_tokens": 9, "completion_tokens_details": { "reasoning_tokens": 94 },
+    }});
+    let resposta = ResponseTemplate::new(200).set_body_json(uso);
+    let servidor = servidor("/chat/completions", json!({}), resposta).await;
+
+    let gerada = gerar(ProvedorLlm::Xai, &servidor, None).await.ok().unwrap();
+
+    assert_eq!(gerada.tokens_saida, Some(103));
+}
+
+fn pedido_simples(provedor: ProvedorLlm) -> PedidoGeracao<'static> {
     PedidoGeracao {
-        provedor: ProvedorLlm::Anthropic,
+        provedor,
         url_base: None,
         chave: Box::leak(Box::new(ChaveApi::new(CHAVE).unwrap())),
         modelo: "modelo",
