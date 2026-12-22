@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO phases (\n            id, roadmap_id, order_index, title, objective, topics, estimated_weeks,\n            status, generated_by, created_at, updated_at\n         )\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ai', $9, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Varchar",
+        "Text",
+        "Jsonb",
+        "Int2",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eaf515a35fb0deb753581b3f2ec3dba62d3c8d03f5bc3f6fb365aaa33b53f07c"
+}
