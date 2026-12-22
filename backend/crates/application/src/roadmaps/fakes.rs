@@ -10,9 +10,9 @@ use serde_json::json;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::GeracaoUnica;
 use super::casos_de_uso::*;
 use super::portas::*;
+use super::{DependenciasGerador, GeracaoUnica, GeradorComTentativas, PromptLlm};
 use crate::compartilhado::{
     ErroAplicacao, ErroRepositorio, Relogio, RepositorioIdempotencia, RequisicaoIdempotente, Reserva,
 };
@@ -176,20 +176,23 @@ impl Cenario {
     }
 
     fn gerar_roadmap(&self) -> GerarRoadmap {
-        GerarRoadmap::new(DependenciasGerarRoadmap {
+        let prompt = PromptLlm {
+            versao: "v1".to_string(),
+            instrucoes: "instruções".to_string(),
+            schema: "{}".to_string(),
+        };
+        GerarRoadmap::new(self.gerador(), self.mundo.clone(), self.mundo.clone(), prompt)
+    }
+
+    fn gerador(&self) -> Arc<GeradorComTentativas> {
+        Arc::new(GeradorComTentativas::new(DependenciasGerador {
             chaves: Arc::new(ObterChaveParaUso::new(self.banco.clone(), self.banco.clone())),
             configs: self.banco.clone(),
             gerador: self.mundo.clone(),
-            roadmaps: self.mundo.clone(),
             usos: self.mundo.clone(),
             relogio: self.mundo.clone(),
             pausa: self.mundo.clone(),
-            prompt: PromptRoadmap {
-                versao: "v1".to_string(),
-                instrucoes: "instruções".to_string(),
-                schema: "{}".to_string(),
-            },
-        })
+        }))
     }
 
     pub fn entrada(&self, cargo_alvo: &str) -> EntradaGerarRoadmap {

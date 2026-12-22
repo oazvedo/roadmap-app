@@ -8,12 +8,12 @@ use application::autenticacao::portas::{
 use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
-use application::roadmaps::GeracaoUnica;
 use application::roadmaps::casos_de_uso::{
-    AceitarFase, ConcluirFase, DependenciasGerarRoadmap, EditarFase, EscreverFase, GerarRoadmap,
-    ListarRoadmaps, MudarStatusTarefa, ObterRoadmap, RejeitarFase, ReordenarFases, SolicitarRoadmap,
+    AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarRoadmap, ListarRoadmaps, MudarStatusTarefa,
+    ObterRoadmap, RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
+use application::roadmaps::{DependenciasGerador, GeracaoUnica, GeradorComTentativas};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
 use axum::http::HeaderValue;
@@ -151,16 +151,16 @@ fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) 
     let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool.clone()));
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador);
-    let gerar = GerarRoadmap::new(DependenciasGerarRoadmap {
+    let gerador = GeradorComTentativas::new(DependenciasGerador {
         chaves: Arc::new(chaves),
         configs: portas.configs,
         gerador: Arc::new(gerador),
-        roadmaps: Arc::new(RepositorioRoadmapsPostgres::new(pool.clone())),
         usos: Arc::new(RegistroUsoLlmPostgres::new(pool.clone())),
         relogio: relogio.clone(),
         pausa: Arc::new(PausaTokio),
-        prompt: prompt_roadmap(),
     });
+    let roadmaps = Arc::new(RepositorioRoadmapsPostgres::new(pool.clone()));
+    let gerar = GerarRoadmap::new(Arc::new(gerador), roadmaps, relogio.clone(), prompt_roadmap());
     let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
     let geracao_unica = Arc::new(GeracaoUnica::new(idempotencia, relogio.clone()));
     let trilha = montar_estado_trilha(pool, relogio);
