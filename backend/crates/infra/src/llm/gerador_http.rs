@@ -14,9 +14,25 @@ use super::mapeamento_erros::classificar_resposta;
 const PRAZO_DA_TENTATIVA: Duration = Duration::from_secs(45);
 const LIMITE_DA_RESPOSTA: usize = 1_000_000;
 
+/// O esforço só acompanha o modelo padrão: nem todo modelo que a pessoa informa aceita o campo (ADR-0011).
+pub struct PadraoAnthropic {
+    pub modelo: String,
+    pub esforco: String,
+}
+
+impl Default for PadraoAnthropic {
+    fn default() -> Self {
+        Self {
+            modelo: "claude-sonnet-5-5".to_string(),
+            esforco: "medium".to_string(),
+        }
+    }
+}
+
 pub struct GeradorHttp {
     urls: UrlsProvedores,
     prazo: Duration,
+    padrao_anthropic: PadraoAnthropic,
 }
 
 impl GeradorHttp {
@@ -25,7 +41,17 @@ impl GeradorHttp {
     }
 
     pub fn com_urls(urls: UrlsProvedores, prazo: Duration) -> Self {
-        Self { urls, prazo }
+        Self {
+            urls,
+            prazo,
+            padrao_anthropic: PadraoAnthropic::default(),
+        }
+    }
+
+    /// O EVAL-01 compara modelos e esforços por aqui.
+    pub fn com_padrao_anthropic(mut self, padrao: PadraoAnthropic) -> Self {
+        self.padrao_anthropic = padrao;
+        self
     }
 
     async fn enviar(&self, pedido: &PedidoGeracao<'_>) -> Result<Response, ErroLlm> {
@@ -42,7 +68,7 @@ impl GeradorHttp {
             .post(url)
             .headers(cabecalhos)
             .header(CONTENT_TYPE, "application/json")
-            .body(montar_corpo(pedido)?.to_string())
+            .body(montar_corpo(pedido, &self.padrao_anthropic)?.to_string())
             .send()
             .await
             .map_err(erro_de_transporte)
@@ -60,7 +86,7 @@ impl GeradorLlm for GeradorHttp {
     /// Conferidos na documentação de cada provedor em 2026-12-20 (ADR-0011).
     fn modelo_padrao(&self, provedor: ProvedorLlm) -> Option<String> {
         let modelo = match provedor {
-            ProvedorLlm::Anthropic => "claude-sonnet-5-5",
+            ProvedorLlm::Anthropic => &self.padrao_anthropic.modelo,
             ProvedorLlm::Openai => "gpt-6.2-sol",
             ProvedorLlm::Xai => "grok-4.7",
             ProvedorLlm::OpenaiCompatible => return None,
@@ -87,16 +113,20 @@ fn sem_espera(erro: ErroLlm) -> FalhaGeracao {
     FalhaGeracao { erro, esperar: None }
 }
 
-fn montar_corpo(pedido: &PedidoGeracao<'_>) -> Result<Value, ErroLlm> {
+fn montar_corpo(pedido: &PedidoGeracao<'_>, padrao: &PadraoAnthropic) -> Result<Value, ErroLlm> {
     let schema: Value = serde_json::from_str(pedido.schema).map_err(|_| ErroLlm::ProvedorIndisponivel)?;
     if pedido.provedor == ProvedorLlm::Anthropic {
-        return Ok(json!({
+        let mut corpo = json!({
             "model": pedido.modelo,
             "max_tokens": pedido.maximo_tokens,
             "system": pedido.instrucoes,
             "messages": [{ "role": "user", "content": pedido.mensagem }],
             "output_config": { "format": { "type": "json_schema", "schema": schema } },
-        }));
+        });
+        if pedido.modelo == padrao.modelo {
+            corpo["output_config"]["effort"] = json!(padrao.esforco);
+        }
+        return Ok(corpo);
     }
     let mut corpo = json!({
         "model": pedido.modelo,
@@ -118,9 +148,9 @@ fn montar_corpo(pedido: &PedidoGeracao<'_>) -> Result<Value, ErroLlm> {
     Ok(corpo)
 }
 
-/// Texto ausente (recusa, por exemplo) vira texto vazio, que o parser trata como saída inválida.
+/// Recusa, corte ou texto ausente viram texto vazio, que o parser trata como saída inválida.
 fn ler_resposta(provedor: ProvedorLlm, corpo: &Value) -> RespostaLlm {
-    let (texto, entrada, saida) = if provedor == ProvedorLlm::Anthropic {
+    let (mut texto, entrada, saida) = if provedor == ProvedorLlm::Anthropic {
         let mut texto = String::new();
         for bloco in corpo["content"].as_array().into_iter().flatten() {
             if bloco["type"] == "text" {
@@ -135,11 +165,24 @@ fn ler_resposta(provedor: ProvedorLlm, corpo: &Value) -> RespostaLlm {
         (texto.to_string(), "prompt_tokens", "completion_tokens")
     };
 
+    if !terminou_normalmente(provedor, corpo) {
+        texto.clear();
+    }
     RespostaLlm {
         texto,
         tokens_entrada: ler_tokens(corpo, entrada),
         tokens_saida: ler_tokens(corpo, saida),
     }
+}
+
+/// Sem o campo, vale o texto: alguns gateways compatíveis não informam o motivo.
+fn terminou_normalmente(provedor: ProvedorLlm, corpo: &Value) -> bool {
+    let (motivo, esperado) = if provedor == ProvedorLlm::Anthropic {
+        (&corpo["stop_reason"], "end_turn")
+    } else {
+        (&corpo["choices"][0]["finish_reason"], "stop")
+    };
+    motivo.is_null() || motivo == esperado
 }
 
 fn ler_tokens(corpo: &Value, campo: &str) -> Option<u32> {

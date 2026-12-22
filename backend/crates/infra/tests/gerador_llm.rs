@@ -5,7 +5,7 @@ use std::time::Duration;
 use application::ia::ErroLlm;
 use application::roadmaps::portas::{FalhaGeracao, GeradorLlm, PedidoGeracao, RespostaLlm};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
-use infra::llm::{GeradorHttp, UrlsProvedores};
+use infra::llm::{GeradorHttp, PadraoAnthropic, UrlsProvedores};
 use serde_json::{Value, json};
 use wiremock::matchers::{body_partial_json, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -138,4 +138,65 @@ async fn ca_rf02_4_url_interna_nao_recebe_requisicao() {
 
     assert_eq!(falha.erro, ErroLlm::DestinoNaoPermitido);
     assert!(servidor.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn resposta_cortada_ou_recusada_vira_texto_vazio() {
+    for motivo in ["max_tokens", "refusal", "schema_enforcement_failed"] {
+        let resposta = ResponseTemplate::new(200).set_body_json(json!({
+            "stop_reason": motivo, "content": [{ "type": "text", "text": "{}" }],
+        }));
+        let servidor = servidor("/messages", json!({}), resposta).await;
+
+        let gerada = gerar(ProvedorLlm::Anthropic, &servidor, None).await.ok().unwrap();
+
+        assert_eq!(gerada.texto, "", "{motivo}");
+    }
+    let cortada = ResponseTemplate::new(200).set_body_json(json!({
+        "choices": [{ "finish_reason": "length", "message": { "content": "{}" } }],
+    }));
+    let servidor = servidor("/chat/completions", json!({}), cortada).await;
+
+    let gerada = gerar(ProvedorLlm::Openai, &servidor, None).await.ok().unwrap();
+
+    assert_eq!(gerada.texto, "");
+}
+
+#[tokio::test]
+async fn esforco_acompanha_so_o_modelo_padrao() {
+    for (padrao, esperado) in [("modelo", json!("low")), ("outro", Value::Null)] {
+        let resposta = ResponseTemplate::new(200).set_body_json(json!({
+            "stop_reason": "end_turn", "content": [{ "type": "text", "text": "{}" }],
+        }));
+        let servidor = servidor("/messages", json!({}), resposta).await;
+        let urls = UrlsProvedores {
+            anthropic: servidor.uri(),
+            ..UrlsProvedores::default()
+        };
+        let gerador =
+            GeradorHttp::com_urls(urls, Duration::from_secs(5)).com_padrao_anthropic(PadraoAnthropic {
+                modelo: padrao.to_string(),
+                esforco: "low".to_string(),
+            });
+
+        let gerada = gerador.gerar_estruturado(pedido_simples()).await.ok().unwrap();
+
+        let requisicoes = servidor.received_requests().await.unwrap();
+        let corpo: Value = requisicoes[0].body_json().unwrap();
+        assert_eq!(corpo["output_config"]["effort"], esperado);
+        assert_eq!(gerada.texto, "{}");
+    }
+}
+
+fn pedido_simples() -> PedidoGeracao<'static> {
+    PedidoGeracao {
+        provedor: ProvedorLlm::Anthropic,
+        url_base: None,
+        chave: Box::leak(Box::new(ChaveApi::new(CHAVE).unwrap())),
+        modelo: "modelo",
+        instrucoes: "instruções",
+        mensagem: "pedido",
+        schema: "{}",
+        maximo_tokens: 100,
+    }
 }
