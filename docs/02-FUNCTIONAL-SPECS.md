@@ -113,7 +113,7 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - A chave só é salva se o teste passar, ou se o usuário confirmar salvar mesmo com falha temporária (rate limit/timeout). Chave inválida nunca é salva.
 - Depois de salva, a chave é exibida apenas mascarada: prefixo curto + `••••` + últimos 4 caracteres (ex.: `sk-ant-••••7f3a`).
 - O usuário pode trocar (rotacionar) ou remover a chave a qualquer momento.
-- Sem chave válida, as funções de IA ficam bloqueadas com CTA para configurar.
+- Sem chave válida, as funções de IA ficam bloqueadas com CTA para configurar. A conversa do roadmap é a exceção: ela abre sem chave e só a pede na hora de gerar (RF-03).
 - O modelo é opcional: sem ele, o app usa o modelo padrão do provedor. No compatível com OpenAI ele é obrigatório, porque não há padrão.
 - A escolha do provedor mostra a logo de cada um e diz que o Gemini tem plano gratuito. Enquanto ele estiver escolhido, a tela avisa antes de salvar: "No plano gratuito, o Google usa o que você envia para melhorar os produtos dele. O limite de uso também é menor. Pessoas do Google podem ler esse conteúdo, então não escreva dados pessoais nem segredos da empresa. É preciso ter 18 anos ou mais." O app não sabe qual é o plano da pessoa, então o aviso não depende disso.
 - O app não informa quantas chamadas o plano gratuito permite, porque o Google muda esse número. Ao atingir o limite, vale o tratamento do RNF-14.
@@ -184,7 +184,7 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 
   Cenário: Usar função de IA sem chave configurada
     Dado que não tenho chave de IA configurada
-    Quando tento gerar um roadmap
+    Quando tento iniciar uma entrevista simulada
     Então vejo "Configure sua chave de IA para continuar"
     E nenhuma chamada a provedor de LLM é feita
 ~~~
@@ -215,6 +215,9 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - A pergunta do cargo atual oferece os atalhos "Sou estudante" e "Busco o primeiro emprego". Eles só preenchem a resposta, que continua editável.
 - A pergunta do cargo-alvo oferece "Tenho uma vaga", que abre um campo para colar o texto da vaga. O cargo-alvo continua obrigatório, e a pessoa pode remover a vaga antes de gerar.
 - Durante a geração, o progresso mostra etapas nomeadas e um percentual: pesquisando o que o cargo-alvo exige, mapeando tópicos de estudo, levantando skills técnicas, levantando soft skills e organizando em etapas.
+- **Chave no fim:** a conversa abre sem chave de IA. Se não houver chave válida quando a pessoa pedir a geração, a conversa mostra "Já tenho o que preciso. Para montar as fases, falta a sua chave de IA.", com "Conectar a chave de IA" e "Mudar as respostas". Quem já tem chave válida não vê esse passo.
+- Depois de salvar a chave, "Montar o roadmap" gera com as respostas dadas, sem repetir perguntas. A geração nunca começa sozinha.
+- **Respostas guardadas:** as respostas, inclusive o texto da vaga, ficam no navegador da pessoa, separadas por conta, e a conversa volta de onde parou. Elas são apagadas quando o roadmap é criado, quando a pessoa sai da conta ou depois de 7 dias. A chave de IA nunca é guardada no navegador.
 
 **Regras**
 - O roadmap é criado com status `draft`; as fases nascem com status `proposed`.
@@ -239,6 +242,9 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - CA-03.10: Vaga com menos de 100 ou mais de 8.000 caracteres → erro de validação, sem chamada ao LLM e sem perder o texto.
 - CA-03.11: Instruções escritas dentro da vaga não mudam o formato nem as regras do roadmap.
 - CA-03.12: Para estudante ou primeiro emprego, há pelo menos um projeto de portfólio e nenhuma tarefa depende de já trabalhar na área.
+- CA-03.13: Sem chave válida, a pessoa responde a conversa inteira, e a chave só é pedida ao gerar, sem chamada ao LLM.
+- CA-03.14: Depois de salvar a chave, "Montar o roadmap" gera com as respostas dadas antes, sem perguntar de novo.
+- CA-03.15: Sair da conversa e voltar no mesmo navegador mantém as respostas; criar o roadmap ou sair da conta as apaga.
 
 ~~~gherkin
 # language: pt
@@ -263,6 +269,16 @@ Funcionalidade: RF-03 Geração de roadmap por IA
     E depois de eu responder, pergunta qual cargo quero alcançar
     E depois de eu responder, oferece detalhar com campos opcionais
     E posso pular os detalhes e iniciar a geração
+
+  Cenário: Chave pedida só na hora de gerar
+    Dado que removi minha chave de IA
+    E respondi o cargo atual "Desenvolvedor Pleno" e o cargo-alvo "Tech Lead"
+    Quando solicito a geração do roadmap
+    Então vejo que falta a minha chave de IA
+    E nenhuma chamada ao provedor de IA é feita
+    Quando salvo uma chave válida
+    E escolho "Montar o roadmap"
+    Então o roadmap é gerado para "Tech Lead" sem repetir as perguntas
 
   Cenário: Roadmap a partir de uma vaga
     Dado que informo o cargo atual "Desenvolvedor Júnior" e o cargo-alvo "Desenvolvedor Backend Pleno"
@@ -322,6 +338,23 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - Fase rejeitada bloqueia o aceite das seguintes até ser regenerada ou escrita pela pessoa. Fase aceita não é regenerada, só editada.
 - Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills.
 - O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
+- **Antes do aceite:** a próxima fase a aceitar mostra também suas tarefas, com as opcionais identificadas.
+- **Fase atual:** a primeira fase aceita que ainda não foi concluída.
+- **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com a descrição e as notas vinculadas (RF-05).
+- **Fim da fase:** "Concluir fase" aparece quando não resta tarefa obrigatória em aberto. Tarefa opcional em aberto não impede. Concluir não pode ser desfeito. Depois, a tela oferece gerar o texto do portfólio (RF-10) e ir para a próxima fase, para revisar ou começar.
+
+**Prazo da fase**
+- O prazo começa quando a fase vira a atual, no aceite dela ou na conclusão da anterior, o que vier por último. Ele termina depois das semanas estimadas. A fase atual mostra "Termina em dd/mm/aaaa".
+- **"Ajustar datas"**, só na fase atual: a pessoa escolhe de 1 a 52 semanas inteiras, contadas a partir de hoje, e vê as novas datas do fim da fase e do roadmap antes de salvar. As fases seguintes andam junto.
+- O ajuste muda só as datas: tarefas e progresso ficam iguais, e a IA não é chamada. Pode ser desfeito pelo toast.
+- Fase sem duração estimada não tem prazo até a pessoa ajustar as datas.
+- Passar do prazo não bloqueia nada nem muda o status da fase. O painel pergunta o que fazer (RF-12).
+
+**Tarefas vindas de conselhos da IA**
+- As sugestões de um bloqueio (RF-06) e os itens do plano de estudo da entrevista (RF-09) têm "Adicionar às tarefas". A tarefa entra no fim da fase atual, com o texto da sugestão, e não chama a IA.
+- Ela entra como **opcional**, com o rótulo "Sugestão da IA, opcional", para não impedir a conclusão da fase.
+- A mesma sugestão entra uma vez só. Depois de adicionada, a tela mostra "Está nas tarefas", com "Desfazer" enquanto a tarefa estiver a fazer e sem notas.
+- Vale o máximo de 15 tarefas por fase. Com a fase cheia, ou sem fase atual, a ação fica desativada e a tela explica por quê.
 
 **Critérios de aceite**
 - CA-04.1: Aceitar fase muda seu status para `accepted`.
@@ -330,6 +363,12 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - CA-04.4: Regenerar fase substitui apenas aquela fase e mantém as demais.
 - CA-04.5: Não é possível aceitar a fase N+1 se a fase N não estiver aceita.
 - CA-04.6: A fase exibe tópicos, skills técnicas e soft skills em grupos separados.
+- CA-04.7: A próxima fase a aceitar mostra suas tarefas antes do aceite.
+- CA-04.8: Com todas as tarefas obrigatórias concluídas ou dispensadas, "Concluir fase" aparece, mesmo com tarefa opcional em aberto.
+- CA-04.9: Depois de concluir, a tela oferece o texto do portfólio e a próxima fase; na última fase, só o texto.
+- CA-04.10: Ajustar as datas muda o fim da fase atual e das seguintes, sem alterar tarefas e sem chamada ao LLM; "Desfazer" devolve as datas anteriores.
+- CA-04.11: Tarefa vinda de um conselho entra na fase atual como opcional, e repetir a ação não cria outra.
+- CA-04.12: Com 15 tarefas na fase ou sem fase atual, não é possível adicionar uma sugestão, nem pela API.
 
 ~~~gherkin
 # language: pt
@@ -362,6 +401,28 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
     Quando rejeito a fase 4
     Então a fase 4 fica com status "rejeitada"
     E posso regenerá-la ou criar uma fase manualmente
+
+  Cenário: Concluir a fase
+    Dado que a fase 1 é a atual e só tem uma tarefa opcional em aberto
+    Quando concluo a fase 1
+    Então a fase 1 fica com status "concluída"
+    E posso gerar o texto do portfólio da fase 1
+    E posso ir para a fase 2
+
+  Cenário: Ajustar as datas
+    Dado que hoje é 14/01/2027 e a fase 1 é a atual
+    Quando ajusto o prazo para 5 semanas
+    Então a fase 1 termina em 18/02/2027
+    E as fases seguintes andam junto
+    E nenhuma tarefa muda
+    E nenhuma chamada ao provedor de IA é feita
+
+  Cenário: Adicionar um conselho às tarefas
+    Dado que a fase 1 é a atual
+    E um bloqueio sugere "Ensaiar o feedback com alguém de confiança"
+    Quando adiciono a sugestão às tarefas
+    Então ela aparece no fim da fase 1 como opcional
+    E a sugestão mostra "Está nas tarefas"
 ~~~
 
 ---
@@ -379,7 +440,7 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
 
 **Critérios de aceite**
 - CA-05.1: Nota salva aparece no diário ordenada por data decrescente.
-- CA-05.2: Nota vinculada a tarefa aparece também no detalhe da tarefa.
+- CA-05.2: Nota vinculada a tarefa aparece também no detalhe da tarefa, que abre no roadmap (RF-04).
 - CA-05.3: Não é possível vincular nota a tarefa de outro usuário.
 - CA-05.4: Progresso da fase = tarefas concluídas / tarefas não dispensadas.
 - CA-05.5: Com texto não salvo, sair do diário pede confirmação; sem mudanças, sai direto.
@@ -440,7 +501,7 @@ Funcionalidade: RF-05 Notas diárias vinculadas a tarefas
 - **Resumo:** total de abertos, total de resolvidos e o período analisado, com a quantidade de notas do período e de tarefas da fase atual.
 - **Lista:** paginada, com os filtros "Abertos" (padrão) e "Resolvidos". Os abertos vêm da maior para a menor severidade e, no empate, do mais recente para o mais antigo. Os resolvidos vêm do mais recente para o mais antigo.
 - **Cada bloqueio mostra:** severidade em texto (alta, média ou baixa), a tarefa ou skill de origem, resumo, evidências (data e trecho da nota) e próximos passos sugeridos.
-- **Ações em um bloqueio aberto:** "Marcar como resolvido" e "Escrever nota", que leva ao diário.
+- **Ações em um bloqueio aberto:** "Marcar como resolvido", "Escrever nota", que leva ao diário, e, em cada próximo passo sugerido, "Adicionar às tarefas" (RF-04).
 - **Durante a análise:** "Analisar progresso" fica desativado, a página mostra que a análise está em andamento e a lista atual continua visível.
 - **Se a análise falhar:** a lista atual não muda, e a pessoa vê o erro com "Tentar novamente".
 - **Nova análise:** existe no máximo um bloqueio aberto por tarefa ou skill. Se o sinal continua, o bloqueio aberto é atualizado. Se já foi resolvido, um sinal novo abre outro.
@@ -465,6 +526,7 @@ Se houver mais de uma situação, vale a primeira da tabela. Bloqueios já exist
 - CA-06.8: Falha na análise mantém os bloqueios que já existiam.
 - CA-06.9: Com menos de 3 notas, sem roadmap ativo ou sem chave válida, o botão fica desativado e a página mostra o motivo e a ação.
 - CA-06.10: A severidade é sempre escrita em texto, nunca indicada só pela cor.
+- CA-06.11: Adicionar uma sugestão às tarefas não resolve o bloqueio nem chama o LLM.
 
 ~~~gherkin
 # language: pt
@@ -649,6 +711,7 @@ Funcionalidade: RF-08 Validação de skill por evidência
 - Feedback por resposta: nota 1–5, pontos fortes, pontos a melhorar, resposta-modelo resumida.
 - Feedback final: nota geral, recomendação (`strong_hire` | `hire` | `lean_hire` | `no_hire`), resumo, lacunas ligadas a skills do roadmap e plano de estudo sugerido.
 - Sessão pode ser encerrada antes do fim; feedback final considera apenas perguntas respondidas.
+- Cada item do plano de estudo pode ir para a fase atual com "Adicionar às tarefas" (RF-04).
 - Sessões ficam salvas no histórico.
 
 **Critérios de aceite**
@@ -659,6 +722,7 @@ Funcionalidade: RF-08 Validação de skill por evidência
 - CA-09.5: No nível `intern`, nenhuma pergunta pressupõe emprego anterior, e o feedback não desconta pontos por falta dele.
 - CA-09.6: Em roadmap feito a partir de uma vaga, pelo menos uma pergunta trata de um requisito dela.
 - CA-09.7: Sem roadmap ativo, não é possível iniciar entrevista, nem pela API, e nenhuma chamada ao provedor de IA é feita. O histórico continua disponível.
+- CA-09.8: Um item do plano de estudo adicionado às tarefas aparece na fase atual como opcional.
 
 ~~~gherkin
 # language: pt
@@ -792,7 +856,7 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 
 **Regras**
 - Um único endpoint de leitura (`GET /painel`) devolve tudo o que a página precisa. Ele não chama o provedor de IA, então não gasta a chave do usuário.
-- **Primeiros passos**, derivados dos dados, sem estado salvo: (1) chave de IA válida configurada (RF-02), (2) roadmap criado (RF-03), (3) primeira nota escrita (RF-05), (4) primeira entrevista concluída (RF-09). Os passos 3 e 4 ficam bloqueados enquanto não houver roadmap. A tela mostra "N de 4".
+- **Primeiros passos**, derivados dos dados, sem estado salvo: (1) roadmap criado (RF-03), (2) chave de IA válida configurada (RF-02), (3) primeira nota escrita (RF-05), (4) primeira entrevista concluída (RF-09). Os passos 3 e 4 ficam bloqueados enquanto não houver roadmap. A tela mostra "N de 4". Sem roadmap, a ação principal é "Criar o roadmap", mesmo sem chave, porque a conversa a pede no fim.
 - **Sem roadmap:** mostra os primeiros passos, uma prévia de exemplo da estrutura do roadmap (identificada como exemplo) e o que abre depois dele.
 - **Com roadmap ativo:** fase atual com progresso; cartões de bloqueios abertos, skills da fase e última entrevista; até 3 notas recentes; **Esta semana** (até 5 tarefas da fase em andamento, as em andamento primeiro, depois as a fazer, por ordem); **Constância** (quais dos últimos 7 dias têm nota); **Foco sugerido** (o bloqueio aberto de maior severidade, com link para ele).
 - **Com roadmap em rascunho** (nenhuma fase aceita): em vez da fase atual, mostra o rascunho com link para revisar as fases.
@@ -800,6 +864,10 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - **Cabeçalho:** data de hoje, saudação e, com roadmap ativo, uma linha com cargo atual, cargo-alvo e "fase N de M". A saudação usa o nome da pessoa quando a conta tiver um; sem nome, mostra só a saudação.
 - **Primeiros passos** ficam visíveis até a primeira fase ser aceita. Com roadmap em rascunho, aparecem junto do link para revisar as fases.
 - **Ações com roadmap ativo:** "Abrir roadmap" (principal), "Escrever nota de hoje" e "Gerar novo roadmap" (secundárias).
+- **Volta depois de uma pausa:** com roadmap ativo e 7 dias ou mais sem escrever nota nem concluir tarefa, a fase atual mostra "Você parou aqui", com a data da última atividade, a tarefa ligada à última nota e um trecho dela. Se a nota não tiver tarefa em aberto, ou se não houver nota, mostra a primeira tarefa em aberto da fase.
+- **Prazo vencido:** quando o prazo da fase atual passa (RF-04), o painel mostra "O prazo da fase N passou em dd/mm", quantas tarefas faltam, "Ajustar as datas" e "Manter as datas". Manter tira o aviso daquela fase até o prazo mudar.
+- **Prazo sugerido:** o ajuste já vem com as semanas que as tarefas em aberto pedem no ritmo da pessoa, que é o número de tarefas concluídas na fase por semana, do começo dela até a última atividade. O valor é arredondado para cima, entre 1 e 52. Sem tarefa concluída, a sugestão é a duração estimada da fase.
+- O texto da volta não cobra nem fala em atraso da pessoa.
 - **Cartões:** cada um leva à sua tela. Sem dados, o cartão continua visível e diz isso: "Nenhum bloqueio aberto", "Nenhuma skill dominada ainda", "Nenhuma entrevista feita".
 - **Falha ao carregar:** mostra uma mensagem de erro com "Tentar novamente"; o menu continua utilizável.
 - **Estados vazios:** toda tela interna que lista ou resume dados tem um estado vazio com título, explicação de uma ou duas frases e uma ação principal ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
@@ -815,20 +883,23 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - CA-12.8: Os primeiros passos deixam de aparecer quando a primeira fase é aceita.
 - CA-12.9: Conta sem nome vê a saudação sem nome, nunca o e-mail no lugar dele.
 - CA-12.10: Cartão sem dados mostra o texto de ausência e continua levando à sua tela.
+- CA-12.11: Sem chave e sem roadmap, a ação principal dos primeiros passos é criar o roadmap.
+- CA-12.12: Depois de 7 dias sem atividade, o painel mostra onde a pessoa parou; com atividade mais recente, não mostra.
+- CA-12.13: Com o prazo vencido, a pessoa ajusta ou mantém as datas no próprio painel, sem chamada ao LLM; depois de manter, o aviso não volta até o prazo mudar.
 
 ~~~gherkin
 # language: pt
 Funcionalidade: RF-12 Painel e primeiros passos
 
   Cenário: Conta nova sem roadmap
-    Dado que estou autenticada, configurei minha chave de IA e ainda não tenho roadmap
+    Dado que estou autenticada, sem chave de IA e sem roadmap
     Quando abro o painel
-    Então vejo "1 de 4" nos primeiros passos
+    Então vejo "0 de 4" nos primeiros passos
     E o passo "Criar o seu roadmap" é a ação principal
     E os passos "primeira nota" e "entrevista simulada" aparecem bloqueados
 
   Cenário: Passo concluído automaticamente
-    Dado que estou no painel sem roadmap
+    Dado que estou no painel com a chave de IA configurada e sem roadmap
     Quando crio um roadmap
     E volto ao painel
     Então vejo "2 de 4" nos primeiros passos
@@ -847,6 +918,16 @@ Funcionalidade: RF-12 Painel e primeiros passos
     E volto ao painel
     Então vejo a fase atual com seu progresso
     E não vejo mais os primeiros passos
+
+  Cenário: Volta depois de uma pausa
+    Dado que a minha última atividade foi há 28 dias
+    E o prazo da fase 2 passou, com 5 tarefas em aberto
+    E eu concluía 1 tarefa por semana
+    Quando abro o painel
+    Então vejo "Você parou aqui" com a data e a tarefa
+    E vejo que o prazo da fase 2 passou
+    Quando escolho "Ajustar as datas"
+    Então a sugestão é de 5 semanas
 
   Cenário: Roadmap ativo sem bloqueios nem entrevistas
     Dado que tenho um roadmap ativo, nenhum bloqueio aberto e nenhuma entrevista feita
@@ -1031,7 +1112,7 @@ Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
 - **Tour geral:** abre sozinho na primeira vez que a pessoa entra no painel, uma única vez. Quem já tem roadmap não recebe a abertura automática.
 - O tour conta como visto quando a pessoa conclui, pula ou fecha. A data fica guardada na conta, então ele não abre de novo em outro aparelho.
 - Enquanto a pessoa não tem roadmap, o painel mostra "Fazer o tour", para rever quando quiser.
-- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Configurações (onde fica a chave de IA) e "Comece por aqui", que leva a conectar a chave.
+- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Configurações (onde fica a chave de IA) e "Comece por aqui", que leva a criar o roadmap.
 - **Tour da tela:** os estados vazios de Roadmap, Diário, Bloqueios, Skills, Entrevistas e Portfólio têm o botão "Como funciona", com 2 ou 3 passos sobre aquela tela. Ele nunca abre sozinho.
 - Todo passo permite avançar, voltar (menos no primeiro) e pular. As setas do teclado avançam e voltam, e Esc fecha.
 - O tour só explica: não cria dados e não chama o provedor de IA.
@@ -1039,7 +1120,7 @@ Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
 **Critérios de aceite**
 - CA-16.1: No primeiro acesso, o painel abre com o tour; depois de concluir, pular ou fechar, ele não abre mais sozinho, nem em outro aparelho.
 - CA-16.2: "Fazer o tour" e "Como funciona" abrem o tour a qualquer momento, mesmo depois de visto.
-- CA-16.3: O último passo do tour geral leva à configuração da chave de IA.
+- CA-16.3: O último passo do tour geral leva à conversa que cria o roadmap (RF-03).
 - CA-16.4: Com o tour aberto, o foco do teclado fica dentro dele; ao fechar, volta para o botão que o abriu ou, na abertura automática, para o conteúdo do painel.
 - CA-16.5: Com movimento reduzido no sistema, os passos trocam sem deslocamento.
 
@@ -1078,6 +1159,9 @@ Funcionalidade: RF-16 Tour guiado
 | Nota excluída | RF-05 | Sim | Não | Não | Nota excluída, com "Desfazer" |
 | Status de skill mudado pela pessoa | RF-07 | Sim | Não | Não | Status salvo, com "Desfazer" |
 | Fase editada | RF-04 | Sim | Não | Não | Fase atualizada |
+| Tarefa dispensada | RF-04 | Sim | Não | Não | Tarefa dispensada, com "Desfazer" |
+| Datas da fase ajustadas | RF-04 | Sim | Não | Não | Datas ajustadas, com "Desfazer" |
+| Sugestão adicionada às tarefas | RF-06, RF-09 | Sim | Não | Não | Tarefa adicionada |
 | Texto do portfólio copiado ou salvo | RF-10 | Sim | Não | Não | Texto copiado / Texto salvo |
 | Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave salva sem verificação / Chave removida |
 | Perfil salvo | RF-18 | Sim | Não | Não | Perfil salvo |
@@ -1107,7 +1191,7 @@ Funcionalidade: RF-16 Tour guiado
 - Abrir uma notificação leva à tela do assunto e a marca como lida. "Marcar todas como lidas" pode ser desfeito.
 - Se a pessoa já está vendo o resultado na tela, a notificação nasce lida.
 - O mesmo acontecimento não repete aviso: um por bloqueio, por link e por fase em cada evento. Para a chave, um aviso por problema, até ela voltar a funcionar ou ser trocada.
-- **Prazo da fase:** conta a partir do aceite, pela duração estimada. O aviso sai quando resta um quarto do prazo, arredondado para cima em semanas. Fase sem duração estimada não gera aviso.
+- **Prazo da fase:** é o do RF-04, já com os ajustes da pessoa. O aviso sai quando resta um quarto do prazo, arredondado para cima em semanas. Fase sem prazo não gera aviso, e ajustar as datas não repete o aviso que já saiu.
 - **Lembrete do diário:** um por período sem notas, só para quem tem roadmap ativo.
 - **Roadmap em outra tela:** trocar de tela dentro do app não cancela a geração. Fechar a aba cancela ([ADR-0005](./adr/0005-progresso-da-geracao.md)).
 - Notificações são apagadas depois de 90 dias.

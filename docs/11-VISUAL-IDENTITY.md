@@ -175,11 +175,15 @@ Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `n
 
 Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até as propostas. O nó tem 40 px, cheio quando a fase foi aceita e pontilhado quando é proposta. Aceitar uma fase preenche o nó, a linha e o cartão. Tópicos, Skills e Soft skills aparecem em três colunas de texto.
 
+As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esquerda, e o título abre a descrição e as notas ali mesmo. Só a fase atual tem o prazo, com "Ajustar datas" ao lado. Quando acabam as obrigatórias, "Concluir fase" vira a ação principal; depois de concluir, o foco vai para "Gerar o texto". Referência: telas 5.2 a 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
+
 ### 7.4 Conversa de roadmap (RF-03)
 
 Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, a barra de progresso e a etapa atual aparecem como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
 
 Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta do cargo atual, e "Tenho uma vaga", junto da pergunta do cargo-alvo. O campo da vaga tem contador de caracteres e a ação "Remover vaga".
+
+Sem chave de IA, o pedido da chave é o último balão da conversa, com "Conectar a chave de IA" como ação principal e "Mudar as respostas" ao lado. Referência: telas 1.4 a 1.8 do protótipo.
 
 ### 7.5 Seleção de provedor (RF-02)
 
