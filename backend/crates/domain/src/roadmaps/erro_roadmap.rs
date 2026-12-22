@@ -35,3 +35,20 @@ pub enum ErroConteudoRoadmap {
     #[error("fase {fase}: skill ligada a uma tarefa que não existe")]
     TarefaInexistente { fase: usize },
 }
+
+/// Mudança que o andamento do roadmap não permite (RF-04); a mensagem vai para a tela.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ErroTrilha {
+    #[error("Fase não encontrada.")]
+    FaseNaoEncontrada,
+    #[error("Tarefa não encontrada.")]
+    TarefaNaoEncontrada,
+    #[error("Aceite a fase anterior primeiro")]
+    FaseAnteriorNaoAceita,
+    #[error("O status atual da fase não permite essa mudança.")]
+    StatusNaoPermite,
+    #[error("Conclua ou dispense as tarefas obrigatórias primeiro.")]
+    TarefasObrigatoriasAbertas,
+    #[error("Este roadmap já foi encerrado.")]
+    RoadmapEncerrado,
+}
