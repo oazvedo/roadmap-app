@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::roadmaps::RoadmapId;
 use serde_json::Value;
 use uuid::Uuid;
@@ -43,6 +44,12 @@ impl SolicitarRoadmap {
             Reserva::Concluida { resposta } => return ler_id(&resposta),
         }
 
+        let mut chave_reservada = ChaveReservada {
+            idempotencia: self.idempotencia.as_ref(),
+            usuario_id: requisicao.usuario_id,
+            chave: requisicao.chave,
+            terminou: false,
+        };
         entrada.chave_idempotencia = Some(requisicao.chave);
         let resultado = self.gerar_se_livre(entrada).await;
         if resultado.is_err() {
@@ -52,6 +59,7 @@ impl SolicitarRoadmap {
                 .liberar(requisicao.usuario_id, requisicao.chave)
                 .await;
         }
+        chave_reservada.terminou = true;
         resultado
     }
 
@@ -61,6 +69,23 @@ impl SolicitarRoadmap {
         };
         let roadmap = self.gerar.executar(entrada).await?;
         Ok(roadmap.id())
+    }
+}
+
+/// Libera a chave quando a requisição é descartada antes de terminar.
+struct ChaveReservada<'a> {
+    idempotencia: &'a dyn RepositorioIdempotencia,
+    usuario_id: UsuarioId,
+    chave: ChaveIdempotencia,
+    terminou: bool,
+}
+
+impl Drop for ChaveReservada<'_> {
+    fn drop(&mut self) {
+        if !self.terminou {
+            self.idempotencia
+                .liberar_em_segundo_plano(self.usuario_id, self.chave);
+        }
     }
 }
 
@@ -109,6 +134,24 @@ mod testes {
 
         assert!(matches!(falha, Err(ErroAplicacao::PedidoRoadmap(_))));
         assert!(sucesso.is_ok());
+    }
+
+    #[tokio::test]
+    async fn ca_rf03_7_depois_de_descartada_a_mesma_chave_gera_de_novo() {
+        let cenario = Cenario::com_chave("anthropic", None).await;
+        cenario.nao_responder();
+        let caso = cenario.solicitar_roadmap();
+        let requisicao = cenario.requisicao();
+
+        tokio::select! {
+            biased;
+            _ = caso.executar(requisicao.clone(), cenario.entrada("Tech Lead")) => {}
+            _ = std::future::ready(()) => {}
+        }
+        cenario.voltar_a_responder(resposta_valida());
+        let repetida = caso.executar(requisicao, cenario.entrada("Tech Lead")).await;
+
+        assert!(repetida.is_ok());
     }
 
     #[tokio::test]

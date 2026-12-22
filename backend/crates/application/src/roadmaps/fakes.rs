@@ -120,6 +120,10 @@ impl RepositorioIdempotencia for Mundo {
         self.chaves.lock().unwrap().remove(&chave);
         Ok(())
     }
+
+    fn liberar_em_segundo_plano(&self, _usuario_id: UsuarioId, chave: ChaveIdempotencia) {
+        self.chaves.lock().unwrap().remove(&chave);
+    }
 }
 
 pub struct Cenario {
