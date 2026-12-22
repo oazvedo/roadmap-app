@@ -175,11 +175,47 @@ describe("PaginaCriarRoadmap", () => {
         expect(screen.getByLabelText(/^Seu cargo hoje/)).toHaveValue("Dev Pleno");
     });
 
-    it("sem chave de IA, convida a configurar em vez de abrir a conversa", async () => {
+    it("sem chave, responde a conversa inteira e a chave só é pedida ao gerar", async () => {
         comChave(null);
         renderizar();
+        await responderCargos();
+        await clicar("Criar o roadmap agora");
 
-        expect(await screen.findByText("Configure sua chave de IA para continuar")).toBeInTheDocument();
-        expect(screen.queryByLabelText(/^Seu cargo hoje/)).not.toBeInTheDocument();
+        expect(screen.getByText(/falta a sua chave de IA/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Conectar a chave de IA" })).toHaveFocus();
+        expect(envios).toHaveLength(0);
+    });
+
+    it("com a chave inválida, também pede a chave", async () => {
+        comChave({ provider: "xai", model: null, baseUrl: null, maskedKey: "xai-••••7f3a", status: "invalid", lastTestedAt: null });
+        renderizar();
+        await responderCargos();
+        await clicar("Criar o roadmap agora");
+
+        expect(screen.getByText(/falta a sua chave de IA/)).toBeInTheDocument();
+    });
+
+    it("depois de salvar a chave, monta o roadmap com as respostas dadas", async () => {
+        comChave(null);
+        const config = { provider: "anthropic", model: null, baseUrl: null, maskedKey: "sk-ant-••••7f3a", status: "valid", lastTestedAt: null };
+        servidorMsw.use(
+            http.put(`${API}/ai-config`, () => {
+                comChave(config);
+                return HttpResponse.json(config);
+            }),
+        );
+        responderGeracao(() => HttpResponse.json(ROADMAP, { status: 201 }));
+        renderizar();
+        await responderCargos();
+        await clicar("Criar o roadmap agora");
+        await clicar("Conectar a chave de IA");
+        await userEvent.type(screen.getByLabelText(/^Chave de API/), "sk-ant-FALSA");
+        await clicar("Testar e salvar");
+
+        expect(envios).toHaveLength(0);
+        await userEvent.click(await screen.findByRole("button", { name: "Montar o roadmap" }));
+
+        await screen.findByText(/Seu rascunho está pronto/);
+        expect(envios[0].corpo).toEqual({ currentRole: "Dev Pleno", targetRole: "Tech Lead" });
     });
 });

@@ -16,9 +16,10 @@ type PropsFormularioChaveIa = {
     atual?: ConfigIa;
     aoSalvar: () => void;
     aoCancelar?: () => void;
+    textoCancelar?: string;
 };
 
-export function FormularioChaveIa({ atual, aoSalvar, aoCancelar }: PropsFormularioChaveIa) {
+export function FormularioChaveIa({ atual, aoSalvar, aoCancelar, textoCancelar = "Cancelar" }: PropsFormularioChaveIa) {
     const [provedor, setProvedor] = useState<Provedor>(atual?.provider ?? "anthropic");
     const [modelo, setModelo] = useState(atual?.model ?? "");
     const [urlBase, setUrlBase] = useState(atual?.baseUrl ?? "");
@@ -138,7 +139,7 @@ export function FormularioChaveIa({ atual, aoSalvar, aoCancelar }: PropsFormular
                     </Button>
                     {aoCancelar && (
                         <Button color="tertiary" size="md" onClick={aoCancelar}>
-                            Cancelar
+                            {textoCancelar}
                         </Button>
                     )}
                 </div>

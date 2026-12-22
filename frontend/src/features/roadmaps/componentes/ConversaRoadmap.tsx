@@ -9,13 +9,15 @@ import { Balao } from "./Balao";
 import { CampoResposta } from "./CampoResposta";
 import { FalhaGeracao } from "./FalhaGeracao";
 import { FormularioDetalhes } from "./FormularioDetalhes";
+import { ChaveSalva, ConectarChave, PedidoDaChave } from "./PassoDaChave";
 import { ProgressoGeracao } from "./ProgressoGeracao";
 
 type PropsConversaRoadmap = {
     usuarioId: string;
+    semChave: boolean;
 };
 
-export function ConversaRoadmap({ usuarioId }: PropsConversaRoadmap) {
+export function ConversaRoadmap({ usuarioId, semChave }: PropsConversaRoadmap) {
     const [guardada] = useState(() => restaurarConversa(usuarioId));
     const [etapa, setEtapa] = useState(guardada.etapa);
     const [cargoAtual, setCargoAtual] = useState(guardada.cargoAtual);
@@ -56,6 +58,10 @@ export function ConversaRoadmap({ usuarioId }: PropsConversaRoadmap) {
     }
 
     function gerar(detalhesDoPedido: Detalhes) {
+        if (semChave) {
+            setEtapa("pedir-chave");
+            return;
+        }
         setEtapa("geracao");
         setProgressoEncerrado(false);
         geracao.gerar(montarPedido(cargoAtual, cargoAlvo, detalhesDoPedido));
@@ -71,6 +77,10 @@ export function ConversaRoadmap({ usuarioId }: PropsConversaRoadmap) {
         setEtapa("cargo-atual");
     }
 
+    if (etapa === "conectar-chave") {
+        return <ConectarChave aoSalvar={() => setEtapa("chave-salva")} aoVoltar={() => setEtapa("pedir-chave")} />;
+    }
+
     return (
         <section aria-label="Conversa" className="flex flex-col gap-5 rounded-[26px] bg-primary px-5 py-6.5 sm:px-7">
             <div className="flex min-h-[430px] flex-col gap-3.5">
@@ -82,6 +92,8 @@ export function ConversaRoadmap({ usuarioId }: PropsConversaRoadmap) {
                 {etapa === "detalhes" && (
                     <FormularioDetalhes detalhes={detalhes} aoMudar={setDetalhes} aoCriar={aoCriarComDetalhes} aoPular={aoCriarSemDetalhes} />
                 )}
+                {etapa === "pedir-chave" && <PedidoDaChave aoConectar={() => setEtapa("conectar-chave")} aoMudarRespostas={aoMudarRespostas} />}
+                {etapa === "chave-salva" && <ChaveSalva aoMontar={() => gerar(detalhes)} />}
                 {mostraProgresso && <ProgressoGeracao pronto={geracao.roadmap !== undefined} aoTerminar={aoTerminarProgresso} aoCancelar={aoCancelar} />}
                 {geracao.erro && <FalhaGeracao erro={geracao.erro} aoTentarDeNovo={geracao.tentarDeNovo} aoMudarRespostas={aoMudarRespostas} />}
                 {geracao.roadmap && progressoEncerrado && <ResumoDoRascunho roadmap={geracao.roadmap} />}
