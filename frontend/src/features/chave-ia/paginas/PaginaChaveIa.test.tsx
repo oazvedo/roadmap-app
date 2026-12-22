@@ -124,6 +124,8 @@ describe("PaginaChaveIa (RF-02)", () => {
         await renderizar();
 
         await userEvent.click(screen.getByRole("button", { name: "Remover chave" }));
+        expect(screen.getByRole("alert")).toHaveTextContent("Remover esta chave?");
+        await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 
         expect(await screen.findByRole("heading", { name: "Configure sua chave de IA para continuar" })).toBeInTheDocument();
         expect(screen.queryByText("sk-ant-••••7f3a")).not.toBeInTheDocument();

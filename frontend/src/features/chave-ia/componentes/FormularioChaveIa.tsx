@@ -81,7 +81,7 @@ export function FormularioChaveIa({ atual, aoSalvar, aoCancelar }: PropsFormular
     }
 
     return (
-        <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-5 rounded-2xl border border-secondary bg-primary p-6 shadow-sm">
+        <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-5.5 rounded-[26px] bg-primary px-7 py-6.5">
             <SeletorProvedor valor={provedor} aoMudar={aoMudar(setProvedor)} />
             {usaUrlBase && (
                 <Input label="URL base" name="baseUrl" placeholder="https://meu-gateway.exemplo.com/v1" value={urlBase} onChange={aoMudar(setUrlBase)} />
@@ -98,11 +98,11 @@ export function FormularioChaveIa({ atual, aoSalvar, aoCancelar }: PropsFormular
             <Input label="Modelo (opcional)" name="model" value={modelo} onChange={aoMudar(setModelo)} />
             {resultado && <ResultadoEnvio resultado={resultado} aoSalvarMesmoAssim={aoSalvarMesmoAssim} />}
             <div className="flex flex-wrap gap-3">
-                <Button type="submit" size="lg" isLoading={salvar.isPending} showTextWhileLoading>
+                <Button type="submit" size="md" isLoading={salvar.isPending} showTextWhileLoading>
                     Testar e salvar
                 </Button>
                 {aoCancelar && (
-                    <Button color="secondary" size="lg" onClick={aoCancelar}>
+                    <Button color="tertiary" size="md" onClick={aoCancelar}>
                         Cancelar
                     </Button>
                 )}

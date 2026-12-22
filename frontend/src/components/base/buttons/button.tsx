@@ -73,6 +73,14 @@ export const styles = sortCx({
                 "*:data-icon:text-fg-quaternary hover:*:data-icon:text-fg-quaternary_hover",
             ].join(" "),
         },
+        /** Ação principal sobre a faixa Noite. */
+        ceu: {
+            root: "bg-ceu text-noite outline-ceu hover:bg-ceu_hover data-loading:bg-ceu_hover",
+        },
+        /** Ação secundária sobre a faixa Noite. */
+        noite: {
+            root: "bg-white/12 text-white outline-ceu hover:bg-white/18 data-loading:bg-white/18",
+        },
         "link-color": {
             root: [
                 "justify-normal rounded p-0! text-brand-secondary hover:text-brand-secondary_hover",
