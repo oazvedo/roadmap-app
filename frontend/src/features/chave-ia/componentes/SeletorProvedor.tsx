@@ -1,14 +1,17 @@
 import { Label, Radio, RadioGroup } from "react-aria-components";
+import { CampoSelecao } from "@/compartilhado/componentes/CampoSelecao";
 import { cx } from "@/utils/cx";
-import { NOMES_PROVEDORES } from "../provedores";
 import type { Provedor } from "../tipos";
+import { LogoProvedor } from "./LogoProvedor";
 
 const PROVEDORES = [
-    { id: "anthropic", descricao: "Claude" },
-    { id: "openai", descricao: "GPT" },
-    { id: "xai", descricao: "Grok" },
-    { id: "openai_compatible", descricao: "Gateway com endereço https" },
+    { id: "anthropic", nome: "Anthropic", complemento: "Claude", texto: "Anthropic (Claude)" },
+    { id: "openai", nome: "OpenAI", complemento: "GPT", texto: "OpenAI (GPT)" },
+    { id: "xai", nome: "xAI", complemento: "Grok", texto: "xAI (Grok)" },
+    { id: "openai_compatible", nome: "Compatível", complemento: "com OpenAI", texto: "Compatível com OpenAI" },
 ] as const;
+
+const OPCOES = PROVEDORES.map(({ id, texto }) => ({ valor: id, texto }));
 
 type PropsSeletorProvedor = {
     valor: Provedor;
@@ -21,24 +24,32 @@ export function SeletorProvedor({ valor, aoMudar }: PropsSeletorProvedor) {
     }
 
     return (
-        <RadioGroup value={valor} onChange={aoEscolher} className="grid gap-3 sm:grid-cols-2">
-            <Label className="font-display text-cartao font-bold text-primary sm:col-span-2">Provedor</Label>
-            {PROVEDORES.map(({ id, descricao }) => (
-                <Radio key={id} value={id} className={classesDoCartao}>
-                    <span className="flex flex-col">
-                        <span className="text-md font-semibold text-primary">{NOMES_PROVEDORES[id]}</span>
-                        <span className="text-md text-tertiary">{descricao}</span>
-                    </span>
-                </Radio>
-            ))}
-        </RadioGroup>
+        <>
+            <CampoSelecao
+                rotulo="Provedor"
+                valor={valor}
+                opcoes={OPCOES}
+                aoMudar={aoEscolher}
+                icone={<LogoProvedor provedor={valor} className="size-5.5" />}
+                className="min-[960px]:hidden"
+            />
+            <RadioGroup value={valor} onChange={aoEscolher} className="hidden grid-cols-4 gap-x-2.5 gap-y-2 min-[960px]:grid">
+                <Label className="col-span-4 text-md font-semibold text-primary">Provedor</Label>
+                {PROVEDORES.map(({ id, nome, complemento }) => (
+                    <Radio key={id} value={id} className={classesDoCartao}>
+                        <LogoProvedor provedor={id} className="mb-3 size-7" />
+                        <span className="font-semibold">{nome}</span> <span className="text-tertiary">{complemento}</span>
+                    </Radio>
+                ))}
+            </RadioGroup>
+        </>
     );
 }
 
 function classesDoCartao({ isSelected, isFocusVisible }: { isSelected: boolean; isFocusVisible: boolean }): string {
     return cx(
-        "cursor-pointer rounded-[18px] px-4.5 py-3.5 ring-inset",
-        isSelected ? "bg-brand-primary ring-[2.5px] ring-brand-solid" : "bg-primary ring-[1.5px] ring-primary",
+        "flex cursor-pointer flex-col items-center rounded-[18px] px-1.5 pt-4.5 pb-3.5 text-md text-primary ring-inset",
+        isSelected ? "bg-brand-primary ring-[2.5px] ring-brand-solid" : "bg-primary ring-[1.5px] ring-secondary hover:ring-primary",
         isFocusVisible && "outline-3 outline-offset-2 outline-focus-ring",
     );
 }

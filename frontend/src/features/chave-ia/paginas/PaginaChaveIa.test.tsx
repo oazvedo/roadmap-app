@@ -92,7 +92,20 @@ describe("PaginaChaveIa (RF-02)", () => {
         expect(enviados[1]).toMatchObject({ apiKey: CHAVE, saveEvenIfUnverified: true });
     });
 
-    it("pede a URL base só no provedor compatível e a envia", async () => {
+    it("escolhe o provedor pela lista do celular e deixa o modelo recolhido", async () => {
+        const enviados = responder(() => configSalva("valid"));
+        await renderizar();
+        expect(screen.getByLabelText(/^Modelo/)).not.toBeVisible();
+
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Provedor" }), "OpenAI (GPT)");
+        expect(screen.getByRole("radio", { name: "OpenAI GPT" })).toBeChecked();
+        await testarESalvar();
+
+        await screen.findByRole("status");
+        expect(enviados).toMatchObject([{ provider: "openai" }]);
+    });
+
+    it("pede a URL base e o modelo só no provedor compatível e os envia", async () => {
         const enviados = responder(() => configSalva("valid"));
         await renderizar();
         expect(screen.queryByLabelText(/^URL base/)).not.toBeInTheDocument();
@@ -102,9 +115,13 @@ describe("PaginaChaveIa (RF-02)", () => {
         expect(screen.getByRole("alert")).toHaveTextContent("Informe a URL base do provedor.");
         await userEvent.type(screen.getByLabelText(/^URL base/), "https://gateway.exemplo.com/v1");
         await userEvent.click(screen.getByRole("button", { name: "Testar e salvar" }));
+        expect(screen.getByRole("alert")).toHaveTextContent("Informe o modelo do provedor.");
+        await userEvent.type(screen.getByLabelText(/^Modelo/), "llama-4");
+        await userEvent.click(screen.getByRole("button", { name: "Testar e salvar" }));
 
-        await screen.findByText("Chave validada e salva");
+        await screen.findByRole("status");
         expect(enviados).toMatchObject([{ provider: "openai_compatible", baseUrl: "https://gateway.exemplo.com/v1" }]);
+        expect(enviados).toMatchObject([{ model: "llama-4" }]);
     });
 
     it("troca a chave com o campo vazio e permite cancelar (CA-02.5)", async () => {
@@ -116,6 +133,21 @@ describe("PaginaChaveIa (RF-02)", () => {
         await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 
         expect(screen.getByText("sk-ant-••••7f3a")).toBeInTheDocument();
+    });
+
+    it("descarta o modelo salvo ao trocar de provedor", async () => {
+        const salva = { provider: "anthropic", model: "claude-sonnet-5-6", baseUrl: null, maskedKey: "sk-ant-••••7f3a", status: "valid", lastTestedAt: null };
+        configAtual(HttpResponse.json(salva));
+        const enviados = responder(() => configSalva("valid"));
+        await renderizar();
+        await userEvent.click(screen.getByRole("button", { name: "Trocar chave" }));
+        expect(screen.getByLabelText(/^Modelo/)).toHaveValue("claude-sonnet-5-6");
+
+        await userEvent.click(screen.getByRole("radio", { name: "xAI Grok" }));
+        await testarESalvar();
+
+        await screen.findByRole("status");
+        expect(enviados).toEqual([{ provider: "xai", apiKey: CHAVE, saveEvenIfUnverified: false }]);
     });
 
     it("remove a chave e mostra o convite (CA-02.6)", async () => {

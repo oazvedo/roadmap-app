@@ -183,11 +183,13 @@ Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta 
 
 ### 7.5 Seleção de provedor (RF-02)
 
-Cada provedor é um cartão com nome e descrição curta. O selecionado leva borda Azul-tinta de 2,5 px e fundo Céu claro. A chave salva aparece na faixa Noite, sempre mascarada, com provedor, modelo e data da validação.
+Cada provedor é um cartão com a logo em cima, o nome e uma palavra de apoio (Claude, GPT, Grok, Gemini), todos numa linha só. As logos são as oficiais, numa cor só (Tinta; branco sobre a Noite), e decorativas para o leitor de tela. O provedor compatível, que não tem logo, usa o ícone de código. O cartão tem contorno Linha, porque o nome já o identifica, e o selecionado leva borda Azul-tinta de 2,5 px e fundo Céu claro. A chave salva aparece na faixa Noite, sempre mascarada, com a logo e o nome do provedor, modelo e data da validação.
 
-O cartão do Gemini leva a etiqueta "Tem plano gratuito". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
+O formulário tem até 660 px de largura e mostra só o necessário: provedor, chave e "Testar e salvar". O modelo fica recolhido em "Escolher o modelo", menos no provedor compatível, em que ele e a URL base aparecem antes da chave. Trocar de provedor limpa o modelo. As explicações sobre a chave ficam recolhidas abaixo do formulário.
 
-No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-celular-rnf-17). A descrição do provedor escolhido aparece como dica abaixo dele, e o plano gratuito do Gemini vem escrito na própria opção.
+Abaixo dos cartões, uma linha diz "O Gemini tem plano gratuito.". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
+
+No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-celular-rnf-17), com a logo do provedor escolhido dentro do campo. O plano gratuito do Gemini vem escrito na própria opção.
 
 ### 7.6 Bloqueios, entrevistas, portfólio e conta
 

@@ -1,5 +1,6 @@
 import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
 import { Cartao } from "@/compartilhado/componentes/Cartao";
+import { Recolhivel } from "@/compartilhado/componentes/Recolhivel";
 import { ConteudoChaveIa } from "../componentes/ConteudoChaveIa";
 
 const COMO_E_PROTEGIDA = [
@@ -17,15 +18,17 @@ export function PaginaChaveIa() {
                 apoio="O app usa a sua própria chave para as funções de IA. O custo de cada chamada fica na sua conta do provedor."
             />
             <ConteudoChaveIa />
-            <Cartao titulo="Como a chave é protegida">
-                <ul className="flex flex-col gap-3.5 pt-1">
-                    {COMO_E_PROTEGIDA.map((frase) => (
-                        <li key={frase} className="flex gap-3 text-md text-primary">
-                            <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand-solid" />
-                            {frase}
-                        </li>
-                    ))}
-                </ul>
+            <Cartao>
+                <Recolhivel titulo="Como a chave é protegida">
+                    <ul className="flex flex-col gap-3.5">
+                        {COMO_E_PROTEGIDA.map((frase) => (
+                            <li key={frase} className="flex gap-3 text-md text-primary">
+                                <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand-solid" />
+                                {frase}
+                            </li>
+                        ))}
+                    </ul>
+                </Recolhivel>
             </Cartao>
         </div>
     );
