@@ -1,6 +1,6 @@
 # Plano — Conversa primeiro, chave no fim
 
-- Status: Proposto
+- Status: Aprovado
 - Data: 2026-12-22
 - Spec: [RF-03](../02-FUNCTIONAL-SPECS.md) (chave no fim, respostas guardadas; CA-03.13 a CA-03.15), RF-02, [11 §7.4](../11-VISUAL-IDENTITY.md#74-conversa-de-roadmap-rf-03)
 - ADRs: nenhum novo
