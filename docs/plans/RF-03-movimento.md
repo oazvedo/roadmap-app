@@ -1,6 +1,6 @@
 # Plano — Progresso da geração e transições
 
-- Status: Proposto
+- Status: Aprovado
 - Data: 2026-12-22
 - Spec: [11 §7.4 e §11](../11-VISUAL-IDENTITY.md#11-movimento-e-transições), RF-03, issue 107
 - ADRs: [ADR-0005](../adr/0005-progresso-da-geracao.md); nenhum novo
