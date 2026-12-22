@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { cx } from "@/utils/cx";
 import { estaEmCurso, foiAceita } from "../andamento";
 import type { Fase, Skill, StatusFase, StatusTarefa, Tarefa } from "../tipos";
@@ -25,6 +25,9 @@ type PropsFaseDaTrilha = {
 
 export function FaseDaTrilha({ fase, proxima, aoMudarTarefa, formulario, children }: PropsFaseDaTrilha) {
     const aceita = foiAceita(fase);
+    // Só anima quem foi concluída com a tela aberta, não as que já chegaram assim.
+    const [statusAoAbrir] = useState(fase.status);
+    const acabouDeConcluir = fase.status === "completed" && statusAoAbrir !== "completed";
     const duracao = fase.estimatedWeeks === null ? "" : `, ${fase.estimatedWeeks} semanas`;
 
     return (
@@ -40,12 +43,17 @@ export function FaseDaTrilha({ fase, proxima, aoMudarTarefa, formulario, childre
                 {fase.order}
             </span>
             <article
+                data-entrada={acabouDeConcluir ? "concluida" : undefined}
                 className={cx(
-                    "flex min-w-0 flex-1 flex-col gap-4 rounded-[26px] border-2 px-5 py-6 text-md sm:px-7",
+                    "flex min-w-0 flex-1 flex-col gap-4 rounded-[26px] border-2 px-5 py-6 text-md transition-colors duration-[360ms] sm:px-7",
                     aceita ? "border-transparent bg-primary" : "border-dashed border-primary",
                 )}
             >
-                {formulario || (
+                {formulario ? (
+                    <div data-entrada="bloco" className="flex flex-col gap-4">
+                        {formulario}
+                    </div>
+                ) : (
                     <>
                         <header>
                             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
@@ -96,7 +104,7 @@ function TarefasRecolhidas({ fase }: PropsTarefasRecolhidas) {
             <summary className="w-fit cursor-pointer rounded font-semibold text-brand-secondary outline-focus-ring focus-visible:outline-3 focus-visible:outline-offset-2">
                 Ver as {fase.tasks.length} tarefas
             </summary>
-            <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-primary">
+            <ul data-entrada="bloco" className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-primary">
                 {fase.tasks.map((tarefa) => (
                     <li key={tarefa.id}>
                         {tarefa.title}

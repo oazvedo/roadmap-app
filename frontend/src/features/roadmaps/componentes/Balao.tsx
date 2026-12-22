@@ -11,6 +11,7 @@ export function Balao({ autor, children }: PropsBalao) {
 
     return (
         <div
+            data-entrada={ehDaPessoa ? "fala" : "resposta"}
             className={cx(
                 "max-w-[560px] rounded-[22px] px-5 py-3.5 text-md wrap-anywhere",
                 ehDaPessoa ? "self-end rounded-br-md bg-brand-solid text-white" : "self-start rounded-bl-md bg-secondary text-primary",

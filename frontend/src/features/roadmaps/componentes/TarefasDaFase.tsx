@@ -37,7 +37,7 @@ function PontosDasTarefas({ tarefas }: PropsPontosDasTarefas) {
                     <span
                         key={tarefa.id}
                         className={cx(
-                            "size-3.5 rounded-full",
+                            "size-3.5 rounded-full transition-colors duration-[220ms]",
                             tarefa.status === "done" && "bg-brand-solid",
                             tarefa.status === "skipped" && "border-2 border-primary",
                             estaAberta(tarefa) && "bg-quaternary",
@@ -76,7 +76,9 @@ function LinhaDaTarefa({ tarefa, aoMudar }: PropsLinhaDaTarefa) {
                 onChange={aoMarcar}
                 label={
                     <>
-                        <span className={foiDispensada ? "text-tertiary line-through" : "text-primary"}>{tarefa.title}</span>
+                        <span className={cx("transition-colors duration-[220ms]", foiDispensada ? "text-tertiary line-through" : "text-primary")}>
+                            {tarefa.title}
+                        </span>
                         {!tarefa.isRequired && <span className="text-tertiary"> (opcional)</span>}
                         {foiDispensada && <span className="text-tertiary"> (dispensada)</span>}
                     </>
