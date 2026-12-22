@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO roadmaps (\n            id, user_id, target_role, current_job_role, experience_years, current_stack,\n            weekly_hours, target_date, goals, status, prompt_version, provider, model,\n            created_at, updated_at\n         )\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Int2",
+        "Jsonb",
+        "Int2",
+        "Date",
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7110ed58984a546936a2cacb17a9799d7c8e83c6c1f2762a508ecdd072a3421e"
+}

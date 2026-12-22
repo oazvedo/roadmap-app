@@ -13,7 +13,7 @@ O endpoint `GET /health` serve como **exemplo de referência** da arquitetura: p
 
 ## Fora do escopo
 
-- Qualquer RF (cadastro, login, BYOK...). RF-01 é o próximo plano (`RF-01.md`), junto com ADR-0004 (banco e isolamento por usuário) e ADR-0006 (autenticação e sessão).
+- Qualquer RF (cadastro, login, BYOK...). RF-01 é o próximo plano ([`RF-01.md`](./RF-01.md)), junto com [ADR-0004](../adr/0004-banco-e-isolamento.md) (banco e isolamento por usuário) e [ADR-0006](../adr/0006-autenticacao-e-sessao.md) (autenticação e sessão).
 - Tabelas de domínio e migrations de negócio. A primeira migration nasce no RF-01.
 - Deploy e hospedagem.
 

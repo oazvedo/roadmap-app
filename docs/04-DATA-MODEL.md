@@ -12,6 +12,8 @@ erDiagram
     USER ||--o{ NOTE : "escreve"
     USER ||--o{ INTERVIEW_SESSION : "realiza"
     USER ||--o{ LLM_USAGE_LOG : "gera"
+    USER ||--o{ NOTIFICATION : "recebe"
+    USER ||--o{ NOTIFICATION_PREFERENCE : "escolhe"
 
     ROADMAP ||--|{ PHASE : "contém"
     PHASE ||--o{ TASK : "contém"
@@ -21,6 +23,7 @@ erDiagram
 
     NOTE }o--o{ TASK : "vinculada a (NOTE_TASK)"
     NOTE }o--o{ SKILL : "menciona (NOTE_SKILL)"
+    SKILL }o--o{ TASK : "avança com (SKILL_TASK)"
 
     SKILL ||--o{ SKILL_VALIDATION : "comprovada por"
     TASK ||--o{ BLOCKER : "pode ter"
@@ -56,7 +59,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar target_role
-        varchar current_role
+        varchar current_job_role
         varchar status
         varchar prompt_version
         timestamptz created_at
@@ -67,9 +70,11 @@ erDiagram
         int order_index
         varchar title
         text objective
+        jsonb topics
         varchar status
         int estimated_weeks
         timestamptz accepted_at
+        date due_date
         timestamptz completed_at
     }
     TASK {
@@ -80,6 +85,7 @@ erDiagram
         varchar type
         varchar status
         boolean is_required
+        varchar origin
         timestamptz completed_at
     }
     NOTE {
@@ -99,11 +105,16 @@ erDiagram
         uuid note_id FK
         uuid skill_id FK
     }
+    SKILL_TASK {
+        uuid skill_id FK
+        uuid task_id FK
+    }
     SKILL {
         uuid id PK
         uuid phase_id FK
         varchar name
         varchar category
+        varchar kind
         varchar status
         varchar status_source
         timestamptz evaluated_at
@@ -189,13 +200,18 @@ erDiagram
 |---|---|---|
 | id | UUID | PK |
 | email | VARCHAR(254) | NOT NULL, UNIQUE, lowercase |
-| password_hash | VARCHAR(255) | NULL se login social |
+| password_hash | VARCHAR(255) | NOT NULL (Argon2id, formato PHC; [ADR-0006](./adr/0006-autenticacao-e-sessao.md)) |
 | display_name | VARCHAR(120) | NULL |
-| locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
+| locale | VARCHAR(10) | NOT NULL, IN (`pt-BR`, `en`, `es`), default `pt-BR` (idioma dos textos da IA; RF-18) |
 | weekly_hours_default | SMALLINT | NULL, 1–60 |
+| current_job_role | VARCHAR(120) | NULL (cargo hoje; RF-18) |
+| experience_years | SMALLINT | NULL, 0–50 |
+| current_stack | JSONB | NULL, array de strings (máx. 20) |
 | consent_privacy_at | TIMESTAMPTZ | NOT NULL |
+| adult_confirmed_at | TIMESTAMPTZ | NOT NULL (confirmação de 18 anos ou mais) |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 | deleted_at | TIMESTAMPTZ | NULL (soft delete opcional antes da exclusão definitiva) |
+| tour_seen_at | TIMESTAMPTZ | NULL (tour geral concluído, pulado ou fechado; RF-16) |
 
 **Índices:** `UNIQUE(email)`.
 
@@ -205,7 +221,7 @@ erDiagram
 |---|---|---|
 | id | UUID | PK |
 | user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
-| provider | VARCHAR(30) | NOT NULL, IN (`anthropic`, `openai`, `xai`, `openai_compatible`) |
+| provider | VARCHAR(30) | NOT NULL, IN (`anthropic`, `openai`, `xai`, `gemini`, `openai_compatible`) |
 | model | VARCHAR(100) | NULL (usa padrão do provedor) |
 | base_url | VARCHAR(500) | NULL; obrigatório se `provider = openai_compatible`; apenas https |
 | api_key_ciphertext | BYTEA | NOT NULL |
@@ -232,12 +248,13 @@ erDiagram
 | id | UUID | PK |
 | user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
 | target_role | VARCHAR(120) | NOT NULL, 3–120 caracteres |
-| current_role | VARCHAR(120) | NOT NULL |
+| current_job_role | VARCHAR(120) | NOT NULL (`current_role` é palavra reservada do Postgres) |
 | experience_years | SMALLINT | NULL, 0–50 |
 | current_stack | JSONB | NULL, array de strings (máx. 20) |
 | weekly_hours | SMALLINT | NULL, 1–60 |
 | target_date | DATE | NULL, futura na criação |
 | goals | TEXT | NULL, ≤ 2.000 caracteres |
+| job_posting | TEXT | NULL, 100–8.000 caracteres (texto da vaga colado pela pessoa) |
 | language | VARCHAR(10) | NOT NULL, default `pt-BR` |
 | status | VARCHAR(20) | NOT NULL, IN (`draft`, `active`, `completed`, `archived`), default `draft` |
 | prompt_version | VARCHAR(20) | NOT NULL |
@@ -256,10 +273,14 @@ erDiagram
 | title | VARCHAR(160) | NOT NULL |
 | objective | TEXT | NOT NULL |
 | description | TEXT | NULL |
+| topics | JSONB | NOT NULL, default `[]`, array de strings (3–12 itens de até 120 caracteres) |
 | estimated_weeks | SMALLINT | NULL, 1–52 |
 | status | VARCHAR(20) | NOT NULL, IN (`proposed`, `accepted`, `in_progress`, `completed`, `rejected`), default `proposed` |
 | generated_by | VARCHAR(10) | NOT NULL, IN (`ai`, `user`) |
 | accepted_at | TIMESTAMPTZ | NULL |
+| started_at | TIMESTAMPTZ | NULL (quando virou a fase atual; RF-04) |
+| due_date | DATE | NULL (fim do prazo; preenchido em `started_at` e mudado por "Ajustar datas") |
+| overdue_dismissed_at | TIMESTAMPTZ | NULL ("Manter as datas"; volta a NULL quando `due_date` muda) |
 | completed_at | TIMESTAMPTZ | NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 
@@ -277,12 +298,17 @@ erDiagram
 | type | VARCHAR(20) | NOT NULL, IN (`study`, `project`, `practice`, `reading`, `leadership`, `other`) |
 | estimated_hours | NUMERIC(5,1) | NULL |
 | is_required | BOOLEAN | NOT NULL, default true |
+| origin | VARCHAR(20) | NOT NULL, IN (`roadmap`, `blocker`, `interview`), default `roadmap` |
+| origin_id | UUID | NULL (Blocker ou InterviewSession de onde veio, sem FK; a tarefa continua se a origem for apagada) |
+| origin_text | VARCHAR(500) | NULL (sugestão original, usada para não repetir) |
 | status | VARCHAR(20) | NOT NULL, IN (`todo`, `in_progress`, `done`, `skipped`), default `todo` |
 | started_at | TIMESTAMPTZ | NULL |
 | completed_at | TIMESTAMPTZ | NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 
-**Índices:** `UNIQUE(phase_id, order_index)`; `INDEX(phase_id, status)`.
+**Índices:** `UNIQUE(phase_id, order_index)`; `INDEX(phase_id, status)`; `UNIQUE(origin_id, origin_text) WHERE origin_id IS NOT NULL`.
+
+`origin_id` e `origin_text` são obrigatórios quando `origin` não é `roadmap`. Nesse caso, a tarefa nasce com `is_required = false` (RF-04). Sugestão com mais de 200 caracteres tem o título cortado e o texto inteiro em `description`.
 
 ### 2.6 Note
 
@@ -326,6 +352,7 @@ erDiagram
 | name | VARCHAR(160) | NOT NULL |
 | description | TEXT | NULL |
 | category | VARCHAR(30) | NULL, IN (`technical`, `architecture`, `leadership`, `communication`, `process`, `other`) |
+| kind | VARCHAR(10) | NOT NULL, IN (`hard`, `soft`), default `hard` (grupo exibido no checklist; `category` continua sendo o tema) |
 | status | VARCHAR(20) | NOT NULL, IN (`missing`, `in_progress`, `mastered`), default `missing` |
 | status_source | VARCHAR(10) | NOT NULL, IN (`ai`, `user`, `evidence`, `default`), default `default` |
 | ai_suggested_status | VARCHAR(20) | NULL (sugestão quando o usuário definiu manualmente) |
@@ -383,7 +410,7 @@ erDiagram
 | roadmap_id | UUID | FK → Roadmap.id, NOT NULL, ON DELETE CASCADE |
 | phase_id | UUID | FK → Phase.id, NULL, ON DELETE SET NULL |
 | type | VARCHAR(15) | NOT NULL, IN (`technical`, `behavioral`, `mixed`) |
-| level | VARCHAR(10) | NOT NULL, IN (`junior`, `mid`, `senior`, `lead`) |
+| level | VARCHAR(10) | NOT NULL, IN (`intern`, `junior`, `mid`, `senior`, `lead`) |
 | question_count | SMALLINT | NOT NULL, 3–15, default 5 |
 | status | VARCHAR(15) | NOT NULL, IN (`in_progress`, `completed`, `ended_early`), default `in_progress` |
 | overall_score | NUMERIC(3,2) | NULL, 1–5 |
@@ -439,7 +466,7 @@ erDiagram
 | prompt_version | VARCHAR(20) | NULL |
 | input_tokens / output_tokens | INT | NULL |
 | latency_ms | INT | NOT NULL |
-| status | VARCHAR(30) | NOT NULL (`ok` ou código de erro do RNF-14) |
+| status | VARCHAR(30) | NOT NULL (`ok`, `cancelled` ou código de erro do RNF-14) |
 | request_id | VARCHAR(64) | NULL |
 | created_at | TIMESTAMPTZ | NOT NULL |
 
@@ -465,17 +492,85 @@ Ver [10-PRACTICES.md §6](./10-PRACTICES.md#6-idempotência-obrigatória).
 **Restrições:** PK composta `(user_id, key)`.
 **Índices:** `INDEX(expires_at)` (limpeza periódica de chaves expiradas).
 
+### 2.17 Session (apoio à autenticação)
+
+Ver [ADR-0006](./adr/0006-autenticacao-e-sessao.md).
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| token_hash | BYTEA | NOT NULL, UNIQUE (SHA-256 do token do cookie; o token em si nunca é gravado) |
+| created_at | TIMESTAMPTZ | NOT NULL |
+| expires_at | TIMESTAMPTZ | NOT NULL (último uso + 24 h, nunca depois de created_at + 30 dias) |
+
+**Índices:** `UNIQUE(token_hash)`; `INDEX(user_id)`; `INDEX(expires_at)` (limpeza de sessões expiradas).
+
+### 2.18 LoginThrottle (apoio ao bloqueio de login)
+
+Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail, porque também registra tentativas para e-mails sem conta.
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| email_hash | BYTEA | PK (SHA-256 do e-mail normalizado) |
+| failure_count | SMALLINT | NOT NULL |
+| window_started_at | TIMESTAMPTZ | NOT NULL (primeira falha da janela de 15 min) |
+| blocked_until | TIMESTAMPTZ | NULL |
+
+**Regras:** login com sucesso apaga a linha; falha fora da janela reinicia a contagem; a 5ª falha dentro da janela define `blocked_until = agora + 15 min`.
+
+### 2.19 SkillTask (vínculo N:N, base do progresso individual da skill)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| skill_id | UUID | FK → Skill.id, ON DELETE CASCADE |
+| task_id | UUID | FK → Task.id, ON DELETE CASCADE |
+
+**Restrições:** PK composta `(skill_id, task_id)`. Regra de aplicação: skill e tarefa devem ser da mesma fase. **Índices:** `INDEX(task_id)`.
+
+**Regras:** o progresso da skill (RF-07) não é coluna: é calculado com as tarefas ligadas (`done` dividido por ligadas que não são `skipped`).
+
+### 2.20 Notification (RF-17)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| kind | VARCHAR(30) | NOT NULL, IN (`roadmap_ready`, `blocker_found`, `evidence_validated`, `key_rejected`, `key_limit`, `phase_deadline`, `phase_completed`, `diary_reminder`, `password_changed`) |
+| subject_id | UUID | NULL (roadmap, bloqueio, validação, fase ou configuração de IA do aviso) |
+| params | JSONB | NOT NULL, default `{}` (valores do texto, como o nome da skill; nunca trecho de nota nem chave) |
+| dedupe_key | VARCHAR(120) | NOT NULL (identifica o acontecimento) |
+| read_at | TIMESTAMPTZ | NULL |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+**Restrições:** `UNIQUE(user_id, dedupe_key)`, que garante um aviso por acontecimento.
+**Índices:** `INDEX(user_id, created_at DESC, id DESC)`; `INDEX(user_id) WHERE read_at IS NULL`; `INDEX(created_at)` (limpeza após 90 dias).
+
+### 2.21 NotificationPreference (RF-17)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| category | VARCHAR(20) | NOT NULL, IN (`blockers_skills`, `roadmap_phases`, `ai_key`, `diary_reminder`) |
+| in_app | BOOLEAN | NOT NULL |
+| email | BOOLEAN | NOT NULL |
+
+**Restrições:** PK composta `(user_id, category)`.
+
+**Regras:** sem linha, vale o padrão do RF-17. Segurança da conta não tem linha, porque não pode ser desligada.
+
 ---
 
 ## 3. Relacionamentos
 
 | Origem | Relação | Destino | Exclusão |
 |---|---|---|---|
-| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey | CASCADE |
+| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey, Session, Notification, NotificationPreference | CASCADE |
 | Roadmap | 1:N | Phase | CASCADE |
 | Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
 | Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |
 | Note | N:N | Skill (via NoteSkill) | CASCADE nos vínculos |
+| Skill | N:N | Task (via SkillTask) | CASCADE nos vínculos |
 | Skill | 1:N | SkillValidation | CASCADE |
 | Task / Skill | 1:N | Blocker | CASCADE |
 | InterviewSession | 1:N | InterviewMessage | CASCADE |
@@ -488,10 +583,11 @@ Roadmap:  draft -> active -> completed
                   active -> archived ; draft -> archived
 
 Phase:    proposed -> accepted -> in_progress -> completed
-          proposed -> rejected -> proposed (ao regenerar)
+          proposed -> rejected -> proposed (ao regenerar ou escrever a fase)
 
 Task:     todo -> in_progress -> done
           todo|in_progress -> skipped
+          done|skipped -> todo (até a fase ser concluída)
 
 Skill:    missing -> in_progress -> mastered (qualquer transição manual permitida)
 
@@ -501,8 +597,9 @@ InterviewSession: in_progress -> completed | ended_early
 ## 5. Regras de integridade
 
 1. Todo acesso filtra por `user_id` do usuário autenticado (RNF-09).
-2. Vínculos NoteTask/NoteSkill só entre registros do mesmo usuário.
+2. Vínculos NoteTask/NoteSkill só entre registros do mesmo usuário; SkillTask só entre registros da mesma fase.
 3. Fase N+1 só pode ser aceita se a fase N estiver `accepted`, `in_progress` ou `completed` (RF-04).
 4. `Skill.status_source = user` impede sobrescrita automática (RF-07).
 5. Exclusão de conta remove em cascata todas as entidades, inclusive `LlmProviderConfig` (RF-11).
-6. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).
+6. O fim das fases seguintes não é guardado: é calculado a partir do `due_date` da fase atual e das semanas estimadas (RF-04).
+7. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).

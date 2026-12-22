@@ -15,10 +15,10 @@
 **Artefatos SDD neste projeto**
 | Artefato | Onde |
 |---|---|
-| Visão e escopo | `docs/specs/01-VISION-AND-SCOPE.md` |
-| Requisitos funcionais + BDD | `docs/specs/02-FUNCTIONAL-SPECS.md` |
-| Requisitos não funcionais | `docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md` |
-| Modelo de dados | `docs/specs/04-DATA-MODEL.md` |
+| Visão e escopo | `docs/01-VISION-AND-SCOPE.md` |
+| Requisitos funcionais + BDD | `docs/02-FUNCTIONAL-SPECS.md` |
+| Requisitos não funcionais | `docs/03-NON-FUNCTIONAL-AND-SECURITY.md` |
+| Modelo de dados | `docs/04-DATA-MODEL.md` |
 | Plano técnico por feature | descrição do PR ou `docs/plans/RF-xx.md` |
 | Lista de tarefas por feature | checklist no PR |
 
@@ -117,14 +117,17 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | ADR | Decisão |
 |---|---|
 | ADR-0001 | Stack do app (frontend, backend, banco) |
-| ADR-0002 | Abstração de provedores de LLM e formato de saída estruturada |
-| ADR-0003 | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
-| ADR-0004 | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
-| ADR-0005 | Estratégia de streaming/progresso na geração de roadmap |
-| ADR-0006 | Autenticação e sessão |
-| ADR-0007 | Ferramenta de evals e provedor de referência para CI |
+| [ADR-0002](./adr/0002-idioma-do-codigo.md) | Idioma do código |
+| [ADR-0003](./adr/0003-criptografia-byok.md) | Criptografia BYOK (AES-256-GCM + envelope encryption, onde guardar a KEK) |
+| [ADR-0004](./adr/0004-banco-e-isolamento.md) | Armazenamento (banco relacional, ex.: PostgreSQL) e estratégia de isolamento por usuário |
+| [ADR-0005](./adr/0005-progresso-da-geracao.md) | Estratégia de streaming/progresso na geração de roadmap |
+| [ADR-0006](./adr/0006-autenticacao-e-sessao.md) | Autenticação e sessão |
+| [ADR-0007](./adr/0007-evals.md) | Ferramenta de evals e provedor de referência para CI |
 | ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
-| ADR-0009 | Identidade visual: paleta Sinal e layout hero |
+| [ADR-0009](./adr/0009-identidade-visual-sinal.md) | Identidade visual: paleta Sinal e layout hero (substituída pela ADR-0012) |
+| [ADR-0010](./adr/0010-provedores-llm.md) | Provedores de LLM: abstração, cliente HTTP e URL base |
+| [ADR-0011](./adr/0011-geracao-estruturada.md) | Geração estruturada: porta, modelos padrão e tentativas |
+| [ADR-0012](./adr/0012-identidade-visual-rampa.md) | Identidade visual: Rampa e paleta Azul-tinta e céu |
 
 **Template**
 ~~~markdown
@@ -191,7 +194,7 @@ flowchart LR
 
 **Etapa 3 — Plano**
 ~~~text
-Leia docs/specs/02-FUNCTIONAL-SPECS.md (RF-06) e docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md.
+Leia docs/02-FUNCTIONAL-SPECS.md (RF-06) e docs/03-NON-FUNCTIONAL-AND-SECURITY.md.
 Proponha um plano em fatias verticais. Para cada fatia, liste IDs atendidos, testes BDD/TDD e mudanças no modelo de dados.
 Não escreva código.
 ~~~
@@ -211,7 +214,7 @@ Respeite RNF-09 (isolamento por usuário) e RNF-13 (validação de schema).
 
 **Etapa 7 — Auditoria**
 ~~~text
-Audite o diff contra docs/specs/ usando o checklist do QG-03. Liste lacunas e desvios de escopo.
+Audite o diff contra docs/ usando o checklist do QG-03. Liste lacunas e desvios de escopo.
 ~~~
 
 ---
@@ -238,9 +241,9 @@ Audite o diff contra docs/specs/ usando o checklist do QG-03. Liste lacunas e de
 | Marco | Fatias | Resultado |
 |---|---|---|
 | M1 — Fundação | Setup do repo, CI com QG-01/QG-02, RF-01, ADR-0001/0004/0006 | App com login e pipeline de qualidade |
-| M2 — BYOK | RF-02, ADR-0002/0003 | Usuário configura e testa chave com segurança |
+| M2 — BYOK | RF-02, ADR-0003/0010 | Usuário configura e testa chave com segurança |
 | M3 — Roadmap | RF-03, RF-04, EVAL-01 | Roadmap gerado, revisado e aceito por fase |
-| M4 — Acompanhamento | RF-05, RF-06, EVAL-02 | Diário e detecção de bloqueios |
+| M4 — Acompanhamento | RF-13, RF-05, RF-06, EVAL-02 | Menu lateral, diário e detecção de bloqueios |
 | M5 — Skills | RF-07, RF-08, EVAL-03/04 | Checklist e validação por evidência |
-| M6 — Entrevista e portfólio | RF-09, RF-10, EVAL-05/06 | Preparação para entrevistas e resumo de portfólio |
-| M7 — LGPD e lançamento | RF-11, revisão de segurança, backups | MVP pronto para uso |
+| M6 — Entrevista, portfólio e painel | RF-09, RF-10, RF-12, EVAL-05/06 | Preparação para entrevistas, resumo de portfólio e painel inicial |
+| M7 — LGPD e lançamento | RF-11, RF-14 a RF-18, revisão de segurança, backups | MVP pronto para uso |

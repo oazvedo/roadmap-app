@@ -1,0 +1,71 @@
+use domain::ia::ErroIa;
+use domain::roadmaps::{ErroConteudoRoadmap, ErroPedidoRoadmap, ErroTrilha};
+use domain::usuarios::ErroUsuario;
+
+use crate::ia::ErroLlm;
+
+use super::ErroRepositorio;
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ErroAplicacao {
+    #[error(transparent)]
+    Validacao(#[from] ErroUsuario),
+    #[error(transparent)]
+    ValidacaoIa(#[from] ErroIa),
+    #[error(transparent)]
+    TesteChaveFalhou(ErroLlm),
+    #[error("Nenhuma chave de IA configurada.")]
+    ConfigIaNaoEncontrada,
+    #[error("Configure sua chave de IA para continuar")]
+    IaNaoConfigurada,
+    #[error(transparent)]
+    PedidoRoadmap(#[from] ErroPedidoRoadmap),
+    #[error(transparent)]
+    Trilha(#[from] ErroTrilha),
+    #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]
+    OutroRoadmapAtivo,
+    #[error("Revise a {0}.")]
+    ConteudoFase(#[from] ErroConteudoRoadmap),
+    #[error("Há uma tarefa ou skill que não é desta fase.")]
+    ItemDeOutraFase,
+    #[error("A instrução pode ter até 500 caracteres.")]
+    InstrucaoLonga,
+    #[error("Esta fase mudou em outra aba. Compare com o que você escreveu antes de salvar.")]
+    FaseMudou,
+    #[error("Informe o modelo nas configurações de IA.")]
+    ModeloNaoInformado,
+    #[error("{}", .0.mensagem_em_uso())]
+    FalhaIa(ErroLlm),
+    #[error("Não foi possível gerar o roadmap. Tente novamente.")]
+    GeracaoFalhou,
+    #[error("Já existe um roadmap sendo gerado. Espere terminar para gerar outro.")]
+    GeracaoEmAndamento,
+    #[error("Envie o cabeçalho Idempotency-Key com um UUID.")]
+    ChaveIdempotenciaInvalida,
+    #[error("Este pedido ainda está sendo processado.")]
+    RequisicaoEmAndamento,
+    #[error("Esta Idempotency-Key já foi usada em outro pedido.")]
+    ChaveIdempotenciaReutilizada,
+    #[error("Roadmap não encontrado.")]
+    RoadmapNaoEncontrado,
+    #[error("Página inválida: comece em 1 e peça até 100 itens.")]
+    PaginacaoInvalida,
+    #[error("É preciso aceitar a Política de Privacidade.")]
+    AceitePrivacidadeObrigatorio,
+    #[error("Este e-mail já está em uso")]
+    EmailEmUso,
+    #[error("E-mail ou senha incorretos.")]
+    CredenciaisInvalidas,
+    #[error("Muitas tentativas sem sucesso. Por segurança, o login está bloqueado por 15 minutos.")]
+    LoginBloqueado,
+    #[error("Faça login para continuar.")]
+    NaoAutenticado,
+    #[error("Erro inesperado: {0}")]
+    Inesperado(String),
+}
+
+impl From<ErroRepositorio> for ErroAplicacao {
+    fn from(erro: ErroRepositorio) -> Self {
+        Self::Inesperado(erro.to_string())
+    }
+}

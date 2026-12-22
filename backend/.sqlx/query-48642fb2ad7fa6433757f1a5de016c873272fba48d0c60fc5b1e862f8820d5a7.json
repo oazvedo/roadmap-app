@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE skills SET name = $3, category = $4, kind = $5, updated_at = $6\n         WHERE id = $1 AND phase_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "48642fb2ad7fa6433757f1a5de016c873272fba48d0c60fc5b1e862f8820d5a7"
+}

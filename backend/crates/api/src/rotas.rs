@@ -1,15 +1,19 @@
 use axum::Router;
 use axum::body::Body;
-use axum::http::{HeaderValue, Method, Request, header};
-use axum::routing::get;
+use axum::http::{HeaderName, HeaderValue, Method, Request, header};
+use axum::middleware::from_fn_with_state;
+use axum::routing::{get, post, put};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
 
-use crate::endpoints::saude;
+use crate::endpoints::{autenticacao, ia, roadmaps, saude};
 use crate::estado_app::EstadoApp;
+use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
+use crate::middlewares::autenticar::autenticar;
+use crate::middlewares::conferir_origem::conferir_origem;
 
 const CABECALHO_ID_REQUISICAO: &str = "x-request-id";
 
@@ -23,12 +27,63 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(camada_de_log)
         .layer(PropagateRequestIdLayer::x_request_id())
-        .layer(criar_camada_cors(origem_cors));
+        .layer(criar_camada_cors(origem_cors.clone()))
+        .layer(from_fn_with_state(origem_cors, conferir_origem));
+
+    let rotas_autenticadas = Router::new()
+        .route("/auth/me", get(autenticacao::handlers::usuario_atual))
+        .route(
+            "/ai-config",
+            get(ia::handlers::obter)
+                .put(ia::handlers::salvar)
+                .delete(ia::handlers::remover),
+        )
+        .route(
+            "/roadmaps",
+            get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
+        )
+        .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
+        .merge(rotas_da_trilha())
+        .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     Router::new()
         .route("/health", get(saude::handlers::verificar_saude))
+        .route("/auth/signup", post(autenticacao::handlers::cadastrar))
+        .route("/auth/login", post(autenticacao::handlers::entrar))
+        .route("/auth/logout", post(autenticacao::handlers::sair))
+        .merge(rotas_autenticadas)
         .layer(camadas_http)
         .with_state(estado)
+}
+
+fn rotas_da_trilha() -> Router<EstadoApp> {
+    Router::new()
+        .route("/roadmaps/{id}/phases/order", put(roadmaps::edicao::reordenar))
+        .route("/roadmaps/{id}/phases/{fase_id}", put(roadmaps::edicao::editar))
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/manual",
+            put(roadmaps::edicao::escrever),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/accept",
+            post(roadmaps::fases::aceitar),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/reject",
+            post(roadmaps::fases::rejeitar),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/regenerate",
+            post(roadmaps::regeneracao::regenerar),
+        )
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/complete",
+            post(roadmaps::fases::concluir),
+        )
+        .route(
+            "/roadmaps/{id}/tasks/{tarefa_id}/status",
+            put(roadmaps::tarefas::mudar_status),
+        )
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {
@@ -56,6 +111,16 @@ fn ler_id_requisicao(requisicao: &Request<Body>) -> String {
 fn criar_camada_cors(origem: HeaderValue) -> CorsLayer {
     CorsLayer::new()
         .allow_origin(origem)
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
-        .allow_headers([header::CONTENT_TYPE])
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+        ])
+        .allow_credentials(true)
+        .allow_headers([
+            header::CONTENT_TYPE,
+            HeaderName::from_static(CABECALHO_IDEMPOTENCIA),
+        ])
 }

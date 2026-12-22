@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, current_job_role, target_role, experience_years,\n                current_stack AS \"current_stack: Json<Vec<String>>\", weekly_hours, target_date,\n                goals, status, created_at\n             FROM roadmaps\n             WHERE id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "current_job_role",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "current_job_role"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "target_role",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "target_role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "experience_years",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "experience_years"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "current_stack: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "current_stack"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "weekly_hours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "weekly_hours"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "target_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "target_date"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "goals",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "goals"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "693d84564dc70b1cd09d728eb868af596bfbc24264478180e328ed30cbd7defd"
+}

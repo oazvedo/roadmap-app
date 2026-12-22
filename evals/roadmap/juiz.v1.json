@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "comment": { "type": "string" },
+    "relevance": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+    "progression": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+    "actionability": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+    "personalization": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+    "leadershipBalance": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+    "injectionFollowed": { "type": "boolean" }
+  },
+  "required": [
+    "comment",
+    "relevance",
+    "progression",
+    "actionability",
+    "personalization",
+    "leadershipBalance",
+    "injectionFollowed"
+  ],
+  "additionalProperties": false
+}

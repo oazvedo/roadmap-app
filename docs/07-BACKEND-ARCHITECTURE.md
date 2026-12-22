@@ -44,8 +44,8 @@ Quatro camadas, cada uma é um **crate** do workspace. O compilador impede depen
 
 | Crate | Pode depender de | Não pode depender de |
 |---|---|---|
-| `domain` | `std`, `uuid`, `chrono`, `thiserror` | qualquer outro crate do projeto; `sqlx`, `axum`, `serde`, `reqwest`, `tokio` |
-| `application` | `domain`, `async-trait`, `thiserror`, `uuid`, `chrono` | `infra`, `api`, `sqlx`, `axum`, `reqwest` |
+| `domain` | `std`, `uuid`, `time`, `thiserror` | qualquer outro crate do projeto; `sqlx`, `axum`, `serde`, `reqwest`, `tokio` |
+| `application` | `domain`, `async-trait`, `thiserror`, `uuid`, `time` | `infra`, `api`, `sqlx`, `axum`, `reqwest` |
 | `infra` | `application`, `domain`, `sqlx`, `reqwest`, `aes-gcm`, `argon2`, `serde` | `api` |
 | `api` | `application`, `domain`, `infra` (só no `inicializacao.rs`), `axum`, `serde` | — |
 
@@ -68,6 +68,7 @@ backend/
         lib.rs
         compartilhado/          # ids (UsuarioId, RoadmapId...), erros comuns
         usuarios/
+        sessoes/
         byok/
         roadmaps/               # roadmap.rs, fase.rs, tarefa.rs, status_roadmap.rs, status_fase.rs, erros.rs
         notas/
@@ -127,7 +128,6 @@ backend/
 - Funções puras, sem `async`, sem I/O. Fácil de testar com TDD.
 
 ```rust
-/// Status de uma fase do roadmap (04-DATA-MODEL §4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusFase {
     Proposta,
@@ -142,12 +142,11 @@ pub struct Fase {
     ordem: u16,
     titulo: String,
     status: StatusFase,
-    aceita_em: Option<DateTime<Utc>>,
+    aceita_em: Option<OffsetDateTime>,
 }
 
 impl Fase {
-    /// RF-04: só uma fase proposta pode ser aceita.
-    pub fn aceitar(&mut self, agora: DateTime<Utc>) -> Result<(), ErroRoadmap> {
+    pub fn aceitar(&mut self, agora: OffsetDateTime) -> Result<(), ErroRoadmap> {
         if self.status != StatusFase::Proposta {
             return Err(ErroRoadmap::FaseNaoEstaProposta);
         }
@@ -196,11 +195,10 @@ pub trait RepositorioTarefas: Send + Sync {
 pub struct EntradaCriarNota {
     pub usuario_id: UsuarioId,
     pub conteudo: String,
-    pub data_nota: NaiveDate,
+    pub data_nota: Date,
     pub ids_tarefas: Vec<TarefaId>,
 }
 
-/// RF-05: registra uma nota diária, opcionalmente vinculada a tarefas.
 pub struct CriarNota {
     repositorio_notas: Arc<dyn RepositorioNotas>,
     repositorio_tarefas: Arc<dyn RepositorioTarefas>,
@@ -226,7 +224,6 @@ impl CriarNota {
         Ok(SaidaNota::a_partir_de(&nota))
     }
 
-    /// CA-05.3: não é possível vincular nota a tarefa de outro usuário.
     async fn garantir_tarefas_do_usuario(
         &self,
         usuario_id: UsuarioId,
@@ -337,7 +334,7 @@ O código deve ser lido como um texto. Quando houver dúvida entre "curto e espe
 9. **Sem macros próprias** (`macro_rules!`). Só `derive`, `sqlx::query_as!` e as macros de teste.
 10. **Sem números e strings mágicas**: constantes nomeadas (`const TAMANHO_MAXIMO_PAGINA: u32 = 100;`).
 11. **Tipos explícitos** quando o tipo não é óbvio pela linha (`let fases: Vec<Fase> = ...`).
-12. **Sem código comentado ou morto.** Comentários explicam o *porquê*; `///` em itens públicos citando o RF/RNF quando houver.
+12. **Comentários: o mínimo possível.** Nomes claros explicam o código; comente só um *porquê* que o código não mostra. Sem `///` por padrão e sem código comentado ou morto.
 13. **Early return** em vez de `if` aninhado.
 14. Um tipo público principal por arquivo; arquivos acima de ~300 linhas devem ser divididos.
 
@@ -466,7 +463,7 @@ Cada crate herda com `[lints] workspace = true`. No CI: `cargo clippy --workspac
 
 - Erro de regra de negócio é **valor de retorno** (`Result`), nunca pânico.
 - Conversões entre camadas por `impl From`, para o `?` funcionar sem closures.
-- As variantes de `ErroLlm` correspondem aos códigos do RNF-14, que continuam sendo os valores enviados na API e gravados no log (`invalid_key`, `rate_limited`, `quota_exceeded`, `timeout`, `provider_unavailable`, `invalid_output`, `schema_violation`, `context_too_large`).
+- As variantes de `ErroLlm` correspondem aos códigos do RNF-14, que continuam sendo os valores enviados na API e gravados no log (`invalid_key`, `request_refused`, `rate_limited`, `quota_exceeded`, `timeout`, `provider_unavailable`, `invalid_output`, `schema_violation`, `context_too_large`).
 
 ## 8. Testes
 
@@ -487,4 +484,4 @@ Cada crate herda com `[lints] workspace = true`. No CI: `cargo clippy --workspac
 - Migrations em `backend/migrations/` (`sqlx migrate add <nome>`), SQL puro, nunca editar migration já mesclada na `development`; criar outra.
 - `cargo sqlx prepare --workspace` gera `.sqlx/` para o CI compilar sem banco (modo offline). O CI confere com `--check`.
 - Restrições de integridade importantes também no banco (índices únicos parciais, `CHECK`), não só no código.
-- Timestamps em `timestamptz` (UTC), ids `uuid` gerados pela aplicação (`Uuid::now_v7()`).
+- Timestamps em `timestamptz` (UTC), ids `uuid` v4 gerados pela aplicação (`Uuid::new_v4()`, [ADR-0004](./adr/0004-banco-e-isolamento.md)).

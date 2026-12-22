@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
 import { BadgeWithDot } from "@/components/base/badges/badges";
@@ -6,8 +7,8 @@ import type { Saude } from "../tipos";
 
 export function PaginaInicial() {
     return (
-        <section className="flex flex-col gap-6">
-            <h1 className="text-display-xs font-semibold text-primary">Status do sistema</h1>
+        <section className="flex flex-col gap-5">
+            <CabecalhoPagina titulo="Status do sistema" />
             <ConteudoSaude />
         </section>
     );
@@ -37,7 +38,7 @@ type PropsListaServicos = {
 
 function ListaServicos({ saude }: PropsListaServicos) {
     return (
-        <ul className="divide-y divide-secondary rounded-xl border border-secondary">
+        <ul className="divide-y divide-secondary rounded-[26px] bg-primary px-7 py-3">
             <ItemServico nome="API" estaDisponivel />
             <ItemServico nome="Banco de dados" estaDisponivel={saude.database === "ok"} />
         </ul>
@@ -50,12 +51,12 @@ type PropsItemServico = {
 };
 
 function ItemServico({ nome, estaDisponivel }: PropsItemServico) {
-    const cor = estaDisponivel ? "success" : "error";
+    const cor = estaDisponivel ? "brand" : "error";
     const texto = estaDisponivel ? "Disponível" : "Indisponível";
 
     return (
-        <li className="flex items-center justify-between px-4 py-3">
-            <span className="text-md font-medium text-secondary">{nome}</span>
+        <li className="flex items-center justify-between py-3">
+            <span className="text-md text-primary">{nome}</span>
             <BadgeWithDot color={cor}>{texto}</BadgeWithDot>
         </li>
     );

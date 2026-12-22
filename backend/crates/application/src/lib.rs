@@ -1,3 +1,7 @@
 //! Camada de aplicação: casos de uso, DTOs e portas (traits) que a `infra` implementa (docs/07 §4.2).
 
+pub mod autenticacao;
+pub mod compartilhado;
+pub mod ia;
+pub mod roadmaps;
 pub mod saude;

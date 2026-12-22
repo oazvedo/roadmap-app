@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Button } from "@/components/base/buttons/button";
+import { useGerarRoadmap } from "../hooks/use-gerar-roadmap";
+import { resumirDuracao } from "../resumo";
+import type { Detalhes, Roadmap } from "../tipos";
+import { DETALHES_VAZIOS, montarPedido, validarCargoAlvo, validarCargoAtual } from "../validacao";
+import { Balao } from "./Balao";
+import { CampoResposta } from "./CampoResposta";
+import { FalhaGeracao } from "./FalhaGeracao";
+import { FormularioDetalhes } from "./FormularioDetalhes";
+import { ProgressoGeracao } from "./ProgressoGeracao";
+
+type Etapa = "cargo-atual" | "cargo-alvo" | "convite" | "detalhes" | "geracao";
+
+export function ConversaRoadmap() {
+    const [etapa, setEtapa] = useState<Etapa>("cargo-atual");
+    const [cargoAtual, setCargoAtual] = useState("");
+    const [cargoAlvo, setCargoAlvo] = useState("");
+    const [detalhes, setDetalhes] = useState<Detalhes>(DETALHES_VAZIOS);
+    const geracao = useGerarRoadmap();
+    const respondeuCargoAtual = etapa !== "cargo-atual";
+    const respondeuCargoAlvo = respondeuCargoAtual && etapa !== "cargo-alvo";
+
+    function aoResponderCargoAtual(resposta: string) {
+        setCargoAtual(resposta);
+        setEtapa("cargo-alvo");
+    }
+
+    function aoResponderCargoAlvo(resposta: string) {
+        setCargoAlvo(resposta);
+        setEtapa("convite");
+    }
+
+    function aoDetalhar() {
+        setEtapa("detalhes");
+    }
+
+    function aoCriarComDetalhes() {
+        gerar(detalhes);
+    }
+
+    function aoCriarSemDetalhes() {
+        setDetalhes(DETALHES_VAZIOS);
+        gerar(DETALHES_VAZIOS);
+    }
+
+    function gerar(detalhesDoPedido: Detalhes) {
+        setEtapa("geracao");
+        geracao.gerar(montarPedido(cargoAtual, cargoAlvo, detalhesDoPedido));
+    }
+
+    function aoCancelar() {
+        geracao.cancelar();
+        setEtapa("detalhes");
+    }
+
+    function aoMudarRespostas() {
+        geracao.cancelar();
+        setEtapa("cargo-atual");
+    }
+
+    return (
+        <section aria-label="Conversa" className="flex flex-col gap-5 rounded-[26px] bg-primary px-5 py-6.5 sm:px-7">
+            <div className="flex min-h-[430px] flex-col gap-3.5">
+                <Balao autor="ia">Qual é o seu cargo hoje? Pode contar do seu jeito.</Balao>
+                {respondeuCargoAtual && <Balao autor="pessoa">{cargoAtual}</Balao>}
+                {respondeuCargoAtual && <Balao autor="ia">E qual cargo você quer alcançar?</Balao>}
+                {respondeuCargoAlvo && <Balao autor="pessoa">{cargoAlvo}</Balao>}
+                {etapa === "convite" && <ConviteDetalhes aoCriar={aoCriarSemDetalhes} aoDetalhar={aoDetalhar} />}
+                {etapa === "detalhes" && (
+                    <FormularioDetalhes detalhes={detalhes} aoMudar={setDetalhes} aoCriar={aoCriarComDetalhes} aoPular={aoCriarSemDetalhes} />
+                )}
+                {geracao.estaGerando && <ProgressoGeracao aoCancelar={aoCancelar} />}
+                {geracao.erro && <FalhaGeracao erro={geracao.erro} aoTentarDeNovo={geracao.tentarDeNovo} aoMudarRespostas={aoMudarRespostas} />}
+                {geracao.roadmap && <ResumoDoRascunho roadmap={geracao.roadmap} />}
+            </div>
+            {etapa === "cargo-atual" && (
+                <CampoResposta
+                    key="cargo-atual"
+                    rotulo="Seu cargo hoje"
+                    exemplo="Dev Pleno, 4 anos com Java"
+                    valorInicial={cargoAtual}
+                    validar={validarCargoAtual}
+                    aoResponder={aoResponderCargoAtual}
+                />
+            )}
+            {etapa === "cargo-alvo" && (
+                <CampoResposta
+                    key="cargo-alvo"
+                    rotulo="Cargo que você quer"
+                    exemplo="Tech Lead"
+                    valorInicial={cargoAlvo}
+                    validar={validarCargoAlvo}
+                    aoResponder={aoResponderCargoAlvo}
+                />
+            )}
+        </section>
+    );
+}
+
+type PropsConviteDetalhes = {
+    aoCriar: () => void;
+    aoDetalhar: () => void;
+};
+
+function ConviteDetalhes({ aoCriar, aoDetalhar }: PropsConviteDetalhes) {
+    return (
+        <Balao autor="ia">
+            Quer detalhar? Experiência, horas por semana e prazo deixam as fases mais realistas.
+            <div className="mt-3.5 flex flex-wrap gap-2.5">
+                <Button size="md" onClick={aoCriar}>
+                    Criar o roadmap agora
+                </Button>
+                <Button color="secondary" size="md" onClick={aoDetalhar}>
+                    Detalhar
+                </Button>
+            </div>
+        </Balao>
+    );
+}
+
+type PropsResumoDoRascunho = {
+    roadmap: Roadmap;
+};
+
+function ResumoDoRascunho({ roadmap }: PropsResumoDoRascunho) {
+    return (
+        <div role="status" className="flex flex-col">
+            <Balao autor="ia">
+                <strong className="font-semibold">Seu rascunho está pronto:</strong> {resumirDuracao(roadmap)}.
+                <div className="mt-3.5">
+                    <Button size="md" href={`/roadmap/${roadmap.id}`}>
+                        Ver o meu roadmap
+                    </Button>
+                </div>
+            </Balao>
+        </div>
+    );
+}

@@ -78,6 +78,8 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       API_PORT: 8080
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-30}
       RUST_LOG: ${RUST_LOG:-info}
     ports:
       - "${API_PORT:-8080}:8080"
@@ -131,7 +133,8 @@ DATABASE_URL=postgres://roadmap:change-me@localhost:5432/roadmap
 # API
 API_PORT=8080
 CORS_ALLOWED_ORIGIN=http://localhost:5173
-SESSION_SECRET=change-me-with-64-random-bytes
+SESSION_TTL_HOURS=24
+SESSION_MAX_DAYS=30
 
 # BYOK (RNF-01): chave mestra (KEK) em base64, 32 bytes. Nunca reaproveitar entre ambientes.
 KEK_BASE64=
@@ -144,7 +147,7 @@ RUST_LOG=info
 VITE_API_BASE_URL=http://localhost:8080
 ```
 
-- Gerar uma KEK local: `openssl rand -base64 32`.
+- Gerar uma KEK local: `openssl rand -base64 32`. A API **não sobe** sem `KEK_BASE64` válida (base64 de 32 bytes); o banco (`docker compose up -d db`) sobe sem ela.
 - A KEK de produção fica no secret manager da hospedagem, nunca em arquivo.
 - Chave de LLM para evals no CI fica em *secret* do GitHub, nunca é chave BYOK de usuário (QG-04).
 

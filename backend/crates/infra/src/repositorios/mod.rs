@@ -1,0 +1,21 @@
+mod consulta_roadmaps_postgres;
+mod conteudo_da_fase;
+mod erro;
+mod registro_uso_llm_postgres;
+mod repositorio_bloqueios_login_postgres;
+mod repositorio_configs_llm_postgres;
+mod repositorio_idempotencia_postgres;
+mod repositorio_roadmaps_postgres;
+mod repositorio_sessoes_postgres;
+mod repositorio_trilha_postgres;
+mod repositorio_usuarios_postgres;
+
+pub use consulta_roadmaps_postgres::ConsultaRoadmapsPostgres;
+pub use registro_uso_llm_postgres::RegistroUsoLlmPostgres;
+pub use repositorio_bloqueios_login_postgres::RepositorioBloqueiosLoginPostgres;
+pub use repositorio_configs_llm_postgres::RepositorioConfigsLlmPostgres;
+pub use repositorio_idempotencia_postgres::RepositorioIdempotenciaPostgres;
+pub use repositorio_roadmaps_postgres::RepositorioRoadmapsPostgres;
+pub use repositorio_sessoes_postgres::RepositorioSessoesPostgres;
+pub use repositorio_trilha_postgres::RepositorioTrilhaPostgres;
+pub use repositorio_usuarios_postgres::RepositorioUsuariosPostgres;

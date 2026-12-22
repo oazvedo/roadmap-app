@@ -4,7 +4,7 @@
 
 ## 1. O que é este kit
 
-Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok etc.), então a operação não tem custo de API para o dono do app.
+Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok, Google/Gemini etc.), então a operação não tem custo de API para o dono do app.
 
 A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenciar os IDs definidos aqui (`RF-xx`, `RNF-xx`, `CA-xx`, `QG-xx`).
 
@@ -14,7 +14,7 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 |---|---|---|
 | [00-INDEX.md](./00-INDEX.md) | Visão geral do kit e como usar | Início de qualquer sessão |
 | [01-VISION-AND-SCOPE.md](./01-VISION-AND-SCOPE.md) | Visão, personas, escopo do MVP, fora de escopo, métricas | Antes de planejar qualquer feature |
-| [02-FUNCTIONAL-SPECS.md](./02-FUNCTIONAL-SPECS.md) | Requisitos funcionais RF-01 a RF-11, critérios de aceite e cenários BDD (Gherkin) | Ao especificar/implementar uma feature |
+| [02-FUNCTIONAL-SPECS.md](./02-FUNCTIONAL-SPECS.md) | Requisitos funcionais RF-01 a RF-18, critérios de aceite e cenários BDD (Gherkin) | Ao especificar/implementar uma feature |
 | [03-NON-FUNCTIONAL-AND-SECURITY.md](./03-NON-FUNCTIONAL-AND-SECURITY.md) | RNF-xx: segurança BYOK, performance, privacidade, abstração de LLM | Em toda feature que toca chave, dados ou LLM |
 | [04-DATA-MODEL.md](./04-DATA-MODEL.md) | Entidades, campos, restrições, índices e diagrama ER | Ao criar/alterar schema ou migrations |
 | [05-QUALITY-GATES.md](./05-QUALITY-GATES.md) | Quality Gates QG-01 a QG-04, comandos e critérios de bloqueio | Antes de commit, em PR e antes do merge |
@@ -23,8 +23,8 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 | [08-FRONTEND-ARCHITECTURE.md](./08-FRONTEND-ARCHITECTURE.md) | React + Untitled UI, arquitetura baseada em features, guia de legibilidade, testes | Ao escrever ou revisar código do frontend |
 | [09-ENVIRONMENT-AND-DOCKER.md](./09-ENVIRONMENT-AND-DOCKER.md) | WSL, Postgres no Docker, `.env`, comandos do dia a dia | Ao configurar o ambiente ou rodar o projeto |
 | [10-PRACTICES.md](./10-PRACTICES.md) | Git, tamanho de PR, paginação, idempotência, template de PR, ADRs e fluxo | Em todo PR |
-| [11-VISUAL-IDENTITY.md](./11-VISUAL-IDENTITY.md) | Paleta Sinal, tipografia, componentes e layout das telas públicas | Ao desenhar ou implementar qualquer tela |
-| [adr/](./adr/) | Architecture Decision Records (ADR-0001: stack e arquitetura; ADR-0002: código em português; ADR-0009: identidade visual) | Antes de mudar tecnologia, padrão ou estrutura |
+| [11-VISUAL-IDENTITY.md](./11-VISUAL-IDENTITY.md) | Identidade Rampa: paleta, tipografia, componentes e layout das telas | Ao desenhar ou implementar qualquer tela |
+| [adr/](./adr/) | Architecture Decision Records (ADR-0001: stack e arquitetura; ADR-0002: código em português; ADR-0004: banco e isolamento; ADR-0006: autenticação e sessão; ADR-0012: identidade visual, substitui a ADR-0009; ADR-0003: criptografia BYOK; ADR-0010: provedores de LLM; ADR-0005: progresso da geração; ADR-0007: evals; ADR-0011: geração estruturada) | Antes de mudar tecnologia, padrão ou estrutura |
 
 ## 3. Convenções de IDs
 
@@ -40,21 +40,10 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 
 ## 4. Como usar no fluxo SDD
 
-### 4.1 Preparar o repositório
+### 4.1 Onde fica cada coisa
 
-1. Copie esta pasta para o repositório em `/docs/specs/`.
-2. Crie `/docs/adr/` para os ADRs e `/evals/` para os datasets de avaliação de IA.
-3. Adicione um arquivo de instruções para o agente na raiz, por exemplo `CLAUDE.md` (Claude Code) ou `.cursor/rules/specs.mdc` (Cursor), apontando para as specs:
-
-~~~markdown
-## Regras de desenvolvimento
-- Antes de implementar qualquer feature, leia /docs/specs/00-INDEX.md e o arquivo de spec correspondente.
-- A spec é a fonte da verdade. Se o código precisar divergir, atualize a spec PRIMEIRO e registre a mudança.
-- Toda implementação deve citar os IDs (RF-xx, RNF-xx, CA-xx) no PR.
-- Não implemente nada listado como "Fora de escopo" em 01-VISION-AND-SCOPE.md.
-- Siga os Quality Gates de /docs/specs/05-QUALITY-GATES.md.
-- Módulos críticos (criptografia BYOK, parser/validador de resposta de LLM, regras de progresso e validação de skills) são desenvolvidos com TDD.
-~~~
+- Specs em `docs/`, ADRs em `docs/adr/`, planos em `docs/plans/` e datasets de avaliação de IA em `evals/`.
+- As regras para agentes de código estão no `CLAUDE.md`, na raiz.
 
 ### 4.2 Ciclo por feature (resumo)
 
@@ -72,7 +61,7 @@ O passo a passo detalhado está em [06-METHODOLOGY-AND-WORKFLOW.md](./06-METHODO
 
 **Planejar uma feature**
 ~~~text
-Leia /docs/specs/02-FUNCTIONAL-SPECS.md (RF-03) e /docs/specs/03-NON-FUNCTIONAL-AND-SECURITY.md.
+Leia docs/02-FUNCTIONAL-SPECS.md (RF-03) e docs/03-NON-FUNCTIONAL-AND-SECURITY.md.
 Gere um plano de implementação em fatias verticais, listando para cada passo os IDs RF/CA/RNF atendidos,
 os testes BDD/TDD a escrever e os arquivos do modelo de dados afetados. Não escreva código ainda.
 ~~~
@@ -85,7 +74,7 @@ Cada teste deve ter no nome o ID do cenário. Não implemente a feature ainda; o
 
 **Auditar conformidade com a spec**
 ~~~text
-Compare o diff atual com /docs/specs/. Liste: requisitos atendidos, critérios de aceite sem teste,
+Compare o diff atual com docs/. Liste: requisitos atendidos, critérios de aceite sem teste,
 divergências entre código e spec e qualquer funcionalidade fora de escopo. Responda no formato do checklist QG-03.
 ~~~
 
@@ -93,10 +82,13 @@ divergências entre código e spec e qualquer funcionalidade fora de escopo. Res
 
 | Ordem | Fatia | Requisitos |
 |---|---|---|
-| 1 | Conta, autenticação e LGPD | RF-01, RF-11 |
+| 1 | Conta e autenticação | RF-01 |
 | 2 | Configuração BYOK e teste de chave | RF-02, RNF-01 a RNF-05 |
 | 3 | Geração de roadmap e aceite por fase | RF-03, RF-04 |
-| 4 | Notas diárias e detecção de bloqueios | RF-05, RF-06 |
+| 4 | Menu lateral, notas diárias e detecção de bloqueios | RF-13, RF-05, RF-06 |
 | 5 | Checklist de skills e validação por evidência | RF-07, RF-08 |
 | 6 | Entrevista simulada e feedback | RF-09 |
 | 7 | Resumo de portfólio por fase | RF-10 |
+| 8 | Painel e primeiros passos | RF-12 |
+| 9 | Perfil, tour guiado, notificações e toasts (os toasts de cada tela entram com a fatia dela) | RF-18, RF-16, RF-17 |
+| 10 | Exportação e exclusão de dados, antes de abrir o app a outras pessoas | RF-11 |

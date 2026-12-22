@@ -1,6 +1,6 @@
 # 08 — Arquitetura do Frontend (React)
 
-> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack), [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português) e [ADR-0009](./adr/0009-identidade-visual-sinal.md) (identidade visual).
+> Decisões registradas em [ADR-0001](./adr/0001-stack.md) (stack), [ADR-0002](./adr/0002-idioma-do-codigo.md) (código em português) e [ADR-0012](./adr/0012-identidade-visual-rampa.md) (identidade visual).
 > Cores, tipografia, componentes e layout das telas seguem [11 — Identidade Visual](./11-VISUAL-IDENTITY.md).
 > Arquitetura **baseada em features** (*feature-based architecture*): o código é agrupado pelo que ele faz para o usuário (roadmaps, notas, skills...), não pelo tipo de arquivo.
 
@@ -13,7 +13,7 @@
 | UI | React | |
 | Componentes | [Untitled UI React](https://www.untitledui.com/react) | Componentes open-source sobre Tailwind CSS e React Aria (acessibilidade pronta, ajuda no RNF-17). Os componentes são **copiados para o projeto** pela CLI, não importados de um pacote fechado |
 | Ícones | `@untitledui/icons` | Mesma família visual dos componentes |
-| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS. Tema com a paleta Sinal ([11](./11-VISUAL-IDENTITY.md)), não o roxo padrão |
+| Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS. Tema com a identidade Rampa ([11](./11-VISUAL-IDENTITY.md)), não o roxo padrão |
 | Rotas | React Router | |
 | Estado do servidor | TanStack Query | Cache, loading/erro, paginação, invalidação |
 | Formulários | React Hook Form + Zod | Schemas Zod espelham as validações do backend |
@@ -57,13 +57,14 @@ frontend/
       utils/                    # formatação de datas, utilitários
     features/
       autenticacao/             # RF-01
-      byok/                     # RF-02
+      chave-ia/                 # RF-02
       roadmaps/                 # RF-03, RF-04
       notas/                    # RF-05
       bloqueios/                # RF-06
       skills/                   # RF-07, RF-08
       entrevistas/              # RF-09
       portfolio/                # RF-10
+      painel/                   # RF-12 (primeiros passos e resumo)
       conta/                    # RF-11 (exportar e excluir conta)
   tests/                        # setup do Vitest, handlers do MSW
 ```
@@ -251,7 +252,7 @@ export function useCriarNota() {
 - Toda lista usa paginação (ver [10 §5](./10-PRACTICES.md#5-paginação-obrigatória)); componentes de lista sempre exibem controles de página.
 - Todo `POST` que cria algo envia `Idempotency-Key`, gerada **uma vez por tentativa de envio** e reaproveitada em retries (ver [10 §6](./10-PRACTICES.md#6-idempotência-obrigatória)).
 - Erros da API (`{ error: { code, message } }`) viram `ErroApi`; a tela mostra a `message` em pt-BR.
-- A chave BYOK nunca é guardada no estado do frontend após o envio; o formulário limpa o campo (RNF-02).
+- A chave BYOK nunca é guardada no estado do frontend após o envio; o formulário limpa o campo, salvo enquanto a pessoa pode confirmar "Salvar mesmo assim" (RNF-02).
 - Geração de roadmap e entrevista usam streaming (SSE) com estado de progresso e botão de cancelar (RNF-06, RNF-08).
 
 ## 7. Estados de tela obrigatórios

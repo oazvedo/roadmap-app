@@ -1,16 +1,41 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao, Cadastrar, Entrar, Sair};
+use application::autenticacao::portas::{
+    GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
+};
+use application::compartilhado::{ErroAplicacao, Relogio};
+use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
+use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
+use application::roadmaps::casos_de_uso::{
+    AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarFase, GerarRoadmap, ListarRoadmaps,
+    MudarStatusTarefa, ObterRoadmap, RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
+};
+use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
+use application::roadmaps::{DependenciasGerador, GeracaoUnica, GeradorComTentativas};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
 use axum::http::HeaderValue;
+use domain::sessoes::PoliticaSessao;
 use infra::banco;
-use infra::configuracao::{Configuracao, ErroConfiguracao};
+use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
+use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_fase, prompt_roadmap};
+use infra::pausa::PausaTokio;
+use infra::relogio::RelogioSistema;
+use infra::repositorios::{
+    ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
+    RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioRoadmapsPostgres,
+    RepositorioSessoesPostgres, RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
+};
 use infra::saude::VerificadorBancoPostgres;
+use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
 use sqlx::PgPool;
+use sqlx::migrate::MigrateError;
+use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::EstadoApp;
+use crate::estado_app::{EstadoApp, EstadoIa, EstadoRoadmaps, EstadoTrilha};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -19,18 +44,42 @@ pub enum ErroInicializacao {
     Configuracao(#[from] ErroConfiguracao),
     #[error("DATABASE_URL inválida: {0}")]
     UrlBancoInvalida(#[from] sqlx::Error),
+    #[error("falha ao aplicar as migrations: {0}")]
+    Migrations(#[from] MigrateError),
+    #[error("falha ao preparar a autenticação: {0}")]
+    Autenticacao(#[from] ErroAplicacao),
     #[error("CORS_ALLOWED_ORIGIN inválida")]
     OrigemCorsInvalida,
     #[error("falha no servidor HTTP: {0}")]
     Servidor(#[from] std::io::Error),
 }
 
+/// Quem fala com os provedores de IA; os testes apontam para um provedor falso.
+pub struct ClientesLlm {
+    pub testador: TestadorChaveHttp,
+    pub gerador: GeradorHttp,
+}
+
+struct PortasIa {
+    configs: Arc<dyn RepositorioConfigsLlm>,
+    cifrador: Arc<dyn CifradorChave>,
+}
+
 pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
     let configuracao = Configuracao::carregar()?;
     let pool = banco::criar_pool(&configuracao.url_banco)?;
     let origem_cors = converter_origem_cors(&configuracao.origem_cors_permitida)?;
+    banco::aplicar_migrations(&pool).await?;
 
-    let estado = montar_estado_app(pool);
+    let politica = PoliticaSessao::new(
+        Duration::hours(configuracao.horas_validade_sessao.into()),
+        Duration::days(configuracao.dias_limite_sessao.into()),
+    );
+    let clientes = ClientesLlm {
+        testador: TestadorChaveHttp::new(),
+        gerador: GeradorHttp::new(),
+    };
+    let estado = montar_estado_app(pool, politica, configuracao.chave_mestra, clientes)?;
     let app = rotas::montar_rotas(estado, origem_cors);
 
     let endereco = SocketAddr::from(([0, 0, 0, 0], configuracao.porta_api));
@@ -42,12 +91,106 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
 }
 
 /// Único lugar que cria objetos concretos e liga as portas às implementações (docs/07 §4.5).
-pub fn montar_estado_app(pool: PgPool) -> EstadoApp {
+pub fn montar_estado_app(
+    pool: PgPool,
+    politica: PoliticaSessao,
+    chave_mestra: ChaveMestra,
+    clientes: ClientesLlm,
+) -> Result<EstadoApp, ErroInicializacao> {
+    let portas_ia = PortasIa {
+        configs: Arc::new(RepositorioConfigsLlmPostgres::new(pool.clone())),
+        cifrador: Arc::new(CifradorChaveAesGcm::new(chave_mestra)),
+    };
+    let ia = montar_estado_ia(&portas_ia, clientes.testador);
+    let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
+    let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
+    let usuarios: Arc<dyn RepositorioUsuarios> = Arc::new(RepositorioUsuariosPostgres::new(pool.clone()));
+    let sessoes: Arc<dyn RepositorioSessoes> = Arc::new(RepositorioSessoesPostgres::new(pool.clone()));
+    let bloqueios: Arc<dyn RepositorioBloqueiosLogin> =
+        Arc::new(RepositorioBloqueiosLoginPostgres::new(pool.clone()));
     let verificador_banco: Arc<dyn VerificadorBanco> = Arc::new(VerificadorBancoPostgres::new(pool));
-    let verificar_saude = VerificarSaude::new(verificador_banco);
+    let abrir_sessao = || AbrirSessao::new(sessoes.clone(), gerador.clone(), politica, relogio.clone());
 
-    EstadoApp {
-        verificar_saude: Arc::new(verificar_saude),
+    let cadastrar = Cadastrar::new(usuarios.clone(), hasher.clone(), abrir_sessao(), relogio.clone());
+    let entrar = Entrar::new(
+        usuarios.clone(),
+        bloqueios,
+        hasher,
+        abrir_sessao(),
+        relogio.clone(),
+    );
+    let sair = Sair::new(sessoes.clone(), gerador.clone(), relogio.clone());
+    let buscar_usuario_da_sessao = BuscarUsuarioDaSessao::new(sessoes, usuarios, gerador, politica, relogio);
+
+    Ok(EstadoApp {
+        verificar_saude: Arc::new(VerificarSaude::new(verificador_banco)),
+        cadastrar: Arc::new(cadastrar),
+        entrar: Arc::new(entrar),
+        sair: Arc::new(sair),
+        buscar_usuario_da_sessao: Arc::new(buscar_usuario_da_sessao),
+        ia,
+        roadmaps,
+    })
+}
+
+fn montar_estado_ia(portas: &PortasIa, testador: TestadorChaveHttp) -> EstadoIa {
+    let testador: Arc<dyn TestadorChaveLlm> = Arc::new(testador);
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let salvar = SalvarConfigLlm::new(portas.configs.clone(), portas.cifrador.clone(), testador, relogio);
+
+    EstadoIa {
+        salvar: Arc::new(salvar),
+        obter: Arc::new(ObterConfigLlm::new(portas.configs.clone())),
+        remover: Arc::new(RemoverConfigLlm::new(portas.configs.clone())),
+    }
+}
+
+fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) -> EstadoRoadmaps {
+    let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool.clone()));
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador);
+    let gerador = Arc::new(GeradorComTentativas::new(DependenciasGerador {
+        chaves: Arc::new(chaves),
+        configs: portas.configs,
+        gerador: Arc::new(gerador),
+        usos: Arc::new(RegistroUsoLlmPostgres::new(pool.clone())),
+        relogio: relogio.clone(),
+        pausa: Arc::new(PausaTokio),
+    }));
+    let roadmaps = Arc::new(RepositorioRoadmapsPostgres::new(pool.clone()));
+    let gerar = GerarRoadmap::new(gerador.clone(), roadmaps, relogio.clone(), prompt_roadmap());
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
+    let geracao_unica = Arc::new(GeracaoUnica::new(idempotencia, relogio.clone()));
+    let trilhas: Arc<dyn RepositorioTrilha> = Arc::new(RepositorioTrilhaPostgres::new(pool));
+    let regenerar = RegenerarFase::new(
+        GerarFase::new(gerador, relogio.clone(), prompt_fase()),
+        geracao_unica.clone(),
+        trilhas.clone(),
+        consulta.clone(),
+        relogio.clone(),
+    );
+    let trilha = montar_estado_trilha(trilhas, relogio);
+
+    EstadoRoadmaps {
+        solicitar: Arc::new(SolicitarRoadmap::new(gerar, geracao_unica)),
+        listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
+        obter: Arc::new(ObterRoadmap::new(consulta)),
+        regenerar: Arc::new(regenerar),
+        trilha,
+    }
+}
+
+fn montar_estado_trilha(trilhas: Arc<dyn RepositorioTrilha>, relogio: Arc<dyn Relogio>) -> EstadoTrilha {
+    EstadoTrilha {
+        aceitar: Arc::new(AceitarFase::new(trilhas.clone(), relogio.clone())),
+        rejeitar: Arc::new(RejeitarFase::new(trilhas.clone(), relogio.clone())),
+        concluir: Arc::new(ConcluirFase::new(trilhas.clone(), relogio.clone())),
+        mudar_tarefa: Arc::new(MudarStatusTarefa::new(trilhas.clone(), relogio.clone())),
+        editar: Arc::new(EditarFase::new(trilhas.clone(), relogio.clone())),
+        escrever: Arc::new(EscreverFase::new(trilhas.clone(), relogio.clone())),
+        reordenar: Arc::new(ReordenarFases::new(trilhas, relogio)),
     }
 }
 

@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, order_index, title, objective, topics AS \"topics: Json<Vec<String>>\",\n                estimated_weeks, status, updated_at\n             FROM phases\n             WHERE roadmap_id = $1\n             ORDER BY order_index",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_index",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "order_index"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "objective",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "objective"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "topics: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "topics"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "estimated_weeks",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "estimated_weeks"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "3e0d404970065b606b1837d437181dcff569c28e9dc56b96f7db73aeb6e371b5"
+}

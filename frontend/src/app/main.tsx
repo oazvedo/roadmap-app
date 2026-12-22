@@ -1,4 +1,7 @@
 import { StrictMode } from "react";
+import "@fontsource-variable/red-hat-display";
+import "@fontsource-variable/red-hat-mono";
+import "@fontsource-variable/red-hat-text";
 import { createRoot } from "react-dom/client";
 import "@/styles/globals.css";
 import { App } from "./App";

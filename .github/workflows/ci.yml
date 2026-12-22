@@ -35,6 +35,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://roadmap:roadmap@localhost:5432/roadmap
+      # Compila com o .sqlx versionado; o banco só é usado pelos testes e pela conferência abaixo.
+      SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@v7
       # A versão do Rust vem do backend/rust-toolchain.toml.
@@ -44,8 +46,10 @@ jobs:
           workspaces: backend
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-llvm-cov,cargo-deny
+          tool: cargo-llvm-cov,cargo-deny,sqlx-cli
       - run: cargo fmt --all -- --check
+      - run: sqlx migrate run
+      - run: cargo sqlx prepare --workspace --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # Roda todos os testes e exige cobertura mínima.
       - run: cargo llvm-cov --workspace --fail-under-lines 70

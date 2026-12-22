@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE login_throttles\n             SET failure_count = $2, window_started_at = $3, blocked_until = $4\n             WHERE email_hash = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Int2",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "751a653e88c42b33129a25148859f3c5dd235db9861c79a22ff9f6465b3b6d85"
+}

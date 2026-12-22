@@ -1,52 +1,62 @@
 # 11 — Identidade Visual
 
-> Decisão registrada em [ADR-0009](./adr/0009-identidade-visual-sinal.md). Vale para todas as telas do app.
-> Referência visual: protótipo do RF-01, telas "Hero — paleta Sinal" e "Cadastro — hero Sinal" ([canvas](https://claude.ai/artifact/RhcvWmzadpTD2HL8V6cFPx), acesso restrito).
-> Aplicação técnica (tema do Untitled UI, fontes) fica no plano do RF-01. Este documento diz **o que** a interface deve ser, não como o código faz.
+> Decisão registrada em [ADR-0012](./adr/0012-identidade-visual-rampa.md), que substitui a [ADR-0009](./adr/0009-identidade-visual-sinal.md). Vale para todas as telas do app.
+> Referência visual: página "Rampa" do [canvas do design system](https://claude.ai/artifact/Pisy4qUHsGppFyGQzjuGeB).
+> Este documento diz **o que** a interface deve ser, não como o código faz. A troca do tema no frontend segue o [plano da identidade Rampa](./plans/identidade-rampa.md).
 
 ## 1. Conceito
 
-Um app de carreira **para a área de tecnologia**: visual técnico, claro e direto, com cara de ferramenta de dev e não de site corporativo. Fundo claro de papel técnico, texto em tinta quase preta e um único laranja de sinal para guiar a ação.
+Um app de estudo e carreira para estudantes e devs: adulto, direto e com personalidade própria. A carreira é uma **linha que sobe em degraus curvos**: contínua no que a pessoa aceitou, pontilhada no que a IA propõe, com um marcador branco em hoje. Essa linha é a assinatura; o resto da tela fica quieto.
 
-## 2. Paleta Sinal (regra 60/30/10)
+## 2. Paleta Azul-tinta e céu
 
-| Papel | Nome | HEX | Uso |
+Cada cor é um token com **função fixa**. Componentes usam a função, nunca o HEX, para que outra paleta possa entrar só trocando os valores.
+
+| Função | Nome | HEX | Uso |
 |---|---|---|---|
-| Principal (60%) | Papel Técnico | `#F7F7F5` | Fundo das páginas |
-| Secundária (30%) | Tinta Carbono | `#111111` | Texto principal, logo, ícones, elementos de estrutura |
-| Destaque (10%) | Laranja Sinal | `#FF5A1F` | **Só** botão primário, sublinhado de links, uma palavra de realce no título, anel de foco |
+| Faixa | Noite | `#14213F` | Faixa principal da tela e painel do login; botão sobre o Céu |
+| Ação | Azul-tinta | `#2450B2` | Botão principal, link, linha aceita, progresso, foco |
+| Destaque | Céu | `#A6D0FF` | Ação sobre a Noite, tarefa de agora, dúvida que se repete |
+| Trecho | Céu claro | `#E1EFFF` | Trecho destacado numa nota, opção selecionada |
+| Fundo | Chão | `#EFF1F5` | Fundo das páginas e do menu |
+| Superfície | Papel | `#FFFFFF` | Cartões, campos, item ativo do menu |
+| Texto | Tinta | `#151A26` | Texto principal |
+| Texto de apoio | Grafite | `#535B6E` | Descrições, datas, dicas |
+| Contorno | Contorno | `#7A8295` | Borda de campo e pontilhado sobre fundo claro |
+| Divisória | Linha | `#DCE0E8` | Divisórias dentro de cartões (decorativa) |
+| Alerta | Alerta | `#B3261E` | Erro, contagem de bloqueios, rejeitar e excluir |
 
 Cores de apoio:
 
 | Token | HEX | Uso |
 |---|---|---|
-| Superfície | `#FFFFFF` | Cartões, campos, modais |
-| Texto secundário | `#5C5C5C` | Descrições, dicas, rótulos auxiliares |
-| Borda de campo | `#8A8A85` | Contorno de inputs, selects e checkboxes |
-| Borda sutil | `#D4D4D0` | Cartões, divisórias e grade de fundo (decorativa) |
-| Laranja hover | `#F04A0E` | Botão primário com o mouse em cima |
-| Laranja como texto | `#C2410C` | Quando o realce é texto (o `#FF5A1F` não passa no contraste como texto) |
-| Erro | `#B42318` (texto), `#D92D20` (ícone, borda) | Mensagens e campos com erro |
-| Sucesso | `#067647` (texto), `#17B26A` (ícone) | Confirmações |
+| Ação, mouse em cima | `#1B3F90` | Botão principal |
+| Destaque, mouse em cima | `#BFDDFF` | Botão sobre a Noite |
+| Botão secundário | `#E2E6EE` (mouse em cima: `#D3D9E5`) | Botão secundário, trilho do seletor |
+| Texto na faixa | `#C0CAE0` | Texto de apoio sobre a Noite |
+| Pontilhado na faixa | `#7E8FB8` | Fases propostas sobre a Noite |
+| Trilha de progresso | `#CBD2E0` | Tarefas e skills por fazer |
 
 Regras:
-- O laranja é raro de propósito: no máximo **um** botão primário por tela.
-- Botão primário: fundo `#FF5A1F`, **texto `#111111`** (texto branco não passa no contraste).
-- Nada de gradiente, sombra colorida ou segunda cor de destaque.
-- O roxo padrão do Untitled UI deixa de existir no app.
-- **Só tema claro no MVP.** Tema escuro fica para depois do MVP.
+- No máximo **um** botão principal por área da tela.
+- Vermelho só para erro, bloqueio e ação destrutiva. Sucesso usa o Azul-tinta com texto, sem verde.
+- Nada de gradiente nem sombra em cartão. A cor nunca é o único sinal: traço, ícone ou texto acompanham.
+- **Só tema claro no MVP.** A escolha de paleta pelo usuário é uma ideia em aberto, sem requisito.
 
 ### 2.1 Contraste (WCAG 2.1 AA, RNF-17)
 
 | Par | Contraste | Mínimo |
 |---|---|---|
-| `#111111` sobre `#F7F7F5` | 17,6:1 | 4,5:1 |
-| `#5C5C5C` sobre `#F7F7F5` | 6,2:1 | 4,5:1 |
-| `#111111` sobre `#FF5A1F` (botão) | 6,1:1 | 4,5:1 |
-| `#111111` sobre `#F04A0E` (botão, hover) | 5,1:1 | 4,5:1 |
-| `#C2410C` sobre `#F7F7F5` | 4,8:1 | 4,5:1 |
-| `#B42318` sobre `#FFFFFF` (erro) | 6,6:1 | 4,5:1 |
-| `#8A8A85` sobre `#FFFFFF` (borda de campo) | 3,5:1 | 3:1 |
+| `#151A26` sobre `#FFFFFF` / `#EFF1F5` | 17,4:1 / 15,4:1 | 4,5:1 |
+| `#535B6E` sobre `#FFFFFF` / `#EFF1F5` | 6,8:1 / 6,0:1 | 4,5:1 |
+| `#2450B2` sobre `#FFFFFF` / `#EFF1F5` / `#E1EFFF` | 7,3:1 / 6,5:1 / 6,3:1 | 4,5:1 |
+| `#FFFFFF` sobre `#2450B2` / `#1B3F90` (botão) | 7,3:1 / 9,7:1 | 4,5:1 |
+| `#151A26` sobre `#E2E6EE` / `#E1EFFF` | 13,9:1 / 14,9:1 | 4,5:1 |
+| `#FFFFFF` / `#C0CAE0` sobre `#14213F` | 15,9:1 / 9,7:1 | 4,5:1 |
+| `#14213F` sobre `#A6D0FF` / `#BFDDFF` | 9,9:1 / 11,4:1 | 4,5:1 |
+| `#B3261E` sobre `#FFFFFF` / `#EFF1F5` / `#E2E6EE` | 6,5:1 / 5,8:1 / 5,2:1 | 4,5:1 |
+| `#7A8295` sobre `#FFFFFF` / `#EFF1F5` (contorno) | 3,8:1 / 3,4:1 | 3:1 |
+| `#7E8FB8` sobre `#14213F` (pontilhado) | 4,9:1 | 3:1 |
 
 Cor nova ou par novo só entra com o contraste medido nesta tabela.
 
@@ -54,70 +64,75 @@ Cor nova ou par novo só entra com o contraste medido nesta tabela.
 
 | Papel | Fonte | Peso | Exemplo de uso |
 |---|---|---|---|
-| Títulos | Space Grotesk | 600–700, espaçamento −0,02 a −0,03 em | Título do hero, título de cartão e de página |
-| Texto | Inter | 400–600 | Parágrafos, campos, botões |
-| Rótulos técnicos | JetBrains Mono | 400–500 | Comentário acima do título, prévias de roadmap, dados (datas, contagens, IDs) |
+| Títulos | Red Hat Display | 700–800, espaçamento −0,01 a −0,03 em | Título de página, fase, tarefa em destaque |
+| Texto | Red Hat Text | 400–600 | Parágrafos, campos, botões, menu |
+| Código | Red Hat Mono | 500 | **Só** código, atalhos de teclado e a chave mascarada |
 
 | Estilo | Tamanho / altura de linha |
 |---|---|
-| Título do hero | 58 / 62 px (telas estreitas: 36 / 42 px) |
-| Título de cartão ou página | 26 / 34 px |
-| Texto grande | 18 / 28 px |
-| Texto | 16 / 24 px |
-| Rótulo e dica | 14 / 20 px |
-| Rótulo técnico (mono) | 13 / 20 px |
+| Título do login | 54 / 57 px |
+| Tarefa em destaque | 38 / 43 px |
+| Título de página | 34 / 40 px |
+| Título de fase | 23 / 30 px |
+| Título de cartão | 21 / 28 px |
+| Escrita (diário e resposta) | 20 / 33 px |
+| Texto, rótulo e dica | 16 / 25 px |
+| Código | 15 / 23 px |
 
 Texto de interface em pt-BR, com acentos, em frases curtas e na segunda pessoa ("Informe seus dados").
 
 ## 4. Elementos de marca
 
-- **Logo:** quadrado laranja (`#FF5A1F`, cantos de 8 px) com uma seta de caminho em `#111111`, seguido do nome `career/roadmap` em Space Grotesk, com a `/` no laranja de texto. O nome do produto continua **Career Roadmap AI** em títulos de página e textos.
-- **Grade de fundo:** linhas de 1 px em `rgba(17,17,17,.05)` a cada 48 px, só no fundo das páginas públicas (login, cadastro). Dentro do app o fundo é liso.
-- **Comentário técnico:** acima do título do hero, em JetBrains Mono e laranja de texto, no formato `// progressão de carreira para devs`.
-- **Janela de terminal:** prévias de dados do produto aparecem numa caixa com borda sutil, três pontos no topo e linhas em fonte mono com marcadores `✓` (feito), `▸` (em andamento) e `○` (próximo). Sempre identificadas como exemplo quando não forem dados do usuário.
+- **Logo:** um degrau curvo em Azul-tinta com um ponto azul no alto (`#5A9DF0`), seguido de `Career Roadmap` em Red Hat Display. O nome do produto continua **Career Roadmap AI** em títulos de página e textos.
+- **Linha contínua:** fase aceita. O cartão da fase fica branco.
+- **Linha pontilhada:** fase proposta pela IA. O cartão fica sem fundo, com borda tracejada de 2 px, até a pessoa aceitar.
+- **Marcador branco:** onde a pessoa está hoje. Só existe um por roadmap.
+- **Céu claro no texto:** trecho de nota em que a mesma dúvida se repete.
 
 ## 5. Componentes
 
 | Elemento | Especificação |
 |---|---|
-| Cantos | Cartões 16 px; campos e botões 8 px; selos 999 px |
-| Cartão | Fundo `#FFFFFF`, borda sutil, sombra `0 1px 2px rgba(17,17,17,.06), 0 16px 40px rgba(17,17,17,.08)` |
-| Botão primário | Altura 44 px, fundo laranja, texto `#111111` 16 px peso 600 |
-| Botão secundário | Altura 44 px, fundo transparente, borda sutil, texto `#111111`; hover troca a borda para laranja |
-| Botão desativado | Fundo transparente, borda sutil, texto `#5C5C5C`, cursor de bloqueio |
-| Campo | Altura 44 px, fundo branco, borda de campo; foco: borda laranja e anel `0 0 0 4px rgba(255,90,31,.25)` |
-| Campo com erro | Borda `#D92D20`, mensagem abaixo em `#B42318` com `role="alert"`, campo com `aria-invalid` |
-| Link | Texto `#111111` peso 700, sublinhado laranja de 2 px afastado 4 px |
-| Foco visível | Contorno de 2 px laranja afastado 2 px em todo elemento interativo |
+| Cantos | Faixa principal 34–38 px; cartões 26 px; campos 14–16 px; botões e menu em cápsula |
+| Cartão | Fundo branco, sem borda e sem sombra |
+| Botão principal | Altura 46 px, Azul-tinta, texto branco 16 px peso 600; sobre a Noite, Céu com texto Noite |
+| Botão secundário | Altura 46 px, fundo `#E2E6EE`, texto Tinta |
+| Botão de texto | Sem fundo, texto Azul-tinta; em ação destrutiva, Alerta |
+| Botão desativado | Fundo Chão, texto Grafite, com o motivo escrito ao lado ou abaixo |
+| Campo | Altura 50 px, fundo branco, borda Contorno de 1,5 px, rótulo acima |
+| Campo com erro | Borda e mensagem em Alerta, com `role="alert"` e `aria-invalid` no campo |
+| Seletor de opções | Trilho `#E2E6EE` em cápsula, opção ativa branca com texto Azul-tinta |
+| Dropdown (celular) | Mesmo visual do Campo, com seta à direita; é o `<select>` nativo, com `<label>` sempre visível acima e dica opcional abaixo ([§7.7](#77-acessibilidade-no-celular-rnf-17)) |
+| Link | Azul-tinta, peso 600 |
+| Foco visível | Contorno de 3 px Azul-tinta afastado 2 px; sobre a Noite, Céu |
 
 Os componentes continuam sendo os do Untitled UI ([08](./08-FRONTEND-ARCHITECTURE.md)); muda o tema, não a biblioteca.
 
 ## 6. Layout das telas públicas (login e cadastro)
 
-Layout **hero com cartão**:
+Duas metades: a faixa Noite à esquerda, com logo, título e a linha subindo; o formulário à direita, sem cartão, sobre o Chão.
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│ [logo] career/roadmap                     [Criar conta|Entrar]│  cabeçalho, borda inferior sutil
-├──────────────────────────────────────────────────────────────┤
-│  // comentário técnico                  ┌──────────────────┐ │
-│  Título grande com a última             │ Título do cartão │ │
-│  palavra em laranja.                    │ texto de apoio   │ │
-│  Parágrafo de apoio (até 2 linhas)      │ [ campos ]       │ │
-│  ┌ janela de terminal (exemplo) ┐       │ [ botão laranja ]│ │
-│  └──────────────────────────────┘       │ link p/ outra tela│ │
-│                                         └──────────────────┘ │
-└──────────────────────────────────────────────────────────────┘
+┌───────────────────────────────┬──────────────────────┐
+│ [logo] Career Roadmap         │                      │
+│ Do cargo de hoje ao           │  Entrar              │
+│ cargo que você quer           │  texto de apoio      │
+│                      . · ˙    │  [ campos ]          │
+│              . · ˙            │  [ botão principal ] │
+│ ━━━━╯ (hoje)                  │  link p/ outra tela  │
+└───────────────────────────────┴──────────────────────┘
 ```
 
-- Conteúdo com largura máxima de 1200 px e margens de 48 px; cartão com até 420 px de largura e 40 px de espaçamento interno.
-- O botão do cabeçalho leva à outra tela: "Criar conta" no login, "Entrar" no cadastro.
-- **Telas estreitas (abaixo de 960 px):** a janela de terminal some, o título do hero cai para 36 px e o cartão vem logo depois do título, ocupando a largura toda.
+- Formulário com até 360 px de largura, centrado na sua metade.
+- Login e cadastro começam pelos botões do Google e do GitHub (RF-14): cápsulas brancas com borda Contorno e o ícone oficial de cada um. Depois vem "ou use o e-mail" e os campos.
+- No login, a linha já tem um trecho contínuo; no cadastro, está toda pontilhada, com o marcador no início.
+- Referência visual: página "Entrada e primeiro acesso" do [canvas](https://claude.ai/artifact/Pisy4qUHsGppFyGQzjuGeB).
+- **Telas estreitas (abaixo de 960 px):** a faixa fica em cima, menor, e o formulário vem logo abaixo, na largura toda.
 
-| Tela | Título do hero | Título do cartão | Texto de apoio do hero |
+| Tela | Título da faixa | Título do formulário | Texto de apoio |
 |---|---|---|---|
-| Login | Do cargo atual ao cargo que você **quer.** | Entre na sua conta | Roadmap em fases, notas diárias e entrevistas simuladas, rodando com a sua própria chave de IA. |
-| Cadastro | Comece pelo cargo que você **quer.** | Crie sua conta | Crie a conta, conecte a sua chave de IA e receba um roadmap em fases para o seu objetivo. |
+| Login | Do cargo de hoje ao cargo que você quer | Entrar | Roadmap em fases, diário e entrevistas simuladas, com a sua chave de IA. |
+| Cadastro | Comece pelo cargo que você quer | Crie sua conta | Crie a conta, conecte a sua chave de IA e receba um roadmap em fases para o seu objetivo. |
 
 ### 6.1 Estados e mensagens (RF-01)
 
@@ -129,12 +144,151 @@ Layout **hero com cartão**:
 | Login | Enviando | Botão com indicador de carregando e desativado |
 | Cadastro | E-mail inválido | "Informe um e-mail válido." |
 | Cadastro | E-mail já cadastrado | "Este e-mail já está em uso." |
-| Cadastro | Senha | Dica fixa "Mínimo de 10 caracteres", cinza; fica verde ao atingir 10 e vermelha se enviar com menos |
+| Cadastro | Senha | Dica fixa "Mínimo de 10 caracteres", em Grafite; ao atingir 10 ganha um ✓ em Azul-tinta e, se enviar com menos, fica em Alerta |
 | Cadastro | Política de Privacidade | Checkbox obrigatório "Li e aceito a Política de Privacidade…"; sem ele: "Para criar a conta, aceite a Política de Privacidade." |
-| Cadastro | Conta criada | Leva à configuração da chave de IA (RF-02) |
+| Cadastro | Idade | Checkbox obrigatório "Tenho 18 anos ou mais"; sem ele: "Para criar a conta, confirme que você tem 18 anos ou mais." |
+| Cadastro | Conta criada | "Conta criada", com o aviso do link de confirmação, "Reenviar o link" e a ação "Ir para o painel", que abre o tour (RF-16) |
+| Google ou GitHub | Primeiro acesso | "Falta só um passo", com nome e e-mail da conta, o aceite da política e a confirmação de 18 anos ou mais (RF-14) |
+| Google ou GitHub | E-mail já tem conta | "Este e-mail já tem conta" e o campo de senha para ligar o provedor (RF-14) |
+| Esqueci a senha | Link pedido | "Confira o seu e-mail": "Se ana@example.com tiver uma conta, o link chega em alguns minutos." (RF-15) |
+| Nova senha | Senha salva | "Senha trocada" e o botão "Entrar" (RF-15) |
+| Nova senha | Link vencido ou usado | "Este link não vale mais" e o botão "Pedir outro link" (RF-15) |
 
 Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `new-password` no cadastro), com botão de mostrar/ocultar senha com `aria-label`.
 
 ## 7. Telas internas do app
 
-Seguem a mesma paleta, tipografia e componentes, com fundo liso `#F7F7F5` e conteúdo em cartões brancos. O layout das telas internas é especificado em cada RF, a partir do RF-03.
+> Referência visual: página "Rampa" do [canvas](https://claude.ai/artifact/Pisy4qUHsGppFyGQzjuGeB). O [protótipo anterior](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) continua valendo para o conteúdo dos estados vazios.
+
+### 7.1 Estrutura
+
+- **Casca:** menu lateral de 236 px sobre o próprio Chão, sem borda, com ícone e nome; o item ativo é uma cápsula branca. Configurações e Sair ficam no pé do menu. Itens e comportamento no [RF-13](./02-FUNCTIONAL-SPECS.md#rf-13--navegação-e-menu-lateral).
+- **Topo da tela:** faixa Noite quando a tela tem um estado para mostrar (Painel, Roadmap, Skills, entrevista em andamento, chave salva, Perfil); nas outras, só título e uma frase.
+- **Duas colunas:** conteúdo principal (3 partes) e contexto (2 partes), com 20 px entre elas. Abaixo de 960 px a lateral desce e o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais" ([canvas](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X)).
+
+### 7.2 Progresso
+
+- Tarefas de uma fase: **um ponto por tarefa**, cheio quando concluída e com miolo Céu na tarefa de agora, sempre com o texto "8 de 13 tarefas".
+- Cada skill tem a sua barra de 8 px com a porcentagem à direita (CA-07.5), com `role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` e `aria-label`. A fase mostra "4 de 9 dominadas (44%)".
+
+### 7.3 Roadmap em trilha
+
+Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até as propostas. O nó tem 40 px, cheio quando a fase foi aceita e pontilhado quando é proposta. Aceitar uma fase preenche o nó, a linha e o cartão. Tópicos, Skills e Soft skills aparecem em três colunas de texto.
+
+As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esquerda, e o título abre a descrição e as notas ali mesmo. Só a fase atual tem o prazo, com "Ajustar datas" ao lado. Quando acabam as obrigatórias, "Concluir fase" vira a ação principal; depois de concluir, o foco vai para "Gerar o texto". Referência: telas 5.2 a 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
+
+### 7.4 Conversa de roadmap (RF-03)
+
+Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, o progresso aparece como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
+
+O progresso tem duas partes:
+
+- **Percentual:** dentro de um círculo de 76 px, ao lado de "Montando o seu roadmap", com a borda de 7 px se enchendo de Azul-tinta sobre Céu. Sobe de 1 em 1, para em 95% até a resposta chegar ([ADR-0005](./adr/0005-progresso-da-geracao.md)) e só então vai a 100%. Os algarismos têm largura fixa.
+- **Etapas:** a atual tem um anel de 22 px que se enche. Quando termina, o círculo se preenche e o check é desenhado em 260 ms. As que faltam ficam pontilhadas.
+
+O leitor de tela anuncia só a troca de etapa. Com movimento reduzido, os valores mudam sem animação, de 20 em 20.
+
+Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta do cargo atual, e "Tenho uma vaga", junto da pergunta do cargo-alvo. O campo da vaga tem contador de caracteres e a ação "Remover vaga".
+
+Sem chave de IA, o pedido da chave é o último balão da conversa, com "Conectar a chave de IA" como ação principal e "Mudar as respostas" ao lado. Referência: telas 1.4 a 1.8 do protótipo.
+
+### 7.5 Seleção de provedor (RF-02)
+
+Cada provedor é um cartão com a logo em cima, o nome e uma palavra de apoio (Claude, GPT, Grok, Gemini), todos numa linha só. As logos são as oficiais, numa cor só (Tinta; branco sobre a Noite), e decorativas para o leitor de tela. O provedor compatível, que não tem logo, usa o ícone de código. O cartão tem contorno Linha, porque o nome já o identifica, e o selecionado leva borda Azul-tinta de 2,5 px e fundo Céu claro. A chave salva aparece na faixa Noite, sempre mascarada, com a logo e o nome do provedor, modelo e data da validação.
+
+O formulário tem até 660 px de largura e mostra só o necessário: provedor, chave e "Testar e salvar". O modelo fica recolhido em "Escolher o modelo", menos no provedor compatível, em que ele e a URL base aparecem antes da chave. Trocar de provedor limpa o modelo. As explicações sobre a chave ficam recolhidas abaixo do formulário.
+
+Abaixo dos cartões, uma linha diz "O Gemini tem plano gratuito.". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
+
+No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-celular-rnf-17), com a logo do provedor escolhido dentro do campo. O plano gratuito do Gemini vem escrito na própria opção.
+
+### 7.6 Bloqueios, entrevistas, portfólio, conta e perfil
+
+- **Bloqueios (RF-06):** cada bloqueio tem topo Céu na severidade alta e `#E2E6EE` nas outras, com a severidade por escrito; dentro, os trechos das notas com data e o que fazer agora.
+- **Entrevistas (RF-09):** a pergunta ocupa a faixa Noite, com um ponto por pergunta; a resposta e o feedback vêm abaixo. O resultado abre com a nota e a recomendação.
+- **Portfólio (RF-10):** o texto editável é o principal; ao lado, os ajustes e as contagens de onde ele veio.
+- **Configurações (RF-13):** Perfil, Chave de IA e Conta e dados têm o título "Configurações" e, logo abaixo, as três abas num trilho `#E2E6EE`, com a aba atual em cápsula branca. A frase da seção vem depois das abas. No celular, o trilho ocupa a largura toda e quebra em duas linhas quando o texto não cabe.
+- **Conta e dados (RF-11):** cartões numa coluna de até 860 px. Excluir pede o e-mail digitado antes do botão em Alerta.
+- **Perfil (RF-18):** a faixa Noite traz as iniciais num círculo Céu, o nome, "Dev Pleno, a caminho de Tech Lead" e a linha do roadmap. Abaixo, "Sobre você" e "Seu momento hoje", com um só "Salvar perfil"; "Descartar mudanças" aparece quando algo mudou. Cada item da stack é uma cápsula Céu claro com botão para tirar. Referência: telas 8.4 e 4.10 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
+
+### 7.7 Acessibilidade no celular (RNF-17)
+
+> Referência visual: [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X). Vale abaixo de 960 px.
+
+- **Um só dropdown:** toda escolha de lista usa o mesmo componente: provedor, modelo, tipo, nível, fase e número de perguntas da entrevista, formato e tom do portfólio e status da skill. Por ser nativo, ele abre a lista do próprio aparelho e já funciona com leitor de tela.
+- **Texto ampliado:** tamanhos de letra em `rem`, para acompanhar o tamanho escolhido no aparelho. Em 200%, nenhuma tela perde conteúdo nem rola para o lado. O zoom do navegador nunca é bloqueado.
+- **Toque:** botões, links, campos e itens de menu têm área de pelo menos 44 × 44 px.
+- **Barra inferior:** a aba atual muda de cor e de forma, com fundo Azul-tinta e ícone branco, além de `aria-current="page"`.
+
+## 8. Estados vazios
+
+Toda tela interna que lista ou resume dados tem dois estados desenhados: **com dados** e **vazio** (conta nova). O vazio nunca é uma tela em branco; ele ensina o próximo passo.
+
+Anatomia, nesta ordem:
+
+1. Cartão com borda tracejada, a mesma das propostas: ali ainda não há nada da pessoa.
+2. Título de 21/28 px que diz o que falta ou o que aparece ali.
+3. Uma ou duas frases dizendo o motivo e o que a pessoa ganha.
+4. **Uma** ação principal. Se a ação depende de outra tela, é um link para ela; se não puder ser feita ainda, o botão aparece desativado e a frase explica o que falta.
+5. Quando ajuda a entender, uma prévia de exemplo, sempre com a palavra **Exemplo** no título. Dados inventados nunca aparecem sem essa marca.
+
+| Tela | Estado vazio |
+|---|---|
+| Painel | Primeiros passos "N de 4", prévia de roadmap de exemplo e o que abre depois (RF-12) |
+| Roadmap | Explica o que é, botão "Criar roadmap" e três cartões: Tópicos, Skills, Soft skills |
+| Diário | Formulário já utilizável, perguntas que ajudam a começar e a dica de que 3 notas bastam para a IA analisar |
+| Bloqueios | Progresso "0 de 3 notas", "Escrever nota" como ação e "Analisar progresso" desativado |
+| Skills | Checklist de exemplo e os três status explicados |
+| Entrevista | Sem roadmap ativo: "Crie o roadmap primeiro", o botão "Criar roadmap" e um exemplo de pergunta com feedback. Com roadmap ativo: formulário utilizável. Nos dois, histórico vazio com o que se recebe no fim |
+| Portfólio | Abas e botão desativados, contadores zerados e link para o roadmap |
+
+## 9. Tour guiado
+
+> Referência visual do tour, das notificações e dos toasts: seções 4 e 9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR). Comportamento no RF-16 e no RF-17.
+
+- **Fundo:** `#0A1022` a 66% sobre a tela toda, com um recorte arredondado e um contorno branco de 3 px em volta do item da vez.
+- **Cartão:** branco, até 424 px, raio de 26 px, ao lado do item e com uma seta para ele; sem espaço ao lado, vai para baixo ou para cima. Traz título, uma ou duas frases, um exemplo pequeno quando ajuda, "2 de 8", "Pular", "Voltar" e "Próximo".
+- **Movimento** ([§11](#11-movimento-e-transições)): abrir leva 250 ms; entre passos, o recorte e o cartão deslizam em 280 ms, e o texto entra logo depois. Pelo teclado, a troca é imediata. Com movimento reduzido, só opacidade.
+- **Acessibilidade:** `role="dialog"` com `aria-modal`, o resto da tela em `inert`, e o passo anunciado por leitor de tela.
+
+## 10. Notificações e toasts
+
+| Elemento | Especificação |
+|---|---|
+| Toast | Fundo Noite, texto branco, raio de 24 px, 420 px de largura, no topo à direita, com o mais novo em cima; abaixo de 900 px, ocupa a largura da tela |
+| Toast de erro | Fundo branco, borda de 2 px em Alerta e `role="alert"`; os outros usam `aria-live="polite"` |
+| Movimento do toast | Entra de cima para baixo e sai para cima, em 400 ms; com movimento reduzido, só opacidade |
+| Contador no menu | Cápsula Azul-tinta com número branco ao lado de "Notificações"; some no zero |
+| Painel | Branco, 440 px, raio de 26 px, ao lado do menu. É a exceção à regra de cartão sem sombra, porque flutua sobre a tela |
+| Item não lido | Título em peso 600, ícone sobre Céu claro e ponto Azul-tinta, com "Não lida" para leitor de tela |
+| Lista | Agrupada em Hoje, Esta semana e Antes |
+| Vazio | "Nenhuma notificação por enquanto" e o que chega ali |
+
+## 11. Movimento e transições
+
+> Referência visual: tela 9.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR), com um botão para rever cada movimento. No celular, o menu "Mais" está no [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+
+O movimento mostra de onde a coisa veio ou o que mudou. Quanto mais rara a ação, mais tempo ele pode levar.
+
+| Quando | Movimento | Duração |
+|---|---|---|
+| Trocar de tela pelo menu | Só o conteúdo aparece; o menu fica parado | 240 ms |
+| Avançar ou voltar num fluxo | A próxima etapa entra 24 px da direita; a anterior, 24 px da esquerda | 450 ms |
+| Entrar no app ou sair dele | A tela inteira aparece | 400 ms |
+| Janela | O fundo escurece e a janela vai de 97% a 100% | Abre em 360 ms, fecha em 240 ms |
+| Menu "Mais" no celular | Sobe da borda de baixo e desce por ela | Abre em 480 ms, fecha em 320 ms |
+| Painel de notificações | Vai de 97% a 100%, a partir do sino | Abre em 300 ms, fecha em 200 ms |
+| Bloco que abre no lugar (tarefa, edição, ajuste de datas) | Desce 6 px a partir do botão | Abre em 320 ms, fecha na hora |
+| Mensagem de erro ou texto que troca no lugar | Só aparece | 240 ms |
+| Conversa | A mensagem sobe 8 px; a resposta começa 180 ms depois | 380 ms |
+| Fase concluída | Sobe 12 px e vai de 98% a 100% | 650 ms |
+| Tarefa marcada ou fase aceita | Só a cor muda | 220 ms na tarefa, 360 ms no cartão da fase |
+
+Progresso da geração no [§7.4](#74-conversa-de-roadmap-rf-03), tour no [§9](#9-tour-guiado) e toasts no [§10](#10-notificações-e-toasts).
+
+- **Fluxos com direção:** entrada na conta, conversa, chave de IA, rascunho, roadmap e portfólio da fase. Fora deles, trocar de tela segue a regra do menu.
+- **Curvas:** `cubic-bezier(.33, 1, .68, 1)` no que entra ou sai pela tabela acima; `cubic-bezier(.32, .72, 0, 1)` no menu "Mais"; `linear` no que se enche com o tempo; `ease` nas cores.
+- **Propriedades:** só cor, opacidade e, para posição e escala, `transform`, `translate` ou `scale`. Nunca largura, altura ou margem.
+- **Sem espera:** o conteúdo já responde a clique e recebe o foco enquanto se move. Abrir uma tela pelo endereço ou recarregar não anima.
+- **Teclado:** telas, janelas, menus e blocos trocam na hora. A conversa continua animada.
+- **Movimento reduzido:** nada se desloca nem muda de tamanho; só a opacidade muda, em até 240 ms.
