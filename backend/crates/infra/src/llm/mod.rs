@@ -7,7 +7,7 @@ mod prompt_roadmap;
 mod testador_chave_http;
 
 pub use destino_seguro::{DestinoSeguro, validar_destino};
-pub use gerador_http::GeradorHttp;
+pub use gerador_http::{GeradorHttp, ModeloPadrao};
 pub use http::UrlsProvedores;
 pub use ip_publico::ip_publico;
 pub use mapeamento_erros::classificar_resposta;
