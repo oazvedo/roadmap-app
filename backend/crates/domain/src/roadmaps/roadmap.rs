@@ -45,6 +45,16 @@ impl StatusRoadmap {
             Self::Archived => "archived",
         }
     }
+
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "draft" => Some(Self::Draft),
+            "active" => Some(Self::Active),
+            "completed" => Some(Self::Completed),
+            "archived" => Some(Self::Archived),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

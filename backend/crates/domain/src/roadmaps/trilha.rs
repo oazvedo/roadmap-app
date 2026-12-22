@@ -50,6 +50,16 @@ impl StatusTarefa {
         }
     }
 
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "todo" => Some(Self::Todo),
+            "in_progress" => Some(Self::InProgress),
+            "done" => Some(Self::Done),
+            "skipped" => Some(Self::Skipped),
+            _ => None,
+        }
+    }
+
     fn esta_resolvida(self) -> bool {
         matches!(self, Self::Done | Self::Skipped)
     }
