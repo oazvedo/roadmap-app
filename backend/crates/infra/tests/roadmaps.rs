@@ -1,14 +1,17 @@
 #![allow(clippy::unwrap_used)]
 
 use application::autenticacao::portas::RepositorioUsuarios;
-use application::roadmaps::portas::RepositorioRoadmaps;
-use domain::compartilhado::UsuarioId;
+use application::compartilhado::{ErroRepositorio, RepositorioIdempotencia, RequisicaoIdempotente, Reserva};
+use application::roadmaps::portas::{RegistroUsoLlm, RepositorioRoadmaps, UsoLlm};
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::ProvedorLlm;
 use domain::roadmaps::*;
 use domain::usuarios::{Email, HashSenha, Usuario};
 use infra::repositorios::*;
+use serde_json::json;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
 
 const AGORA: OffsetDateTime = OffsetDateTime::UNIX_EPOCH;
 
@@ -79,6 +82,16 @@ fn montar_roadmap(usuario_id: UsuarioId) -> Roadmap {
     Roadmap::novo(usuario_id, pedido, origem, fases, AGORA).unwrap()
 }
 
+fn requisicao_de(usuario_id: UsuarioId) -> RequisicaoIdempotente {
+    RequisicaoIdempotente {
+        usuario_id,
+        chave: ChaveIdempotencia::from(Uuid::new_v4()),
+        metodo: "POST".to_string(),
+        caminho: "/roadmaps".to_string(),
+        hash_do_corpo: "a".repeat(64),
+    }
+}
+
 async fn contar(pool: &PgPool, tabela: &'static str) -> i64 {
     let consulta = match tabela {
         "roadmaps" => "SELECT count(*) FROM roadmaps",
@@ -95,7 +108,7 @@ async fn grava_o_roadmap_inteiro(pool: PgPool) {
     let roadmap = montar_roadmap(criar_usuario(&pool).await);
 
     RepositorioRoadmapsPostgres::new(pool.clone())
-        .salvar(&roadmap)
+        .salvar(&roadmap, None)
         .await
         .unwrap();
 
@@ -120,4 +133,61 @@ async fn grava_o_roadmap_inteiro(pool: PgPool) {
     .await
     .unwrap();
     assert_eq!(tarefas_de_s1, ["t1", "t3"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_rf03_1_salvar_conclui_a_chave_com_o_id(pool: PgPool) {
+    let roadmap = montar_roadmap(criar_usuario(&pool).await);
+    let requisicao = requisicao_de(roadmap.usuario_id());
+    let chaves = RepositorioIdempotenciaPostgres::new(pool.clone());
+    chaves.reservar(&requisicao, AGORA).await.unwrap();
+
+    RepositorioRoadmapsPostgres::new(pool.clone())
+        .salvar(&roadmap, Some(requisicao.chave))
+        .await
+        .unwrap();
+
+    let resposta = json!({ "id": roadmap.id().para_uuid().to_string() });
+    let repetida = chaves.reservar(&requisicao, AGORA).await.unwrap();
+    assert_eq!(repetida, Reserva::Concluida { resposta });
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn sem_a_chave_em_processamento_nada_e_gravado(pool: PgPool) {
+    let roadmap = montar_roadmap(criar_usuario(&pool).await);
+    let chave = ChaveIdempotencia::from(Uuid::new_v4());
+
+    let erro = RepositorioRoadmapsPostgres::new(pool.clone())
+        .salvar(&roadmap, Some(chave))
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, ErroRepositorio::Conflito);
+    assert_eq!(contar(&pool, "roadmaps").await, 0);
+    assert_eq!(contar(&pool, "tasks").await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_rf03_5_registra_o_uso_mesmo_com_tokens_absurdos(pool: PgPool) {
+    let uso = UsoLlm {
+        usuario_id: criar_usuario(&pool).await,
+        funcionalidade: "roadmap_generation",
+        provedor: ProvedorLlm::Xai,
+        modelo: "grok-4.7".to_string(),
+        versao_prompt: "v1".to_string(),
+        tokens_entrada: None,
+        tokens_saida: Some(u32::MAX),
+        latencia_ms: 1200,
+        status: "timeout",
+        criado_em: AGORA,
+    };
+
+    RegistroUsoLlmPostgres::new(pool.clone()).registrar(uso).await;
+
+    let gravado: (String, Option<i32>, Option<i32>, i32) =
+        sqlx::query_as("SELECT status, input_tokens, output_tokens, latency_ms FROM llm_usage_logs")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(gravado, ("timeout".to_string(), None, Some(i32::MAX), 1200));
 }

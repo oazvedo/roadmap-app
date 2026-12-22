@@ -6,8 +6,8 @@ use time::{Duration, OffsetDateTime};
 use super::ErroRepositorio;
 
 pub const VALIDADE_DA_CHAVE: Duration = Duration::hours(24);
-/// Acima do limite de 2 minutos da geração (ADR-0011): depois disso, quem processava não existe mais.
-pub const LIMITE_DO_PROCESSAMENTO: Duration = Duration::minutes(3);
+/// Acima do limite total da geração (ADR-0011): depois disso, quem processava não existe mais.
+pub const LIMITE_DO_PROCESSAMENTO: Duration = Duration::minutes(5);
 
 #[derive(Debug, Clone)]
 pub struct RequisicaoIdempotente {

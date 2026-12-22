@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
-use domain::compartilhado::UsuarioId;
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
 use domain::roadmaps::Roadmap;
 use time::OffsetDateTime;
@@ -41,8 +41,12 @@ pub trait GeradorLlm: Send + Sync {
 
 #[async_trait]
 pub trait RepositorioRoadmaps: Send + Sync {
-    /// Grava o roadmap inteiro ou nada.
-    async fn salvar(&self, roadmap: &Roadmap) -> Result<(), ErroRepositorio>;
+    /// Grava o roadmap inteiro e conclui a chave de idempotência, ou não grava nada.
+    async fn salvar(
+        &self,
+        roadmap: &Roadmap,
+        chave: Option<ChaveIdempotencia>,
+    ) -> Result<(), ErroRepositorio>;
 }
 
 /// Uma chamada ao provedor, sem prompt, resposta nem chave (RNF-15).

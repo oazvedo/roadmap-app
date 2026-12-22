@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO llm_usage_logs (\n                id, user_id, feature, provider, model, prompt_version,\n                input_tokens, output_tokens, latency_ms, status, created_at\n             )\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8353aec6d36e813cbebb6f4474a55a2b0bd5578a0053fb82149e2a029be5af11"
+}

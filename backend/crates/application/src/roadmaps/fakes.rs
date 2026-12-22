@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use domain::compartilhado::UsuarioId;
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ProvedorLlm, StatusConfigLlm};
 use domain::roadmaps::Roadmap;
 use time::OffsetDateTime;
@@ -58,7 +58,11 @@ impl GeradorLlm for Mundo {
 
 #[async_trait]
 impl RepositorioRoadmaps for Mundo {
-    async fn salvar(&self, _roadmap: &Roadmap) -> Result<(), ErroRepositorio> {
+    async fn salvar(
+        &self,
+        _roadmap: &Roadmap,
+        _chave: Option<ChaveIdempotencia>,
+    ) -> Result<(), ErroRepositorio> {
         *self.salvos.lock().unwrap() += 1;
         Ok(())
     }
@@ -124,6 +128,7 @@ impl Cenario {
         });
         caso.executar(EntradaGerarRoadmap {
             usuario_id: self.usuario_id,
+            chave_idempotencia: None,
             cargo_atual: "Pleno".to_string(),
             cargo_alvo: cargo_alvo.to_string(),
             anos_experiencia: None,
