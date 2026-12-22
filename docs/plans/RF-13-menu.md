@@ -1,6 +1,6 @@
 # Plano — Menu no computador e barra inferior no celular
 
-- Status: Proposto
+- Status: Aprovado
 - Data: 2026-12-22
 - Spec: [RF-13](../02-FUNCTIONAL-SPECS.md#rf-13--navegação-e-menu-lateral), [11 §7.1 e §11](../11-VISUAL-IDENTITY.md#71-estrutura)
 - ADRs: nenhum novo
