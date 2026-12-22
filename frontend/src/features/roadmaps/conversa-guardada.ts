@@ -2,7 +2,7 @@ import { guardarRespostas, lerRespostas } from "@/compartilhado/armazenamento/re
 import type { Detalhes } from "./tipos";
 import { DETALHES_VAZIOS } from "./validacao";
 
-export type Etapa = "cargo-atual" | "cargo-alvo" | "convite" | "detalhes" | "geracao";
+export type Etapa = "cargo-atual" | "cargo-alvo" | "convite" | "detalhes" | "pedir-chave" | "conectar-chave" | "chave-salva" | "geracao";
 
 export type Conversa = {
     etapa: Etapa;
@@ -10,6 +10,8 @@ export type Conversa = {
     cargoAlvo: string;
     detalhes: Detalhes;
 };
+
+const ETAPAS_RETOMAVEIS: Etapa[] = ["cargo-atual", "cargo-alvo", "convite", "detalhes"];
 
 const CONVERSA_NOVA: Conversa = { etapa: "cargo-atual", cargoAtual: "", cargoAlvo: "", detalhes: DETALHES_VAZIOS };
 
@@ -22,8 +24,9 @@ export function guardarConversa(usuarioId: string, conversa: Conversa) {
     if (conversa.etapa === "cargo-atual" && conversa.cargoAtual === "") {
         return;
     }
-    // Uma geração em andamento não é retomada.
-    const etapa = conversa.etapa === "geracao" ? etapaAntesDeGerar(conversa.detalhes) : conversa.etapa;
+    // A geração e o passo da chave não são retomados: a conversa volta para o passo anterior.
+    const retomavel = ETAPAS_RETOMAVEIS.includes(conversa.etapa);
+    const etapa = retomavel ? conversa.etapa : etapaAntesDeGerar(conversa.detalhes);
     guardarRespostas(usuarioId, { ...conversa, etapa });
 }
 
@@ -34,9 +37,8 @@ function etapaAntesDeGerar(detalhes: Detalhes): Etapa {
 
 function ehConversa(valor: unknown): valor is Conversa {
     const conversa = valor as Partial<Conversa> | null | undefined;
-    const etapas: unknown[] = ["cargo-atual", "cargo-alvo", "convite", "detalhes"];
     return (
-        etapas.includes(conversa?.etapa) &&
+        ETAPAS_RETOMAVEIS.includes(conversa?.etapa as Etapa) &&
         typeof conversa?.cargoAtual === "string" &&
         typeof conversa.cargoAlvo === "string" &&
         Object.keys(DETALHES_VAZIOS).every((campo) => typeof conversa.detalhes?.[campo as keyof Detalhes] === "string")
