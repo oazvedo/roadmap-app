@@ -12,6 +12,8 @@ export type PedidoRoadmap = {
 export type StatusRoadmap = "draft" | "active" | "completed" | "archived";
 export type StatusFase = "proposed" | "accepted" | "in_progress" | "completed" | "rejected";
 
+export type StatusTarefa = "todo" | "in_progress" | "done" | "skipped";
+
 export type Fase = {
     id: string;
     order: number;
@@ -28,6 +30,7 @@ export type Tarefa = {
     id: string;
     title: string;
     isRequired: boolean;
+    status: StatusTarefa;
 };
 
 export type Skill = {

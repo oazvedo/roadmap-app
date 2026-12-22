@@ -1,5 +1,5 @@
 import { resumirDuracao } from "./resumo";
-import type { Fase, Roadmap } from "./tipos";
+import type { Fase, Roadmap, StatusTarefa, Tarefa } from "./tipos";
 
 export function foiAceita(fase: Fase): boolean {
     return estaEmCurso(fase) || fase.status === "completed";
@@ -37,4 +37,32 @@ export function resumirAndamento(roadmap: Roadmap): string {
         return `${resumo} Você está na fase ${atual.order}.`;
     }
     return `${resumo} Aceite a fase ${atual.order} para continuar.`;
+}
+
+export function contarObrigatoriasAbertas(tarefas: Tarefa[]): number {
+    return tarefas.filter((tarefa) => tarefa.isRequired && estaAberta(tarefa)).length;
+}
+
+export function estaAberta(tarefa: Tarefa): boolean {
+    return tarefa.status === "todo" || tarefa.status === "in_progress";
+}
+
+export function resumirTarefas(tarefas: Tarefa[]): string {
+    const concluidas = tarefas.filter((tarefa) => tarefa.status === "done").length;
+    const dispensadas = tarefas.filter((tarefa) => tarefa.status === "skipped").length;
+    const resumo = `${concluidas} de ${tarefas.length} tarefas`;
+
+    if (dispensadas === 0) {
+        return resumo;
+    }
+    return `${resumo}, ${dispensadas} ${dispensadas === 1 ? "dispensada" : "dispensadas"}`;
+}
+
+export function comTarefaMudada(roadmap: Roadmap, tarefaId: string, status: StatusTarefa): Roadmap {
+    const phases: Fase[] = [];
+    for (const fase of roadmap.phases) {
+        const tasks = fase.tasks.map((tarefa) => (tarefa.id === tarefaId ? { ...tarefa, status } : tarefa));
+        phases.push({ ...fase, tasks });
+    }
+    return { ...roadmap, phases };
 }

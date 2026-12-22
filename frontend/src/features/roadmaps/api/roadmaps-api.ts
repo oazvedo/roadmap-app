@@ -1,6 +1,6 @@
 import { clienteHttp } from "@/compartilhado/api/cliente-http";
 import type { Pagina } from "@/compartilhado/api/pagina";
-import type { PedidoRoadmap, ResumoRoadmap, Roadmap } from "../tipos";
+import type { PedidoRoadmap, ResumoRoadmap, Roadmap, StatusTarefa } from "../tipos";
 
 const TAMANHO_DA_PAGINA = 100;
 
@@ -21,4 +21,16 @@ export function buscarRoadmap(id: string): Promise<Roadmap> {
 /** Do mais novo para o mais antigo. */
 export function listarRoadmaps(numeroDaPagina: number): Promise<Pagina<ResumoRoadmap>> {
     return clienteHttp.get<Pagina<ResumoRoadmap>>(`/roadmaps?page=${numeroDaPagina}&pageSize=${TAMANHO_DA_PAGINA}`);
+}
+
+export function aceitarFase(roadmapId: string, faseId: string, arquivarAtivo: boolean): Promise<Roadmap> {
+    return clienteHttp.post<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}/accept`, { archiveActive: arquivarAtivo });
+}
+
+export function concluirFase(roadmapId: string, faseId: string): Promise<Roadmap> {
+    return clienteHttp.post<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}/complete`);
+}
+
+export function mudarStatusTarefa(roadmapId: string, tarefaId: string, status: StatusTarefa): Promise<Roadmap> {
+    return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/tasks/${tarefaId}/status`, { status });
 }
