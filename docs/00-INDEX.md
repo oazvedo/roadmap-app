@@ -4,7 +4,7 @@
 
 ## 1. O que é este kit
 
-Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok etc.), então a operação não tem custo de API para o dono do app.
+Este diretório contém a especificação completa do **MVP** do projeto pessoal **Career Roadmap AI**: um app web-first de progressão de carreira que usa **BYOK (Bring Your Own Key)**. O usuário configura a própria chave de API de LLM (Claude, OpenAI/GPT, xAI/Grok, Google/Gemini etc.), então a operação não tem custo de API para o dono do app.
 
 A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenciar os IDs definidos aqui (`RF-xx`, `RNF-xx`, `CA-xx`, `QG-xx`).
 
@@ -14,7 +14,7 @@ A spec é a **fonte da verdade**. Código, testes, prompts e PRs devem referenci
 |---|---|---|
 | [00-INDEX.md](./00-INDEX.md) | Visão geral do kit e como usar | Início de qualquer sessão |
 | [01-VISION-AND-SCOPE.md](./01-VISION-AND-SCOPE.md) | Visão, personas, escopo do MVP, fora de escopo, métricas | Antes de planejar qualquer feature |
-| [02-FUNCTIONAL-SPECS.md](./02-FUNCTIONAL-SPECS.md) | Requisitos funcionais RF-01 a RF-12 e RF-14 a RF-17, critérios de aceite e cenários BDD (Gherkin) | Ao especificar/implementar uma feature |
+| [02-FUNCTIONAL-SPECS.md](./02-FUNCTIONAL-SPECS.md) | Requisitos funcionais RF-01 a RF-17, critérios de aceite e cenários BDD (Gherkin) | Ao especificar/implementar uma feature |
 | [03-NON-FUNCTIONAL-AND-SECURITY.md](./03-NON-FUNCTIONAL-AND-SECURITY.md) | RNF-xx: segurança BYOK, performance, privacidade, abstração de LLM | Em toda feature que toca chave, dados ou LLM |
 | [04-DATA-MODEL.md](./04-DATA-MODEL.md) | Entidades, campos, restrições, índices e diagrama ER | Ao criar/alterar schema ou migrations |
 | [05-QUALITY-GATES.md](./05-QUALITY-GATES.md) | Quality Gates QG-01 a QG-04, comandos e critérios de bloqueio | Antes de commit, em PR e antes do merge |
@@ -85,7 +85,7 @@ divergências entre código e spec e qualquer funcionalidade fora de escopo. Res
 | 1 | Conta e autenticação | RF-01 |
 | 2 | Configuração BYOK e teste de chave | RF-02, RNF-01 a RNF-05 |
 | 3 | Geração de roadmap e aceite por fase | RF-03, RF-04 |
-| 4 | Notas diárias e detecção de bloqueios | RF-05, RF-06 |
+| 4 | Menu lateral, notas diárias e detecção de bloqueios | RF-13, RF-05, RF-06 |
 | 5 | Checklist de skills e validação por evidência | RF-07, RF-08 |
 | 6 | Entrevista simulada e feedback | RF-09 |
 | 7 | Resumo de portfólio por fase | RF-10 |

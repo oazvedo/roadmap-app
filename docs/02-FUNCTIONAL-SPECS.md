@@ -19,12 +19,11 @@
 | RF-10 | Resumo de portfólio por fase | Should | Proposto |
 | RF-11 | Exportação e exclusão de dados da conta | Must | Proposto |
 | RF-12 | Painel e primeiros passos | Should | Proposto |
+| RF-13 | Navegação e menu lateral | Must | Proposto |
 | RF-14 | Login com Google e GitHub | Must | Proposto |
 | RF-15 | Recuperação de senha e confirmação de e-mail | Must | Proposto |
 | RF-16 | Tour guiado | Should | Proposto |
 | RF-17 | Notificações e toasts | Should | Proposto |
-
-> O RF-13 está reservado para o menu lateral, ainda em rascunho.
 
 ---
 
@@ -38,6 +37,7 @@
 - Após 5 tentativas falhas para o mesmo e-mail em 15 minutos, bloquear novas tentativas desse e-mail por 15 minutos, mesmo com a senha certa.
 - Login com e-mail inexistente ou senha errada mostra a mesma mensagem ("E-mail ou senha incorretos."), para não revelar quais e-mails têm conta.
 - O cadastro exige aceite da Política de Privacidade (RNF-11); a data do aceite é guardada.
+- O app é só para maiores de 18 anos. O cadastro exige a confirmação "Tenho 18 anos ou mais", separada do aceite da política; a data da confirmação é guardada. A data de nascimento não é pedida.
 - Cadastro bem-sucedido já deixa o usuário logado.
 - Sair encerra a sessão no servidor, não só no navegador.
 
@@ -49,6 +49,7 @@
 - CA-01.5: E-mail inexistente e senha errada retornam a mesma resposta.
 - CA-01.6: Depois de sair, o cookie da sessão antiga não autentica mais nenhuma requisição.
 - CA-01.7: Cadastro sem aceite da Política de Privacidade é recusado e nenhuma conta é criada.
+- CA-01.8: Cadastro sem a confirmação de 18 anos ou mais é recusado e nenhuma conta é criada.
 
 ~~~gherkin
 # language: pt
@@ -59,6 +60,12 @@ Funcionalidade: RF-01 Cadastro e autenticação
     Quando eu me cadastro com "ana@example.com" e uma senha válida
     Então minha conta é criada
     E sou direcionada para o painel, com o tour aberto (RF-16)
+
+  Cenário: Cadastro sem confirmar a idade
+    Dado que preenchi o e-mail e a senha e aceitei a Política de Privacidade
+    Quando tento criar a conta sem marcar "Tenho 18 anos ou mais"
+    Então vejo "Para criar a conta, confirme que você tem 18 anos ou mais."
+    E nenhuma conta é criada
 
   Cenário: E-mail já cadastrado
     Dado que já existe usuário com o e-mail "ana@example.com"
@@ -97,6 +104,7 @@ Funcionalidade: RF-01 Cadastro e autenticação
 | Anthropic (Claude) | `anthropic` | API nativa |
 | OpenAI (GPT) | `openai` | API nativa |
 | xAI (Grok) | `xai` | Compatível com API OpenAI |
+| Google (Gemini) | `gemini` | Compatível com API OpenAI; tem plano gratuito para alguns modelos |
 | Compatível com OpenAI | `openai_compatible` | URL base informada pelo usuário (ex.: gateways, modelos locais expostos) |
 
 **Regras**
@@ -105,6 +113,8 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - Depois de salva, a chave é exibida apenas mascarada: prefixo curto + `••••` + últimos 4 caracteres (ex.: `sk-ant-••••7f3a`).
 - O usuário pode trocar (rotacionar) ou remover a chave a qualquer momento.
 - Sem chave válida, as funções de IA ficam bloqueadas com CTA para configurar.
+- O cartão do Gemini mostra "Tem plano gratuito". Enquanto ele estiver escolhido, a tela avisa antes de salvar: "No plano gratuito, o Google usa o que você envia para melhorar os produtos dele. O limite de uso também é menor. Pessoas do Google podem ler esse conteúdo, então não escreva dados pessoais nem segredos da empresa. É preciso ter 18 anos ou mais." O app não sabe qual é o plano da pessoa, então o aviso não depende disso.
+- O app não informa quantas chamadas o plano gratuito permite, porque o Google muda esse número. Ao atingir o limite, vale o tratamento do RNF-14.
 
 **Critérios de aceite**
 - CA-02.1: Chave válida → teste retorna sucesso e a chave é salva criptografada.
@@ -114,6 +124,8 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - CA-02.5: Rotação substitui a chave antiga; a antiga não pode mais ser usada pelo sistema.
 - CA-02.6: Remoção apaga o material criptografado e desativa as funções de IA.
 - CA-02.7: A chave nunca aparece em logs, mensagens de erro ou telemetria.
+- CA-02.8: Com o Gemini escolhido, o aviso sobre o uso dos dados no plano gratuito aparece antes de salvar; com os outros provedores, não aparece.
+- CA-02.9: Uma chave do Gemini é testada e salva sem a pessoa informar a URL base.
 
 ~~~gherkin
 # language: pt
@@ -143,6 +155,12 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
       | xAI       | 429 rate limit     | Limite de requisições atingido. Tente novamente em instantes | pode ser salva após confirmação |
       | Anthropic | 402/429 quota      | Cota ou créditos esgotados no provedor     | pode ser salva após confirmação |
       | OpenAI    | timeout            | O provedor não respondeu a tempo           | pode ser salva após confirmação |
+
+  Cenário: Aviso do plano gratuito
+    Quando escolho o provedor "Google (Gemini)"
+    Então vejo que o Google usa os dados do plano gratuito para melhorar os produtos dele
+    Quando escolho o provedor "Anthropic"
+    Então não vejo mais esse aviso
 
   Cenário: Chave nunca retorna em texto puro
     Dado que tenho uma chave salva
@@ -185,11 +203,14 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 | Horas disponíveis por semana | Não | 1 a 60 |
 | Prazo desejado | Não | Data futura |
 | Objetivos/observações | Não | Até 2.000 caracteres |
+| Texto da vaga | Não | 100 a 8.000 caracteres |
 
 **Fluxo de entrada (conversa)**
 - A interface é uma conversa em etapas, não um formulário: a IA pergunta primeiro o **cargo atual**, depois o **cargo-alvo**.
 - Em seguida oferece a etapa opcional "Quer detalhar?" com os demais campos (anos de experiência, stack, horas por semana, prazo, objetivos e observações). A pessoa pode pular e ir direto à geração.
 - As mesmas validações da tabela acima valem em cada resposta; uma resposta inválida mostra o erro e repete a pergunta, sem chamar o provedor de IA.
+- A pergunta do cargo atual oferece os atalhos "Sou estudante" e "Busco o primeiro emprego". Eles só preenchem a resposta, que continua editável.
+- A pergunta do cargo-alvo oferece "Tenho uma vaga", que abre um campo para colar o texto da vaga. O cargo-alvo continua obrigatório, e a pessoa pode remover a vaga antes de gerar.
 - Durante a geração, o progresso mostra etapas nomeadas e um percentual: pesquisando o que o cargo-alvo exige, mapeando tópicos de estudo, levantando skills técnicas, levantando soft skills e organizando em etapas.
 
 **Regras**
@@ -198,6 +219,9 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - Entre 3 e 8 fases; cada fase com 3 a 12 tópicos, 3 a 15 tarefas e 3 a 12 skills, com pelo menos 1 skill comportamental (`soft`).
 - Progresso exibido durante a geração (streaming/etapas), com limite de tempo (RNF-06).
 - O usuário pode ter vários roadmaps, mas apenas um `active` por vez.
+- **Vaga:** as fases priorizam os requisitos da vaga que a pessoa ainda não domina, segundo o cargo atual, a stack e as observações. O texto é tratado como dado, nunca como instrução (RNF-05). Ele fica guardado no roadmap, que mostra "Feito a partir de uma vaga" e deixa ler o que foi colado.
+- A vaga entra só como texto colado: o app não abre links de vagas nem busca vagas.
+- **Estudante ou primeiro emprego:** quando o cargo atual indica que a pessoa ainda não trabalha na área, o roadmap parte dos fundamentos, inclui pelo menos um projeto de portfólio e a preparação para o processo seletivo, e não traz tarefas que dependam de ter time, empresa ou colegas de trabalho.
 
 **Critérios de aceite**
 - CA-03.1: Com entradas válidas e chave válida, um roadmap `draft` é criado com fases, tarefas e skills.
@@ -208,6 +232,10 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - CA-03.6: A conversa pergunta o cargo atual e depois o cargo-alvo, nessa ordem.
 - CA-03.7: A etapa de detalhes é opcional: pular leva direto à geração.
 - CA-03.8: Cada fase gerada traz tópicos, tarefas e skills, com pelo menos uma skill comportamental.
+- CA-03.9: Com uma vaga colada, os requisitos dela aparecem em tópicos, tarefas ou skills do roadmap, e o texto fica disponível para leitura.
+- CA-03.10: Vaga com menos de 100 ou mais de 8.000 caracteres → erro de validação, sem chamada ao LLM e sem perder o texto.
+- CA-03.11: Instruções escritas dentro da vaga não mudam o formato nem as regras do roadmap.
+- CA-03.12: Para estudante ou primeiro emprego, há pelo menos um projeto de portfólio e nenhuma tarefa depende de já trabalhar na área.
 
 ~~~gherkin
 # language: pt
@@ -232,6 +260,27 @@ Funcionalidade: RF-03 Geração de roadmap por IA
     E depois de eu responder, pergunta qual cargo quero alcançar
     E depois de eu responder, oferece detalhar com campos opcionais
     E posso pular os detalhes e iniciar a geração
+
+  Cenário: Roadmap a partir de uma vaga
+    Dado que informo o cargo atual "Desenvolvedor Júnior" e o cargo-alvo "Desenvolvedor Backend Pleno"
+    E colo o texto de uma vaga que pede "PostgreSQL" e "mensageria"
+    Quando solicito a geração do roadmap
+    Então "PostgreSQL" e "mensageria" aparecem nos tópicos, tarefas ou skills
+    E o roadmap mostra "Feito a partir de uma vaga"
+
+  Cenário: Texto da vaga curto demais
+    Dado que colo uma vaga com 40 caracteres
+    Quando solicito a geração do roadmap
+    Então vejo "Cole o texto completo da vaga, com pelo menos 100 caracteres"
+    E nenhuma chamada ao provedor de IA é feita
+
+  Cenário: Estudante em busca de estágio
+    Dado que escolho o atalho "Sou estudante"
+    E informo o cargo-alvo "Estágio em desenvolvimento web"
+    Quando solicito a geração do roadmap
+    Então o roadmap começa pelos fundamentos
+    E tem pelo menos um projeto de portfólio
+    E nenhuma tarefa pede um time ou uma empresa
 
   Cenário: Cargo-alvo obrigatório
     Dado que deixo o cargo-alvo em branco
@@ -369,11 +418,35 @@ Funcionalidade: RF-05 Notas diárias vinculadas a tarefas
 - Sem notas suficientes (< 3 notas no período) → informar que faltam dados, sem chamar o LLM.
 - Bloqueio resolvido quando a tarefa é concluída ou o usuário marca "resolvido".
 
+**Página de bloqueios**
+- **Resumo:** total de abertos, total de resolvidos e o período analisado, com a quantidade de notas do período e de tarefas da fase atual.
+- **Lista:** paginada, com os filtros "Abertos" (padrão) e "Resolvidos". Os abertos vêm da maior para a menor severidade e, no empate, do mais recente para o mais antigo. Os resolvidos vêm do mais recente para o mais antigo.
+- **Cada bloqueio mostra:** severidade em texto (alta, média ou baixa), a tarefa ou skill de origem, resumo, evidências (data e trecho da nota) e próximos passos sugeridos.
+- **Ações em um bloqueio aberto:** "Marcar como resolvido" e "Escrever nota", que leva ao diário.
+- **Durante a análise:** "Analisar progresso" fica desativado, a página mostra que a análise está em andamento e a lista atual continua visível.
+- **Se a análise falhar:** a lista atual não muda, e a pessoa vê o erro com "Tentar novamente".
+- **Nova análise:** existe no máximo um bloqueio aberto por tarefa ou skill. Se o sinal continua, o bloqueio aberto é atualizado. Se já foi resolvido, um sinal novo abre outro.
+- **Quando não dá para analisar**, "Analisar progresso" fica desativado e a página explica o motivo:
+
+| Situação | O que aparece | Ação |
+|---|---|---|
+| Menos de 3 notas no período | Progresso "N de 3 notas" | Escrever nota |
+| Sem roadmap ativo | "Aceite a primeira fase do seu roadmap para analisar" | Ir para o roadmap |
+| Sem chave de IA válida | "Configure sua chave de IA para continuar" | Configurar chave |
+
+Se houver mais de uma situação, vale a primeira da tabela. Bloqueios já existentes continuam na lista.
+
 **Critérios de aceite**
 - CA-06.1: Análise retorna bloqueios referenciando apenas tarefas/skills/notas do próprio usuário.
 - CA-06.2: Cada bloqueio mostra evidências rastreáveis às notas.
 - CA-06.3: Poucas notas → mensagem informativa, sem custo de LLM.
 - CA-06.4: Saída inválida do LLM é tratada conforme RNF-13/RNF-14.
+- CA-06.5: A lista abre em "Abertos", ordenada por severidade e depois por data, e é paginada.
+- CA-06.6: Marcar como resolvido tira o bloqueio de "Abertos", coloca em "Resolvidos" e atualiza os totais.
+- CA-06.7: Analisar de novo não cria um segundo bloqueio aberto para a mesma tarefa ou skill.
+- CA-06.8: Falha na análise mantém os bloqueios que já existiam.
+- CA-06.9: Com menos de 3 notas, sem roadmap ativo ou sem chave válida, o botão fica desativado e a página mostra o motivo e a ação.
+- CA-06.10: A severidade é sempre escrita em texto, nunca indicada só pela cor.
 
 ~~~gherkin
 # language: pt
@@ -405,6 +478,31 @@ Funcionalidade: RF-06 Detecção de bloqueios por IA
     Dado que existe um bloqueio aberto em "Dar feedback difícil"
     Quando marco o bloqueio como resolvido
     Então ele deixa de aparecer na lista de bloqueios abertos
+
+  Cenário: Bloqueios ordenados por severidade
+    Dado que tenho um bloqueio aberto de severidade média e outro de severidade alta
+    Quando abro a página de bloqueios
+    Então vejo o de severidade alta primeiro
+
+  Cenário: Analisar de novo sem duplicar
+    Dado que existe um bloqueio aberto em "Dar feedback difícil"
+    E escrevi novas notas com a mesma dificuldade
+    Quando solicito "Analisar progresso"
+    Então continuo com um único bloqueio aberto em "Dar feedback difícil"
+    E ele mostra as novas notas como evidência
+
+  Cenário: Falha durante a análise
+    Dado que tenho 2 bloqueios abertos
+    E o provedor de IA não responde a tempo
+    Quando solicito "Analisar progresso"
+    Então vejo a opção "Tentar novamente"
+    E continuo vendo os 2 bloqueios abertos
+
+  Cenário: Sem roadmap ativo
+    Dado que tenho 3 notas no período e nenhum roadmap ativo
+    Quando abro a página de bloqueios
+    Então "Analisar progresso" aparece desativado
+    E vejo um link para o roadmap
 ~~~
 
 ---
@@ -525,8 +623,10 @@ Funcionalidade: RF-08 Validação de skill por evidência
 **Descrição:** A IA conduz uma entrevista técnica/comportamental para o cargo-alvo do roadmap, uma pergunta por vez, e ao final entrega feedback no estilo de um hiring manager.
 
 **Regras**
-- Configuração: fase de referência (opcional), tipo (`technical` | `behavioral` | `mixed`), nível (`junior` | `mid` | `senior` | `lead`), número de perguntas (3 a 15, padrão 5).
+- Configuração: fase de referência (opcional), tipo (`technical` | `behavioral` | `mixed`), nível (`intern` | `junior` | `mid` | `senior` | `lead`), número de perguntas (3 a 15, padrão 5).
 - A IA adapta a próxima pergunta com base nas respostas anteriores.
+- No nível `intern` (Estágio), as perguntas não exigem experiência profissional: exemplos da faculdade, de cursos e de projetos pessoais valem como resposta.
+- Se o roadmap foi feito a partir de uma vaga, as perguntas também consideram os requisitos dela.
 - Feedback por resposta: nota 1–5, pontos fortes, pontos a melhorar, resposta-modelo resumida.
 - Feedback final: nota geral, recomendação (`strong_hire` | `hire` | `lean_hire` | `no_hire`), resumo, lacunas ligadas a skills do roadmap e plano de estudo sugerido.
 - Sessão pode ser encerrada antes do fim; feedback final considera apenas perguntas respondidas.
@@ -537,6 +637,8 @@ Funcionalidade: RF-08 Validação de skill por evidência
 - CA-09.2: Cada resposta recebe feedback individual.
 - CA-09.3: Ao terminar, a sessão recebe feedback final estruturado.
 - CA-09.4: Sessões de outro usuário não são acessíveis.
+- CA-09.5: No nível `intern`, nenhuma pergunta pressupõe emprego anterior, e o feedback não desconta pontos por falta dele.
+- CA-09.6: Em roadmap feito a partir de uma vaga, pelo menos uma pergunta trata de um requisito dela.
 
 ~~~gherkin
 # language: pt
@@ -549,6 +651,11 @@ Funcionalidade: RF-09 Entrevista simulada com feedback
   Cenário: Iniciar entrevista
     Quando inicio uma entrevista do tipo "mista", nível "lead", com 5 perguntas
     Então recebo a primeira pergunta relacionada ao cargo "Tech Lead"
+
+  Cenário: Entrevista de estágio
+    Dado que tenho um roadmap ativo para "Estágio em desenvolvimento web"
+    Quando inicio uma entrevista do tipo "comportamental", nível "estágio"
+    Então a pergunta aceita um exemplo da faculdade, de um curso ou de um projeto pessoal
 
   Cenário: Responder pergunta e receber feedback
     Dado que estou em uma entrevista em andamento
@@ -664,6 +771,11 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - **Com roadmap ativo:** fase atual com progresso; cartões de bloqueios abertos, skills da fase e última entrevista; até 3 notas recentes; **Esta semana** (até 5 tarefas da fase em andamento, as em andamento primeiro, depois as a fazer, por ordem); **Constância** (quais dos últimos 7 dias têm nota); **Foco sugerido** (o bloqueio aberto de maior severidade, com link para ele).
 - **Com roadmap em rascunho** (nenhuma fase aceita): em vez da fase atual, mostra o rascunho com link para revisar as fases.
 - Constância e foco são só da própria pessoa: não há ranking nem compartilhamento. Gamificação pública continua fora de escopo ([01 §5](./01-VISION-AND-SCOPE.md#5-fora-de-escopo-do-mvp-v2--backlog)).
+- **Cabeçalho:** data de hoje, saudação e, com roadmap ativo, uma linha com cargo atual, cargo-alvo e "fase N de M". A saudação usa o nome da pessoa quando a conta tiver um; sem nome, mostra só a saudação.
+- **Primeiros passos** ficam visíveis até a primeira fase ser aceita. Com roadmap em rascunho, aparecem junto do link para revisar as fases.
+- **Ações com roadmap ativo:** "Abrir roadmap" (principal), "Escrever nota de hoje" e "Gerar novo roadmap" (secundárias).
+- **Cartões:** cada um leva à sua tela. Sem dados, o cartão continua visível e diz isso: "Nenhum bloqueio aberto", "Nenhuma skill dominada ainda", "Nenhuma entrevista feita".
+- **Falha ao carregar:** mostra uma mensagem de erro com "Tentar novamente"; o menu continua utilizável.
 - **Estados vazios:** toda tela interna que lista ou resume dados tem um estado vazio com título, explicação de uma ou duas frases e uma ação principal ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
 
 **Critérios de aceite**
@@ -674,6 +786,9 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - CA-12.5: O foco sugerido mostra o bloqueio aberto mais grave; sem bloqueios abertos, não aparece.
 - CA-12.6: Abrir o painel não faz chamada ao provedor de IA.
 - CA-12.7: Nenhum dado de outro usuário aparece no painel (RNF-09).
+- CA-12.8: Os primeiros passos deixam de aparecer quando a primeira fase é aceita.
+- CA-12.9: Conta sem nome vê a saudação sem nome, nunca o e-mail no lugar dele.
+- CA-12.10: Cartão sem dados mostra o texto de ausência e continua levando à sua tela.
 
 ~~~gherkin
 # language: pt
@@ -699,6 +814,102 @@ Funcionalidade: RF-12 Painel e primeiros passos
     E vejo até 5 tarefas em "Esta semana"
     E vejo o bloqueio mais grave em "Foco sugerido"
     E nenhuma chamada ao provedor de IA é feita
+
+  Cenário: Primeiros passos somem ao aceitar a primeira fase
+    Dado que tenho um roadmap em rascunho e vejo os primeiros passos no painel
+    Quando aceito a primeira fase
+    E volto ao painel
+    Então vejo a fase atual com seu progresso
+    E não vejo mais os primeiros passos
+
+  Cenário: Roadmap ativo sem bloqueios nem entrevistas
+    Dado que tenho um roadmap ativo, nenhum bloqueio aberto e nenhuma entrevista feita
+    Quando abro o painel
+    Então o cartão de bloqueios mostra "Nenhum bloqueio aberto"
+    E o cartão de entrevista mostra "Nenhuma entrevista feita"
+    E "Foco sugerido" não aparece
+~~~
+
+---
+
+## RF-13 — Navegação e menu lateral
+
+**Descrição:** Menu presente em todas as telas da área logada. Leva a cada parte do app e mostra onde a pessoa está. Visual em [11 §7.1](./11-VISUAL-IDENTITY.md#71-estrutura).
+
+**Itens**
+| Grupo | Item | Leva a | Requisito |
+|---|---|---|---|
+| Topo | Notificações | Painel de notificações | RF-17 |
+| Principal | Painel | Painel | RF-12 |
+| Principal | Roadmap | Roadmap e fases | RF-03, RF-04 |
+| Principal | Diário | Notas diárias | RF-05 |
+| Principal | Bloqueios | Página de bloqueios | RF-06 |
+| Principal | Skills | Skills e evidências | RF-07, RF-08 |
+| Principal | Entrevistas | Entrevista simulada | RF-09 |
+| Principal | Portfólio | Resumos de portfólio | RF-10 |
+| Conta | Chave de IA | Configuração da chave | RF-02 |
+| Conta | Conta e dados | Exportação e exclusão | RF-11 |
+| Conta | Sair | Encerra a sessão e volta ao login | RF-01 |
+
+**Regras**
+- A ordem é a da tabela, com o grupo Conta no pé do menu. "Notificações" vem antes do Painel, separado dos outros. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
+- O item da tela atual fica destacado, também nas telas internas dele. Exemplo: gerar um roadmap destaca "Roadmap".
+- "Bloqueios" mostra a quantidade de bloqueios abertos; com zero, não mostra número. O valor vem do total da listagem paginada de bloqueios, sem endpoint novo e sem chamar a IA.
+- Nenhum item fica bloqueado por falta de roadmap ou de chave: a tela abre no seu estado vazio ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
+- Um item só aparece no menu quando a tela dele existe no app.
+- O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
+- Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
+- Se a contagem de bloqueios falhar, o menu aparece sem o número.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
+- Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
+- A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
+
+**Critérios de aceite**
+- CA-13.1: Toda tela da área logada mostra o menu, menos as duas exceções da barra inferior no celular; as telas públicas não mostram.
+- CA-13.2: Só o item da tela atual fica destacado, e leitores de tela o anunciam como página atual (`aria-current="page"`).
+- CA-13.3: O número ao lado de "Bloqueios" é igual ao total de bloqueios abertos da própria pessoa e some quando o total é zero.
+- CA-13.4: O número é atualizado depois de uma análise ou de marcar um bloqueio como resolvido, sem recarregar a página.
+- CA-13.5: Conta sem roadmap consegue abrir todos os itens do menu.
+- CA-13.6: "Sair" encerra a sessão conforme o RF-01.
+- CA-13.7: Falha na contagem não impede o uso do menu.
+- CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela, por "Mais" ou, no caso de "Notificações", pelo sino do topo.
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-13 Navegação e menu lateral
+
+  Contexto:
+    Dado que estou autenticada
+
+  Cenário: Ver em que tela estou
+    Quando abro o diário pelo menu
+    Então o item "Diário" aparece destacado
+    E nenhum outro item aparece destacado
+
+  Cenário: Contagem de bloqueios
+    Dado que tenho 2 bloqueios abertos
+    Quando abro qualquer tela da área logada
+    Então vejo "2" ao lado de "Bloqueios"
+    Quando marco os 2 bloqueios como resolvidos
+    Então não vejo número ao lado de "Bloqueios"
+
+  Cenário: Conta nova navega pelo menu
+    Dado que ainda não tenho roadmap
+    Quando clico em "Skills"
+    Então vejo o estado vazio da tela de skills
+
+  Cenário: Navegar no celular
+    Dado que uso uma tela de menos de 960 px e tenho 2 bloqueios abertos
+    Quando abro o painel
+    Então vejo a barra inferior com "Painel", "Roadmap", "Diário", "Skills" e "Mais"
+    E vejo "2" em "Mais"
+    Quando abro "Mais" e escolho "Bloqueios"
+    Então vejo a página de bloqueios
+    E "Mais" aparece destacado
+
+  Cenário: Sair pelo menu
+    Quando clico em "Sair"
+    Então volto para a tela de login
 ~~~
 
 ---
@@ -710,7 +921,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 **Regras**
 - Os botões "Continuar com o Google" e "Continuar com o GitHub" aparecem no login e no cadastro.
 - O app usa só o identificador da conta no provedor, o nome e o e-mail **verificado** por ele. Sem e-mail verificado, o acesso é recusado com orientação.
-- No primeiro acesso, a conta só é criada depois do aceite da Política de Privacidade (RNF-11), com a data guardada, como no RF-01.
+- No primeiro acesso, a conta só é criada depois do aceite da Política de Privacidade (RNF-11) e da confirmação de 18 anos ou mais, com as datas guardadas, como no RF-01.
 - Se o e-mail já tem conta, o provedor **não é ligado sozinho**: a pessoa digita a senha da conta uma vez para ligar. As tentativas contam para o bloqueio do RF-01.
 - Nos acessos seguintes, a conta é achada pelo identificador do provedor, não pelo e-mail, que pode mudar lá.
 - Conta criada por provedor nasce sem senha e com o e-mail confirmado. Ela pode criar uma senha depois pela recuperação (RF-15).
@@ -718,7 +929,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - A sessão é a mesma do RF-01.
 
 **Critérios de aceite**
-- CA-14.1: O primeiro acesso sem aceite da política não cria conta.
+- CA-14.1: O primeiro acesso sem aceite da política ou sem a confirmação de 18 anos ou mais não cria conta.
 - CA-14.2: E-mail que já tem conta só é ligado ao provedor depois da senha certa.
 - CA-14.3: Uma conta ligada entra pelo provedor e pela senha, e vê os mesmos dados.
 - CA-14.4: Resposta do provedor sem e-mail verificado, adulterada ou repetida é recusada, e nenhuma sessão é criada.
@@ -733,6 +944,7 @@ Funcionalidade: RF-14 Login com Google e GitHub
     Dado que não existe usuário com o e-mail "ana@example.com"
     Quando continuo com o Google usando "ana@example.com"
     E aceito a Política de Privacidade
+    E confirmo que tenho 18 anos ou mais
     Então minha conta é criada com o e-mail confirmado
     E sou direcionada para o painel, com o tour aberto (RF-16)
 
