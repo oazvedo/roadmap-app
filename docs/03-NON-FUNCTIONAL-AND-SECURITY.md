@@ -20,7 +20,7 @@
 | RNF-14 | LLM | Tratamento de erros: chave inválida, rate limit, cota, timeout, indisponibilidade | Must |
 | RNF-15 | LLM | Registro de uso (tokens, latência, custo estimado) sem conteúdo sensível | Should |
 | RNF-16 | Segurança | Transporte HTTPS/TLS 1.2+, cabeçalhos de segurança, CSRF, rate limiting | Must |
-| RNF-17 | Usabilidade | Interface web responsiva, pt-BR, acessível (WCAG 2.1 AA nos fluxos principais) | Should |
+| RNF-17 | Usabilidade | Interface web responsiva, pt-BR, acessível (WCAG 2.1 AA nos fluxos principais); regras do celular em [11 §7.7](./11-VISUAL-IDENTITY.md#77-acessibilidade-no-celular-rnf-17) | Should |
 | RNF-18 | Observabilidade | Logs estruturados com correlação por requisição e sem dados sensíveis | Must |
 | RNF-19 | Confiabilidade | Backups do banco e restauração testada | Should |
 | RNF-20 | Manutenibilidade | Cobertura de testes conforme QG-02; módulos críticos desacoplados | Must |
