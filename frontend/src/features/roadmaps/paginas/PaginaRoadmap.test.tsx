@@ -20,7 +20,7 @@ const FASE = {
         { id: "t2", title: "Ler um livro", isRequired: false },
     ],
     skills: [
-        { id: "s1", name: "Planejamento", kind: "technical" },
+        { id: "s1", name: "Planejamento", kind: "hard" },
         { id: "s2", name: "Dar feedback", kind: "soft" },
     ],
 };
