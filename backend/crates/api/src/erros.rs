@@ -77,6 +77,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         | ErroAplicacao::PedidoRoadmap(_)
         | ErroAplicacao::ConteudoFase(_)
         | ErroAplicacao::ItemDeOutraFase
+        | ErroAplicacao::InstrucaoLonga
         | ErroAplicacao::ModeloNaoInformado
         | ErroAplicacao::PaginacaoInvalida
         | ErroAplicacao::ChaveIdempotenciaInvalida
