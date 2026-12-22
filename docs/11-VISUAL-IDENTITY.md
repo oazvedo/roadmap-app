@@ -240,9 +240,9 @@ Anatomia, nesta ordem:
 
 | Elemento | Especificação |
 |---|---|
-| Toast | Fundo Noite, texto branco, raio de 24 px, 420 px de largura, embaixo à direita; abaixo de 900 px, ocupa a largura da tela |
+| Toast | Fundo Noite, texto branco, raio de 24 px, 420 px de largura, no topo à direita, com o mais novo em cima; abaixo de 900 px, ocupa a largura da tela |
 | Toast de erro | Fundo branco, borda de 2 px em Alerta e `role="alert"`; os outros usam `aria-live="polite"` |
-| Movimento do toast | Entra e sai em 400 ms, de baixo para cima; com movimento reduzido, só opacidade |
+| Movimento do toast | Entra de cima para baixo e sai para cima, em 400 ms; com movimento reduzido, só opacidade |
 | Contador no menu | Cápsula Azul-tinta com número branco ao lado de "Notificações"; some no zero |
 | Painel | Branco, 440 px, raio de 26 px, ao lado do menu. É a exceção à regra de cartão sem sombra, porque flutua sobre a tela |
 | Item não lido | Título em peso 600, ícone sobre Céu claro e ponto Azul-tinta, com "Não lida" para leitor de tela |
