@@ -4,6 +4,8 @@
 #[allow(dead_code)]
 mod cenario_ia;
 mod comum;
+#[path = "trilha/fases.rs"]
+mod fases;
 
 use application::roadmaps::interpretar;
 use application::roadmaps::portas::RepositorioRoadmaps;
