@@ -13,6 +13,23 @@ export function podeSerEditada(fase: Fase): boolean {
     return fase.status === "proposed" || estaEmCurso(fase);
 }
 
+/** A ordem das fases ainda não aceitas com esta uma posição acima ou abaixo; `undefined` quando ela já está na ponta. */
+export function ordemAoMover(fases: Fase[], faseId: string, passo: -1 | 1): string[] | undefined {
+    const ids: string[] = [];
+    for (const fase of fases) {
+        if (!foiAceita(fase)) {
+            ids.push(fase.id);
+        }
+    }
+    const origem = ids.indexOf(faseId);
+    const destino = origem + passo;
+    if (origem === -1 || destino < 0 || destino >= ids.length) {
+        return undefined;
+    }
+    [ids[origem], ids[destino]] = [ids[destino], ids[origem]];
+    return ids;
+}
+
 export function contarAceitas(fases: Fase[]): number {
     return fases.filter(foiAceita).length;
 }

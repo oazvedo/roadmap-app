@@ -39,3 +39,17 @@ export function mudarStatusTarefa(roadmapId: string, tarefaId: string, status: S
 export function editarFase(roadmapId: string, faseId: string, conteudo: ConteudoFase, versao: string): Promise<Roadmap> {
     return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}`, { ...conteudo, updatedAt: versao });
 }
+
+/** A fase da pessoa entra no lugar de uma rejeitada. */
+export function escreverFase(roadmapId: string, faseId: string, conteudo: ConteudoFase): Promise<Roadmap> {
+    return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}/manual`, conteudo);
+}
+
+export function rejeitarFase(roadmapId: string, faseId: string): Promise<Roadmap> {
+    return clienteHttp.post<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}/reject`);
+}
+
+/** `faseIds` traz todas as fases ainda não aceitas, na nova ordem. */
+export function reordenarFases(roadmapId: string, faseIds: string[]): Promise<Roadmap> {
+    return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/phases/order`, { phaseIds: faseIds });
+}

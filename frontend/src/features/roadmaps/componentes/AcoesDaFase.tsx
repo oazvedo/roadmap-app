@@ -12,9 +12,10 @@ type PropsAcoesDaFase = {
     aoAceitar: (arquivarAtivo: boolean) => void;
     aoCancelar: () => void;
     aoConcluir: () => void;
+    aoRejeitar: () => void;
 };
 
-export function AcoesDaFase({ fase, anterior, estado, aoAceitar, aoCancelar, aoConcluir }: PropsAcoesDaFase) {
+export function AcoesDaFase({ fase, anterior, estado, aoAceitar, aoCancelar, aoConcluir, aoRejeitar }: PropsAcoesDaFase) {
     const estaEnviando = estado === "enviando";
 
     if (estado === "confirmando") {
@@ -25,9 +26,14 @@ export function AcoesDaFase({ fase, anterior, estado, aoAceitar, aoCancelar, aoC
     }
     if (fase.status === "proposed") {
         return (
-            <Button size="md" isLoading={estaEnviando} onClick={() => aoAceitar(false)}>
-                Aceitar fase {fase.order}
-            </Button>
+            <>
+                <Button size="md" isLoading={estaEnviando} onClick={() => aoAceitar(false)}>
+                    Aceitar fase {fase.order}
+                </Button>
+                <Button color="secondary" size="md" isDisabled={estaEnviando} onClick={aoRejeitar}>
+                    Rejeitar fase {fase.order}
+                </Button>
+            </>
         );
     }
     if (!estaEmCurso(fase)) {

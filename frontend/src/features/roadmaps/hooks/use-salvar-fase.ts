@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
 import { mostrarToast } from "@/compartilhado/toasts/fila-toasts";
-import { editarFase } from "../api/roadmaps-api";
+import { editarFase, escreverFase } from "../api/roadmaps-api";
 import type { ConteudoFase, Roadmap } from "../tipos";
 import { chaveDaMudancaNaTrilha } from "./use-mudar-trilha";
 import { chaveDoRoadmap } from "./use-roadmap";
 
 type DadosSalvarFase = {
     conteudo: ConteudoFase;
-    versao: string;
+    /** Ausente quando a pessoa escreve no lugar de uma fase rejeitada. */
+    versao?: string;
 };
 
 /** A falha fica no formulário, com o que a pessoa digitou. */
@@ -20,7 +21,8 @@ export function useSalvarFase(roadmapId: string, faseId: string) {
     return useMutation<Roadmap, ErroApi, DadosSalvarFase>({
         mutationKey: chaveDaMudanca,
         scope: { id: chaveDaMudanca.join() },
-        mutationFn: ({ conteudo, versao }) => editarFase(roadmapId, faseId, conteudo, versao),
+        mutationFn: ({ conteudo, versao }) =>
+            versao === undefined ? escreverFase(roadmapId, faseId, conteudo) : editarFase(roadmapId, faseId, conteudo, versao),
         onMutate: () => queryClient.cancelQueries({ queryKey: chave }),
         onSuccess: (roadmap) => {
             queryClient.setQueryData(chave, roadmap);

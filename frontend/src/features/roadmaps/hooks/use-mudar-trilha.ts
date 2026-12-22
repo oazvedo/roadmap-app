@@ -2,16 +2,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
 import { mostrarToast } from "@/compartilhado/toasts/fila-toasts";
 import { comTarefaMudada } from "../andamento";
-import { aceitarFase, concluirFase, mudarStatusTarefa } from "../api/roadmaps-api";
+import { aceitarFase, concluirFase, mudarStatusTarefa, rejeitarFase, reordenarFases } from "../api/roadmaps-api";
 import type { Roadmap, StatusTarefa } from "../tipos";
 import { CHAVE_ESCOLHA, chaveDoRoadmap } from "./use-roadmap";
 
-export type MudancaDeFase = { tipo: "aceitar"; faseId: string; arquivarAtivo: boolean } | { tipo: "concluir"; faseId: string };
+export type MudancaDeFase =
+    | { tipo: "aceitar"; faseId: string; arquivarAtivo: boolean }
+    | { tipo: "concluir" | "rejeitar"; faseId: string }
+    | { tipo: "mover"; faseId: string; novaOrdem: string[] };
 export type MudancaNaTrilha = MudancaDeFase | { tipo: "tarefa"; tarefaId: string; status: StatusTarefa };
 
 const TITULOS_DA_FALHA: Record<MudancaNaTrilha["tipo"], string> = {
     aceitar: "A fase não foi aceita",
     concluir: "A fase não foi concluída",
+    rejeitar: "A fase não foi rejeitada",
+    mover: "A ordem não foi salva",
     tarefa: "A tarefa não foi salva",
 };
 const PRIMEIRO_STATUS_DO_SERVIDOR = 500;
@@ -82,6 +87,10 @@ function enviar(roadmapId: string, mudanca: MudancaNaTrilha): Promise<Roadmap> {
             return aceitarFase(roadmapId, mudanca.faseId, mudanca.arquivarAtivo);
         case "concluir":
             return concluirFase(roadmapId, mudanca.faseId);
+        case "rejeitar":
+            return rejeitarFase(roadmapId, mudanca.faseId);
+        case "mover":
+            return reordenarFases(roadmapId, mudanca.novaOrdem);
         case "tarefa":
             return mudarStatusTarefa(roadmapId, mudanca.tarefaId, mudanca.status);
     }
