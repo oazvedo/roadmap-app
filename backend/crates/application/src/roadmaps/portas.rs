@@ -3,7 +3,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
-use domain::roadmaps::{Roadmap, RoadmapId};
+use domain::roadmaps::{Roadmap, RoadmapId, Trilha};
 use time::OffsetDateTime;
 
 use super::leitura::{DetalhesRoadmap, ResumoRoadmap};
@@ -64,6 +64,27 @@ pub trait ConsultaRoadmaps: Send + Sync {
         usuario_id: UsuarioId,
         roadmap_id: RoadmapId,
     ) -> Result<Option<DetalhesRoadmap>, ErroRepositorio>;
+}
+
+/// Só abre os roadmaps da própria pessoa (RNF-09).
+#[async_trait]
+pub trait RepositorioTrilha: Send + Sync {
+    /// O roadmap fica travado até a trilha ser salva ou descartada.
+    async fn abrir(
+        &self,
+        usuario_id: UsuarioId,
+        roadmap_id: RoadmapId,
+    ) -> Result<Option<Box<dyn TrilhaAberta>>, ErroRepositorio>;
+}
+
+/// Uma transação em curso: descartar sem salvar desfaz tudo.
+#[async_trait]
+pub trait TrilhaAberta: Send {
+    fn trilha(&self) -> Trilha;
+    async fn tem_outro_roadmap_ativo(&mut self) -> Result<bool, ErroRepositorio>;
+    async fn arquivar_outro_roadmap_ativo(&mut self, agora: OffsetDateTime) -> Result<(), ErroRepositorio>;
+    /// Grava só o que mudou desde a abertura.
+    async fn salvar(self: Box<Self>, trilha: &Trilha, agora: OffsetDateTime) -> Result<(), ErroRepositorio>;
 }
 
 /// Uma chamada ao provedor, sem prompt, resposta nem chave (RNF-15).

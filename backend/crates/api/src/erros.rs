@@ -3,6 +3,7 @@ use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use domain::roadmaps::ErroTrilha;
 use serde::Serialize;
 
 #[derive(Debug)]
@@ -83,6 +84,8 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::GeracaoFalhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
+        ErroAplicacao::Trilha(erro) => descrever_trilha(erro),
+        ErroAplicacao::OutroRoadmapAtivo => (StatusCode::CONFLICT, "active_roadmap_exists"),
         ErroAplicacao::RequisicaoEmAndamento => (StatusCode::CONFLICT, "request_in_progress"),
         ErroAplicacao::GeracaoEmAndamento => (StatusCode::CONFLICT, "generation_in_progress"),
         ErroAplicacao::ChaveIdempotenciaReutilizada => {
@@ -104,4 +107,15 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
     };
 
     (status, codigo, mensagem)
+}
+
+fn descrever_trilha(erro: ErroTrilha) -> (StatusCode, &'static str) {
+    match erro {
+        ErroTrilha::FaseNaoEncontrada => (StatusCode::NOT_FOUND, "phase_not_found"),
+        ErroTrilha::TarefaNaoEncontrada => (StatusCode::NOT_FOUND, "task_not_found"),
+        ErroTrilha::FaseAnteriorNaoAceita => (StatusCode::CONFLICT, "previous_phase_not_accepted"),
+        ErroTrilha::StatusNaoPermite => (StatusCode::CONFLICT, "invalid_phase_status"),
+        ErroTrilha::TarefasObrigatoriasAbertas => (StatusCode::CONFLICT, "required_tasks_open"),
+        ErroTrilha::RoadmapEncerrado => (StatusCode::CONFLICT, "roadmap_closed"),
+    }
 }
