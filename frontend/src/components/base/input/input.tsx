@@ -133,6 +133,8 @@ export const InputBase = ({
                 className={cx(
                     "m-0 w-full bg-transparent text-primary ring-0 outline-hidden placeholder:text-placeholder autofill:rounded-2xl autofill:text-primary disabled:cursor-not-allowed",
                     sizes[inputSize].root,
+                    // O texto não passa por baixo do botão de mostrar a senha.
+                    type === "password" && "pr-12",
                     context?.inputClassName,
                     inputClassName,
                 )}
