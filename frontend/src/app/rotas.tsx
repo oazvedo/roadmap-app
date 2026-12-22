@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaChaveIa } from "@/features/chave-ia";
+import { PaginaCriarRoadmap } from "@/features/roadmaps";
 import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
 import { RotaProtegida } from "./RotaProtegida";
@@ -32,6 +33,7 @@ export const rotas: RouteObject[] = [
                 element: <LayoutApp />,
                 children: [
                     { path: "/", element: <PaginaInicialComConvite /> },
+                    { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
             },
