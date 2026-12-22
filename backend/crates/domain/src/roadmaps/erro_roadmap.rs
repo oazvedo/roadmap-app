@@ -34,6 +34,8 @@ pub enum ErroConteudoRoadmap {
     SkillRepetida { fase: usize },
     #[error("fase {fase}: skill ligada a uma tarefa que não existe")]
     TarefaInexistente { fase: usize },
+    #[error("fase {fase}: a mesma tarefa ou skill aparece mais de uma vez")]
+    ItemRepetido { fase: usize },
 }
 
 /// Mudança que o andamento do roadmap não permite (RF-04); a mensagem vai para a tela.
@@ -49,6 +51,8 @@ pub enum ErroTrilha {
     StatusNaoPermite,
     #[error("Conclua ou dispense as tarefas obrigatórias primeiro.")]
     TarefasObrigatoriasAbertas,
+    #[error("Envie todas as fases ainda não aceitas, uma vez cada.")]
+    OrdemInvalida,
     #[error("Este roadmap já foi encerrado.")]
     RoadmapEncerrado,
 }
