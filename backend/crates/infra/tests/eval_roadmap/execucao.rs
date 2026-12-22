@@ -94,6 +94,10 @@ impl RegistroUsoLlm for Ambiente {
     async fn registrar(&self, uso: UsoLlm) {
         self.usos.lock().unwrap().push(uso);
     }
+
+    fn registrar_em_segundo_plano(&self, uso: UsoLlm) {
+        self.usos.lock().unwrap().push(uso);
+    }
 }
 
 #[async_trait]

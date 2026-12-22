@@ -3,6 +3,7 @@
 pub mod banco;
 pub mod configuracao;
 pub mod llm;
+pub mod pausa;
 pub mod relogio;
 pub mod repositorios;
 pub mod saude;

@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -6,11 +6,15 @@ use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ProvedorLlm, StatusConfigLlm};
 use domain::roadmaps::Roadmap;
+use serde_json::json;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use super::casos_de_uso::*;
 use super::portas::*;
-use crate::compartilhado::{ErroAplicacao, ErroRepositorio, Relogio};
+use crate::compartilhado::{
+    ErroAplicacao, ErroRepositorio, Relogio, RepositorioIdempotencia, RequisicaoIdempotente, Reserva,
+};
 use crate::ia::ErroLlm;
 use crate::ia::casos_de_uso::{EntradaSalvarConfigLlm, ObterChaveParaUso, SalvarConfigLlm};
 use crate::ia::fakes::{BancoIa, CHAVE_VALIDA};
@@ -29,6 +33,8 @@ struct Mundo {
     usos: Mutex<Vec<&'static str>>,
     salvos: Mutex<usize>,
     agora: Mutex<Duration>,
+    sem_resposta: Mutex<bool>,
+    chaves: Mutex<HashMap<ChaveIdempotencia, Reserva>>,
 }
 
 impl Relogio for Mundo {
@@ -45,6 +51,10 @@ impl GeradorLlm for Mundo {
 
     async fn gerar_estruturado(&self, pedido: PedidoGeracao<'_>) -> Result<RespostaLlm, FalhaGeracao> {
         self.mensagens.lock().unwrap().push(pedido.mensagem.to_string());
+        let sem_resposta = *self.sem_resposta.lock().unwrap();
+        if sem_resposta {
+            std::future::pending::<()>().await;
+        }
         match self.respostas.lock().unwrap().pop_front().unwrap() {
             Ok(texto) => Ok(RespostaLlm {
                 texto: texto.to_string(),
@@ -60,9 +70,14 @@ impl GeradorLlm for Mundo {
 impl RepositorioRoadmaps for Mundo {
     async fn salvar(
         &self,
-        _roadmap: &Roadmap,
-        _chave: Option<ChaveIdempotencia>,
+        roadmap: &Roadmap,
+        chave: Option<ChaveIdempotencia>,
     ) -> Result<(), ErroRepositorio> {
+        if let Some(chave) = chave {
+            let resposta = json!({ "id": roadmap.id().para_uuid().to_string() });
+            let mut chaves = self.chaves.lock().unwrap();
+            chaves.insert(chave, Reserva::Concluida { resposta });
+        }
         *self.salvos.lock().unwrap() += 1;
         Ok(())
     }
@@ -73,12 +88,37 @@ impl RegistroUsoLlm for Mundo {
     async fn registrar(&self, uso: UsoLlm) {
         self.usos.lock().unwrap().push(uso.status);
     }
+
+    fn registrar_em_segundo_plano(&self, uso: UsoLlm) {
+        self.usos.lock().unwrap().push(uso.status);
+    }
 }
 
 #[async_trait]
 impl Pausa for Mundo {
     async fn esperar(&self, duracao: Duration) {
         *self.agora.lock().unwrap() += duracao;
+    }
+}
+
+#[async_trait]
+impl RepositorioIdempotencia for Mundo {
+    async fn reservar(
+        &self,
+        requisicao: &RequisicaoIdempotente,
+        _agora: OffsetDateTime,
+    ) -> Result<Reserva, ErroRepositorio> {
+        let mut chaves = self.chaves.lock().unwrap();
+        if let Some(reserva) = chaves.get(&requisicao.chave) {
+            return Ok(reserva.clone());
+        }
+        chaves.insert(requisicao.chave, Reserva::EmAndamento);
+        Ok(Reserva::Nova)
+    }
+
+    async fn liberar(&self, _usuario_id: UsuarioId, chave: ChaveIdempotencia) -> Result<(), ErroRepositorio> {
+        self.chaves.lock().unwrap().remove(&chave);
+        Ok(())
     }
 }
 
@@ -112,7 +152,25 @@ impl Cenario {
     }
 
     pub async fn gerar(&self, cargo_alvo: &str) -> Result<Roadmap, ErroAplicacao> {
-        let caso = GerarRoadmap::new(DependenciasGerarRoadmap {
+        self.gerar_roadmap().executar(self.entrada(cargo_alvo)).await
+    }
+
+    pub fn solicitar_roadmap(&self) -> SolicitarRoadmap {
+        SolicitarRoadmap::new(self.gerar_roadmap(), self.mundo.clone(), self.mundo.clone())
+    }
+
+    pub fn requisicao(&self) -> RequisicaoIdempotente {
+        RequisicaoIdempotente {
+            usuario_id: self.usuario_id,
+            chave: ChaveIdempotencia::from(Uuid::new_v4()),
+            metodo: "POST".to_string(),
+            caminho: "/roadmaps".to_string(),
+            hash_do_corpo: "hash".to_string(),
+        }
+    }
+
+    fn gerar_roadmap(&self) -> GerarRoadmap {
+        GerarRoadmap::new(DependenciasGerarRoadmap {
             chaves: Arc::new(ObterChaveParaUso::new(self.banco.clone(), self.banco.clone())),
             configs: self.banco.clone(),
             gerador: self.mundo.clone(),
@@ -125,8 +183,11 @@ impl Cenario {
                 instrucoes: "instruções".to_string(),
                 schema: "{}".to_string(),
             },
-        });
-        caso.executar(EntradaGerarRoadmap {
+        })
+    }
+
+    pub fn entrada(&self, cargo_alvo: &str) -> EntradaGerarRoadmap {
+        EntradaGerarRoadmap {
             usuario_id: self.usuario_id,
             chave_idempotencia: None,
             cargo_atual: "Pleno".to_string(),
@@ -136,12 +197,20 @@ impl Cenario {
             horas_por_semana: None,
             prazo: None,
             objetivos: None,
-        })
-        .await
+        }
     }
 
     pub fn responder(&self, resposta: Result<&'static str, ErroLlm>) {
         self.mundo.respostas.lock().unwrap().push_back(resposta);
+    }
+
+    pub fn nao_responder(&self) {
+        *self.mundo.sem_resposta.lock().unwrap() = true;
+    }
+
+    pub fn voltar_a_responder(&self, resposta: &'static str) {
+        *self.mundo.sem_resposta.lock().unwrap() = false;
+        self.responder(Ok(resposta));
     }
 
     pub fn mensagens(&self) -> Vec<String> {

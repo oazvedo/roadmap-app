@@ -59,6 +59,26 @@ struct Geracao {
     iniciada_em: OffsetDateTime,
 }
 
+/// Uma chamada ao provedor em curso; descartada antes do fim, vira um uso `cancelled` (CA-RF03.5).
+struct ChamadaEmCurso<'a> {
+    caso_de_uso: &'a GerarRoadmap,
+    geracao: &'a Geracao,
+    inicio: OffsetDateTime,
+    terminou: bool,
+}
+
+impl Drop for ChamadaEmCurso<'_> {
+    fn drop(&mut self) {
+        if self.terminou {
+            return;
+        }
+        let uso = self
+            .caso_de_uso
+            .montar_uso(self.geracao, self.inicio, None, "cancelled");
+        self.caso_de_uso.dependencias.usos.registrar_em_segundo_plano(uso);
+    }
+}
+
 impl GerarRoadmap {
     pub fn new(dependencias: DependenciasGerarRoadmap) -> Self {
         Self { dependencias }
@@ -148,7 +168,15 @@ impl GerarRoadmap {
             schema: &self.dependencias.prompt.schema,
             maximo_tokens: MAXIMO_TOKENS,
         };
-        self.dependencias.gerador.gerar_estruturado(pedido).await
+        let mut chamada = ChamadaEmCurso {
+            caso_de_uso: self,
+            geracao,
+            inicio: self.dependencias.relogio.agora(),
+            terminou: false,
+        };
+        let resultado = self.dependencias.gerador.gerar_estruturado(pedido).await;
+        chamada.terminou = true;
+        resultado
     }
 
     /// Em caso de recusa, devolve o código para o registro de uso e o texto para a correção.
@@ -216,8 +244,19 @@ impl GerarRoadmap {
         resposta: Option<&RespostaLlm>,
         status: &'static str,
     ) {
+        let uso = self.montar_uso(geracao, inicio, resposta, status);
+        self.dependencias.usos.registrar(uso).await;
+    }
+
+    fn montar_uso(
+        &self,
+        geracao: &Geracao,
+        inicio: OffsetDateTime,
+        resposta: Option<&RespostaLlm>,
+        status: &'static str,
+    ) -> UsoLlm {
         let agora = self.dependencias.relogio.agora();
-        let uso = UsoLlm {
+        UsoLlm {
             usuario_id: geracao.usuario_id,
             funcionalidade: FUNCIONALIDADE,
             provedor: geracao.chave.provedor,
@@ -228,8 +267,7 @@ impl GerarRoadmap {
             latencia_ms: u32::try_from((agora - inicio).whole_milliseconds()).unwrap_or(u32::MAX),
             status,
             criado_em: agora,
-        };
-        self.dependencias.usos.registrar(uso).await;
+        }
     }
 }
 
@@ -342,6 +380,21 @@ mod testes {
             assert_eq!(resultado.unwrap_err(), ErroAplicacao::FalhaIa(erro));
             assert_eq!(cenario.mensagens().len(), chamadas, "{erro}");
         }
+    }
+
+    #[tokio::test]
+    async fn ca_rf03_5_descartar_durante_a_chamada_registra_o_cancelamento() {
+        let cenario = Cenario::com_chave("anthropic", None).await;
+        cenario.nao_responder();
+
+        tokio::select! {
+            biased;
+            _ = cenario.gerar("Tech Lead") => panic!("a geração não deveria terminar"),
+            () = std::future::ready(()) => {}
+        }
+
+        assert_eq!(cenario.status_dos_usos(), ["cancelled"]);
+        assert_eq!(cenario.salvos(), 0);
     }
 
     #[tokio::test]
