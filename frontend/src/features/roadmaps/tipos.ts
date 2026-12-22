@@ -17,6 +17,24 @@ export type Fase = {
     topics: string[];
     estimatedWeeks: number | null;
     status: string;
+    tasks: Tarefa[];
+    skills: Skill[];
+};
+
+export type Tarefa = {
+    id: string;
+    title: string;
+    isRequired: boolean;
+};
+
+export type Skill = {
+    id: string;
+    name: string;
+    kind: "technical" | "soft";
+};
+
+export type ResumoRoadmap = {
+    id: string;
 };
 
 export type Roadmap = {

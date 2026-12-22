@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { useGerarRoadmap } from "../hooks/use-gerar-roadmap";
+import { resumirDuracao } from "../resumo";
 import type { Detalhes, Roadmap } from "../tipos";
 import { DETALHES_VAZIOS, montarPedido, validarCargoAlvo, validarCargoAtual } from "../validacao";
 import { Balao } from "./Balao";
@@ -123,15 +124,15 @@ type PropsResumoDoRascunho = {
 };
 
 function ResumoDoRascunho({ roadmap }: PropsResumoDoRascunho) {
-    let semanas = 0;
-    for (const fase of roadmap.phases) {
-        semanas += fase.estimatedWeeks ?? 0;
-    }
-
     return (
         <div role="status" className="flex flex-col">
             <Balao autor="ia">
-                <strong className="font-semibold">Seu rascunho está pronto:</strong> {roadmap.phases.length} fases em {semanas} semanas.
+                <strong className="font-semibold">Seu rascunho está pronto:</strong> {resumirDuracao(roadmap)}.
+                <div className="mt-3.5">
+                    <Button size="md" href="/roadmap">
+                        Ver o meu roadmap
+                    </Button>
+                </div>
             </Balao>
         </div>
     );

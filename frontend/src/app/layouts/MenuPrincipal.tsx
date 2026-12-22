@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Home02, Key01, LogOut01 } from "@untitledui/icons";
+import { Home02, Key01, LogOut01, Route } from "@untitledui/icons";
 import { Button } from "react-aria-components";
 import { NavLink } from "react-router";
 import { cx } from "@/utils/cx";
@@ -15,7 +15,8 @@ export function MenuPrincipal({ aoSair, estaSaindo }: PropsMenuPrincipal) {
     return (
         <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-1 min-[960px]:flex-col min-[960px]:justify-between">
             <ul className="flex flex-wrap gap-1 min-[960px]:flex-col">
-                <ItemDoMenu para="/" nome="Início" Icone={Home02} />
+                <ItemDoMenu para="/" nome="Início" Icone={Home02} soNoEndereco />
+                <ItemDoMenu para="/roadmap" nome="Roadmap" Icone={Route} />
             </ul>
             <ul className="flex flex-wrap gap-1 min-[960px]:flex-col">
                 <ItemDoMenu para="/configuracoes/ia" nome="Chave de IA" Icone={Key01} />
@@ -34,12 +35,14 @@ type PropsItemDoMenu = {
     para: string;
     nome: string;
     Icone: FC<{ className?: string; "aria-hidden"?: "true" }>;
+    /** Sem isto, o item também fica ativo nas telas abaixo dele. */
+    soNoEndereco?: boolean;
 };
 
-function ItemDoMenu({ para, nome, Icone }: PropsItemDoMenu) {
+function ItemDoMenu({ para, nome, Icone, soNoEndereco = false }: PropsItemDoMenu) {
     return (
         <li>
-            <NavLink to={para} end className={classesDoLink}>
+            <NavLink to={para} end={soNoEndereco} className={classesDoLink}>
                 <Icone aria-hidden="true" className="size-5 shrink-0" />
                 {nome}
             </NavLink>

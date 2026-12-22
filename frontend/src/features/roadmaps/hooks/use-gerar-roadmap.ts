@@ -1,11 +1,17 @@
 import { useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
 import { type DadosGerarRoadmap, gerarRoadmap } from "../api/roadmaps-api";
 import type { PedidoRoadmap, Roadmap } from "../tipos";
+import { CHAVE_ROADMAPS } from "./use-roadmap-mais-recente";
 
 export function useGerarRoadmap() {
-    const mutacao = useMutation<Roadmap, ErroApi, DadosGerarRoadmap>({ mutationFn: gerarRoadmap });
+    const queryClient = useQueryClient();
+    const mutacao = useMutation<Roadmap, ErroApi, DadosGerarRoadmap>({
+        mutationFn: gerarRoadmap,
+        // Também no erro: um cancelamento tardio pode ter deixado o roadmap salvo.
+        onSettled: () => queryClient.invalidateQueries({ queryKey: CHAVE_ROADMAPS }),
+    });
     const controlador = useRef<AbortController>(null);
 
     function gerar(pedido: PedidoRoadmap) {
