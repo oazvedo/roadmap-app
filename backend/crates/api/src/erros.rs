@@ -116,6 +116,7 @@ fn descrever_trilha(erro: ErroTrilha) -> (StatusCode, &'static str) {
         ErroTrilha::FaseAnteriorNaoAceita => (StatusCode::CONFLICT, "previous_phase_not_accepted"),
         ErroTrilha::StatusNaoPermite => (StatusCode::CONFLICT, "invalid_phase_status"),
         ErroTrilha::TarefasObrigatoriasAbertas => (StatusCode::CONFLICT, "required_tasks_open"),
+        ErroTrilha::OrdemInvalida => (StatusCode::BAD_REQUEST, "validation_error"),
         ErroTrilha::RoadmapEncerrado => (StatusCode::CONFLICT, "roadmap_closed"),
     }
 }

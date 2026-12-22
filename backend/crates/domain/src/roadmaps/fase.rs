@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use super::ErroConteudoRoadmap;
 use super::texto::limpar;
 
@@ -7,10 +9,34 @@ const MAXIMO_TOPICO: usize = 120;
 const MAXIMO_TITULO_TAREFA: usize = 200;
 const MAXIMO_NOME_SKILL: usize = 160;
 const MAXIMO_SEMANAS: u8 = 52;
-const MINIMO_ITENS: usize = 3;
+const MINIMO_ITENS_DA_IA: usize = 3;
+const MINIMO_ITENS_DA_PESSOA: usize = 1;
 const MAXIMO_TOPICOS: usize = 12;
 const MAXIMO_TAREFAS: usize = 15;
 const MAXIMO_SKILLS: usize = 12;
+
+/// Quem escreveu a fase: da IA se exige mais do que da pessoa (RF-04).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutorFase {
+    Ia,
+    Pessoa,
+}
+
+impl AutorFase {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Ia => "ai",
+            Self::Pessoa => "user",
+        }
+    }
+
+    fn minimo_de_itens(self) -> usize {
+        match self {
+            Self::Ia => MINIMO_ITENS_DA_IA,
+            Self::Pessoa => MINIMO_ITENS_DA_PESSOA,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusFase {
@@ -65,6 +91,18 @@ impl TipoTarefa {
             Self::Other => "other",
         }
     }
+
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "study" => Some(Self::Study),
+            "project" => Some(Self::Project),
+            "practice" => Some(Self::Practice),
+            "reading" => Some(Self::Reading),
+            "leadership" => Some(Self::Leadership),
+            "other" => Some(Self::Other),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +116,14 @@ impl TipoSkill {
         match self {
             Self::Hard => "hard",
             Self::Soft => "soft",
+        }
+    }
+
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "hard" => Some(Self::Hard),
+            "soft" => Some(Self::Soft),
+            _ => None,
         }
     }
 }
@@ -101,6 +147,18 @@ impl CategoriaSkill {
             Self::Communication => "communication",
             Self::Process => "process",
             Self::Other => "other",
+        }
+    }
+
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "technical" => Some(Self::Technical),
+            "architecture" => Some(Self::Architecture),
+            "leadership" => Some(Self::Leadership),
+            "communication" => Some(Self::Communication),
+            "process" => Some(Self::Process),
+            "other" => Some(Self::Other),
+            _ => None,
         }
     }
 }
@@ -142,7 +200,7 @@ pub struct Fase {
 }
 
 impl Fase {
-    pub(super) fn nova(ordem: usize, dados: DadosFase) -> Result<Self, ErroConteudoRoadmap> {
+    pub fn nova(ordem: usize, dados: DadosFase, autor: AutorFase) -> Result<Self, ErroConteudoRoadmap> {
         if let Some(semanas) = dados.semanas_estimadas
             && !(1..=MAXIMO_SEMANAS).contains(&semanas)
         {
@@ -151,9 +209,10 @@ impl Fase {
                 campo: "semanas",
             });
         }
-        conferir_quantidade(ordem, "tópicos", dados.topicos.len(), MAXIMO_TOPICOS)?;
-        conferir_quantidade(ordem, "tarefas", dados.tarefas.len(), MAXIMO_TAREFAS)?;
-        conferir_quantidade(ordem, "skills", dados.skills.len(), MAXIMO_SKILLS)?;
+        let minimo = autor.minimo_de_itens();
+        conferir_quantidade(ordem, "tópicos", dados.topicos.len(), minimo..=MAXIMO_TOPICOS)?;
+        conferir_quantidade(ordem, "tarefas", dados.tarefas.len(), minimo..=MAXIMO_TAREFAS)?;
+        conferir_quantidade(ordem, "skills", dados.skills.len(), minimo..=MAXIMO_SKILLS)?;
 
         let mut topicos = Vec::new();
         for topico in &dados.topicos {
@@ -165,13 +224,18 @@ impl Fase {
             tarefas.push(tarefa);
         }
 
+        let skills = validar_skills(ordem, dados.skills, tarefas.len())?;
+        if autor == AutorFase::Ia && !tem_comportamental(&skills) {
+            return Err(ErroConteudoRoadmap::SemSkillComportamental { fase: ordem });
+        }
+
         Ok(Self {
             ordem,
             titulo: exigir_texto(ordem, "título", &dados.titulo, MAXIMO_TITULO_FASE)?,
             objetivo: exigir_texto(ordem, "objetivo", &dados.objetivo, MAXIMO_OBJETIVO)?,
             semanas_estimadas: dados.semanas_estimadas,
             topicos,
-            skills: validar_skills(ordem, dados.skills, tarefas.len())?,
+            skills,
             tarefas,
         })
     }
@@ -209,9 +273,9 @@ fn conferir_quantidade(
     fase: usize,
     campo: &'static str,
     quantidade: usize,
-    maximo: usize,
+    limites: RangeInclusive<usize>,
 ) -> Result<(), ErroConteudoRoadmap> {
-    if !(MINIMO_ITENS..=maximo).contains(&quantidade) {
+    if !limites.contains(&quantidade) {
         return Err(ErroConteudoRoadmap::Quantidade { fase, campo });
     }
     Ok(())
@@ -235,7 +299,6 @@ fn validar_skills(
     total_de_tarefas: usize,
 ) -> Result<Vec<Skill>, ErroConteudoRoadmap> {
     let mut validadas: Vec<Skill> = Vec::new();
-    let mut tem_comportamental = false;
     for mut skill in skills {
         skill.nome = exigir_texto(fase, "nome da skill", &skill.nome, MAXIMO_NOME_SKILL)?;
         let nome = skill.nome.to_lowercase();
@@ -253,11 +316,11 @@ fn validar_skills(
         {
             return Err(ErroConteudoRoadmap::TarefaInexistente { fase });
         }
-        tem_comportamental |= skill.tipo == TipoSkill::Soft;
         validadas.push(skill);
     }
-    if !tem_comportamental {
-        return Err(ErroConteudoRoadmap::SemSkillComportamental { fase });
-    }
     Ok(validadas)
+}
+
+fn tem_comportamental(skills: &[Skill]) -> bool {
+    skills.iter().any(|skill| skill.tipo == TipoSkill::Soft)
 }

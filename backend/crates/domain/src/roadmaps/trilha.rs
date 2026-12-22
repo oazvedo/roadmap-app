@@ -168,6 +168,60 @@ impl Trilha {
         Ok(())
     }
 
+    /// Editar não muda o status; fase concluída ou rejeitada não é editada.
+    pub fn conferir_edicao(&self, fase_id: FaseId) -> Result<(), ErroTrilha> {
+        let posicao = self.posicao_da_fase(fase_id)?;
+        self.exigir_aberto()?;
+        let status = self.fases[posicao].status;
+        if status == StatusFase::Proposed || esta_em_curso(status) {
+            return Ok(());
+        }
+        Err(ErroTrilha::StatusNaoPermite)
+    }
+
+    /// Escrita no lugar da rejeitada, a fase volta a ser proposta.
+    pub fn reescrever(&mut self, fase_id: FaseId) -> Result<(), ErroTrilha> {
+        let posicao = self.posicao_da_fase(fase_id)?;
+        self.exigir_aberto()?;
+        if self.fases[posicao].status != StatusFase::Rejected {
+            return Err(ErroTrilha::StatusNaoPermite);
+        }
+        self.fases[posicao].status = StatusFase::Proposed;
+        Ok(())
+    }
+
+    /// As aceitas ficam no começo, como estão; `ids` traz todas as outras, na nova ordem.
+    pub fn reordenar(&mut self, ids: &[FaseId]) -> Result<(), ErroTrilha> {
+        self.exigir_aberto()?;
+        let mut nova_ordem = Vec::new();
+        for fase in &self.fases {
+            if foi_aceita(fase.status) {
+                nova_ordem.push(fase.clone());
+            }
+        }
+        for id in ids {
+            if nova_ordem.iter().any(|fase| fase.id == *id) {
+                return Err(ErroTrilha::OrdemInvalida);
+            }
+            let posicao = self.posicao_da_fase(*id)?;
+            nova_ordem.push(self.fases[posicao].clone());
+        }
+        if nova_ordem.len() != self.fases.len() {
+            return Err(ErroTrilha::OrdemInvalida);
+        }
+        self.fases = nova_ordem;
+        Ok(())
+    }
+
+    pub fn posicao_da_fase(&self, fase_id: FaseId) -> Result<usize, ErroTrilha> {
+        for (posicao, fase) in self.fases.iter().enumerate() {
+            if fase.id == fase_id {
+                return Ok(posicao);
+            }
+        }
+        Err(ErroTrilha::FaseNaoEncontrada)
+    }
+
     fn exigir_aberto(&self) -> Result<(), ErroTrilha> {
         match self.status {
             StatusRoadmap::Draft | StatusRoadmap::Active => Ok(()),
@@ -182,15 +236,6 @@ impl Trilha {
             }
         }
         true
-    }
-
-    fn posicao_da_fase(&self, fase_id: FaseId) -> Result<usize, ErroTrilha> {
-        for (posicao, fase) in self.fases.iter().enumerate() {
-            if fase.id == fase_id {
-                return Ok(posicao);
-            }
-        }
-        Err(ErroTrilha::FaseNaoEncontrada)
     }
 
     fn posicao_da_tarefa(&self, tarefa_id: TarefaId) -> Result<(usize, usize), ErroTrilha> {
@@ -388,6 +433,61 @@ mod tests {
         trilha.concluir(ultima).unwrap();
 
         assert_eq!(trilha.status, StatusRoadmap::Completed);
+    }
+
+    #[test]
+    fn edita_fase_proposta_ou_em_curso() {
+        for (status, resultado) in [
+            (StatusFase::Proposed, Ok(())),
+            (StatusFase::Accepted, Ok(())),
+            (StatusFase::InProgress, Ok(())),
+            (StatusFase::Completed, Err(ErroTrilha::StatusNaoPermite)),
+            (StatusFase::Rejected, Err(ErroTrilha::StatusNaoPermite)),
+        ] {
+            let trilha = trilha(StatusRoadmap::Active, &[status, StatusFase::Proposed]);
+            assert_eq!(
+                trilha.conferir_edicao(trilha.fases[0].id),
+                resultado,
+                "{status:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn so_fase_rejeitada_e_reescrita_e_volta_a_ser_proposta() {
+        let mut com_rejeitada = trilha(StatusRoadmap::Draft, &[StatusFase::Rejected]);
+        let fase = com_rejeitada.fases[0].id;
+        com_rejeitada.reescrever(fase).unwrap();
+        assert_eq!(com_rejeitada.fases[0].status, StatusFase::Proposed);
+
+        recusa(com_rejeitada, ErroTrilha::StatusNaoPermite, |t| {
+            t.reescrever(t.fases[0].id)
+        });
+    }
+
+    #[test]
+    fn reordena_so_as_fases_ainda_nao_aceitas() {
+        let mut trilha = trilha(
+            StatusRoadmap::Active,
+            &[StatusFase::Accepted, StatusFase::Proposed, StatusFase::Rejected],
+        );
+        let [aceita, segunda, terceira] = [0, 1, 2].map(|posicao| trilha.fases[posicao].id);
+
+        trilha.reordenar(&[terceira, segunda]).unwrap();
+        assert_eq!(
+            [0, 1, 2].map(|posicao| trilha.fases[posicao].id),
+            [aceita, terceira, segunda]
+        );
+
+        let antes = trilha.clone();
+        for ids in [
+            vec![segunda],
+            vec![segunda, segunda],
+            vec![aceita, segunda, terceira],
+        ] {
+            assert_eq!(trilha.reordenar(&ids), Err(ErroTrilha::OrdemInvalida));
+        }
+        assert_eq!(trilha, antes);
     }
 
     #[test]

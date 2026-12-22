@@ -1,7 +1,7 @@
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::{DadosFase, ErroConteudoRoadmap, Fase, PedidoRoadmap};
+use super::{AutorFase, DadosFase, ErroConteudoRoadmap, Fase, PedidoRoadmap};
 use crate::compartilhado::UsuarioId;
 use crate::ia::ProvedorLlm;
 
@@ -89,7 +89,7 @@ impl Roadmap {
         }
         let mut fases = Vec::new();
         for (posicao, dados) in dados_das_fases.into_iter().enumerate() {
-            fases.push(Fase::nova(posicao + 1, dados)?);
+            fases.push(Fase::nova(posicao + 1, dados, AutorFase::Ia)?);
         }
         Ok(Self {
             id: RoadmapId::new(),
