@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { useGerarRoadmap } from "../hooks/use-gerar-roadmap";
 import { resumirDuracao } from "../resumo";
@@ -18,6 +18,9 @@ export function ConversaRoadmap() {
     const [cargoAlvo, setCargoAlvo] = useState("");
     const [detalhes, setDetalhes] = useState<Detalhes>(DETALHES_VAZIOS);
     const geracao = useGerarRoadmap();
+    const [progressoEncerrado, setProgressoEncerrado] = useState(false);
+    const aoTerminarProgresso = useCallback(() => setProgressoEncerrado(true), []);
+    const mostraProgresso = geracao.estaGerando || (geracao.roadmap !== undefined && !progressoEncerrado);
     const respondeuCargoAtual = etapa !== "cargo-atual";
     const respondeuCargoAlvo = respondeuCargoAtual && etapa !== "cargo-alvo";
 
@@ -46,6 +49,7 @@ export function ConversaRoadmap() {
 
     function gerar(detalhesDoPedido: Detalhes) {
         setEtapa("geracao");
+        setProgressoEncerrado(false);
         geracao.gerar(montarPedido(cargoAtual, cargoAlvo, detalhesDoPedido));
     }
 
@@ -70,9 +74,9 @@ export function ConversaRoadmap() {
                 {etapa === "detalhes" && (
                     <FormularioDetalhes detalhes={detalhes} aoMudar={setDetalhes} aoCriar={aoCriarComDetalhes} aoPular={aoCriarSemDetalhes} />
                 )}
-                {geracao.estaGerando && <ProgressoGeracao aoCancelar={aoCancelar} />}
+                {mostraProgresso && <ProgressoGeracao pronto={geracao.roadmap !== undefined} aoTerminar={aoTerminarProgresso} aoCancelar={aoCancelar} />}
                 {geracao.erro && <FalhaGeracao erro={geracao.erro} aoTentarDeNovo={geracao.tentarDeNovo} aoMudarRespostas={aoMudarRespostas} />}
-                {geracao.roadmap && <ResumoDoRascunho roadmap={geracao.roadmap} />}
+                {geracao.roadmap && progressoEncerrado && <ResumoDoRascunho roadmap={geracao.roadmap} />}
             </div>
             {etapa === "cargo-atual" && (
                 <CampoResposta
