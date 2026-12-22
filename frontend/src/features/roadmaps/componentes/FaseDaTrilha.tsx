@@ -17,11 +17,13 @@ type PropsFaseDaTrilha = {
     proxima?: Fase;
     /** Só as fases em curso, de um roadmap que não foi arquivado, têm tarefas para marcar. */
     aoMudarTarefa?: (tarefaId: string, status: StatusTarefa) => void;
+    /** No lugar do conteúdo, enquanto a pessoa edita a fase. */
+    formulario?: ReactNode;
     /** As ações da fase. */
     children?: ReactNode;
 };
 
-export function FaseDaTrilha({ fase, proxima, aoMudarTarefa, children }: PropsFaseDaTrilha) {
+export function FaseDaTrilha({ fase, proxima, aoMudarTarefa, formulario, children }: PropsFaseDaTrilha) {
     const aceita = foiAceita(fase);
     const duracao = fase.estimatedWeeks === null ? "" : `, ${fase.estimatedWeeks} semanas`;
 
@@ -43,25 +45,33 @@ export function FaseDaTrilha({ fase, proxima, aoMudarTarefa, children }: PropsFa
                     aceita ? "border-transparent bg-primary" : "border-dashed border-primary",
                 )}
             >
-                <header>
-                    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-                        <h2 id={idDoTitulo(fase.id)} tabIndex={-1} className="font-display text-cartao font-bold text-primary outline-none">
-                            {fase.title}
-                        </h2>
-                        <span className="text-tertiary">
-                            {NOMES_DOS_STATUS[fase.status]}
-                            {duracao}
-                        </span>
-                    </div>
-                    <p className="text-tertiary">{fase.objective}</p>
-                </header>
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <Coluna titulo="Tópicos" itens={fase.topics} />
-                    <Coluna titulo="Skills" itens={nomesDasSkills(fase.skills, "hard")} />
-                    <Coluna titulo="Soft skills" itens={nomesDasSkills(fase.skills, "soft")} />
-                </div>
-                {aoMudarTarefa && estaEmCurso(fase) ? <TarefasDaFase tarefas={fase.tasks} aoMudar={aoMudarTarefa} /> : <TarefasRecolhidas fase={fase} />}
-                {children}
+                {formulario || (
+                    <>
+                        <header>
+                            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+                                <h2 id={idDoTitulo(fase.id)} tabIndex={-1} className="font-display text-cartao font-bold text-primary outline-none">
+                                    {fase.title}
+                                </h2>
+                                <span className="text-tertiary">
+                                    {NOMES_DOS_STATUS[fase.status]}
+                                    {duracao}
+                                </span>
+                            </div>
+                            <p className="text-tertiary">{fase.objective}</p>
+                        </header>
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Coluna titulo="Tópicos" itens={fase.topics} />
+                            <Coluna titulo="Skills" itens={nomesDasSkills(fase.skills, "hard")} />
+                            <Coluna titulo="Soft skills" itens={nomesDasSkills(fase.skills, "soft")} />
+                        </div>
+                        {aoMudarTarefa && estaEmCurso(fase) ? (
+                            <TarefasDaFase tarefas={fase.tasks} aoMudar={aoMudarTarefa} />
+                        ) : (
+                            <TarefasRecolhidas fase={fase} />
+                        )}
+                        {children}
+                    </>
+                )}
             </article>
         </li>
     );

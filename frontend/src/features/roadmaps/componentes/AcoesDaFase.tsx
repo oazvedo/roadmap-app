@@ -21,11 +21,11 @@ export function AcoesDaFase({ fase, anterior, estado, aoAceitar, aoCancelar, aoC
         return <ConfirmarArquivamento aoConfirmar={() => aoAceitar(true)} aoCancelar={aoCancelar} />;
     }
     if (fase.status === "proposed" && anterior && !foiAceita(anterior)) {
-        return <p className="text-tertiary">Para aceitar esta fase, aceite antes a fase {anterior.order}.</p>;
+        return <p className="w-full text-tertiary">Para aceitar esta fase, aceite antes a fase {anterior.order}.</p>;
     }
     if (fase.status === "proposed") {
         return (
-            <Button size="md" className="self-start" isLoading={estaEnviando} onClick={() => aoAceitar(false)}>
+            <Button size="md" isLoading={estaEnviando} onClick={() => aoAceitar(false)}>
                 Aceitar fase {fase.order}
             </Button>
         );
@@ -36,10 +36,10 @@ export function AcoesDaFase({ fase, anterior, estado, aoAceitar, aoCancelar, aoC
 
     const abertas = contarObrigatoriasAbertas(fase.tasks);
     if (abertas > 0) {
-        return <p className="text-tertiary">{explicarOQueFalta(abertas)}</p>;
+        return <p className="w-full text-tertiary">{explicarOQueFalta(abertas)}</p>;
     }
     return (
-        <Button size="md" className="self-start" isLoading={estaEnviando} onClick={aoConcluir}>
+        <Button size="md" isLoading={estaEnviando} onClick={aoConcluir}>
             Concluir fase {fase.order}
         </Button>
     );

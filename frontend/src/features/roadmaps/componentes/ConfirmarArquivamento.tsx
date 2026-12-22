@@ -13,7 +13,7 @@ export function ConfirmarArquivamento({ aoConfirmar, aoCancelar }: PropsConfirma
     useEffect(() => titulo.current?.focus(), []);
 
     return (
-        <section aria-labelledby={id} className="flex flex-col gap-3.5 rounded-[22px] bg-primary px-5.5 py-5">
+        <section aria-labelledby={id} className="flex w-full flex-col gap-3.5 rounded-[22px] bg-primary px-5.5 py-5">
             <div>
                 <h3 ref={titulo} id={id} tabIndex={-1} className="font-body font-semibold tracking-normal text-primary outline-none">
                     Você já tem um roadmap ativo
