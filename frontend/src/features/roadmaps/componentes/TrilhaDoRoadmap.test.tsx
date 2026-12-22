@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { servidorMsw } from "../../../../tests/servidor-msw";
-import type { Fase, Roadmap, StatusFase, StatusTarefa } from "../tipos";
+import type { ConteudoFase, Fase, Roadmap, StatusFase, StatusTarefa } from "../tipos";
 import { TrilhaDoRoadmap } from "./TrilhaDoRoadmap";
 
 const ROTA = "http://api.teste/roadmaps/r1";
@@ -142,6 +142,60 @@ describe("TrilhaDoRoadmap (RF-04)", () => {
         await clicar("Tentar de novo");
         await expect.poll(() => corpos).toEqual(["done"]);
         expect(caixa).toBeChecked();
+    });
+
+    it("rejeita a fase, trava a seguinte e aceita uma escrita do zero (CA-04.5)", async () => {
+        await abrir("draft", "proposed", "proposed");
+        servidorMsw.use(
+            http.post(`${ROTA}/phases/f1/reject`, () => {
+                roadmap = { ...roadmap, phases: [{ ...roadmap.phases[0], status: "rejected" }, roadmap.phases[1]] };
+                return HttpResponse.json(roadmap);
+            }),
+            http.put(`${ROTA}/phases/f1/manual`, async ({ request }) => {
+                const corpo = (await request.json()) as ConteudoFase;
+                corpos.push(corpo);
+                roadmap = { ...roadmap, phases: [{ ...roadmap.phases[0], title: corpo.title, status: "proposed" }, roadmap.phases[1]] };
+                return HttpResponse.json(roadmap);
+            }),
+        );
+        await clicar("Rejeitar fase 1");
+        expect(await naFase(1).findByText(/^Rejeitada/)).toBeInTheDocument();
+        expect(naFase(2).getByText("Para aceitar esta fase, aceite antes a fase 1.")).toBeInTheDocument();
+
+        await clicar("Escrever fase 1 do zero");
+        for (const [campo, texto] of [
+            ["Título", "Minha fase"],
+            ["Objetivo", "Meu"],
+            ["Tarefa 1", "Ler"],
+            ["Tópico 1", "Time"],
+            ["Skill 1", "Rust"],
+        ]) {
+            await userEvent.type(screen.getByRole("textbox", { name: new RegExp(`^${campo}`) }), texto);
+        }
+        await clicar("Salvar");
+
+        expect(await screen.findByRole("heading", { name: "Minha fase" })).toHaveFocus();
+        expect(corpos).toEqual([expect.objectContaining({ title: "Minha fase", topics: ["Time"], estimatedWeeks: null })]);
+        expect(naFase(1).getByRole("button", { name: "Aceitar fase 1" })).toBeInTheDocument();
+    });
+
+    it("muda a ordem só das fases ainda não aceitas", async () => {
+        await abrir("active", "accepted", "proposed", "proposed");
+        servidorMsw.use(
+            http.put(`${ROTA}/phases/order`, async ({ request }) => {
+                corpos.push(await request.json());
+                const [primeira, segunda, terceira] = roadmap.phases;
+                roadmap = { ...roadmap, phases: [primeira, { ...terceira, order: 2 }, { ...segunda, order: 3 }] };
+                return HttpResponse.json(roadmap);
+            }),
+        );
+        expect(screen.queryByRole("button", { name: /Mover fase 1/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Mover fase 2 para cima" })).not.toBeInTheDocument();
+
+        await clicar("Mover fase 3 para cima");
+
+        await expect.poll(() => document.activeElement).toBe(naFase(2).getByRole("heading", { name: "Título 3" }));
+        expect(corpos).toEqual([{ phaseIds: ["f3", "f2"] }]);
     });
 
     it("roadmap arquivado é só para leitura", async () => {

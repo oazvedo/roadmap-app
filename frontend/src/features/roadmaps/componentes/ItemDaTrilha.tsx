@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/base/buttons/button";
-import { podeSerEditada } from "../andamento";
+import { foiAceita, podeSerEditada } from "../andamento";
 import type { MudancaDeFase } from "../hooks/use-mudar-trilha";
 import type { Fase, Roadmap, StatusTarefa } from "../tipos";
 import { AcoesDaFase, type EstadoDaAcao } from "./AcoesDaFase";
-import { EdicaoDaFase } from "./EdicaoDaFase";
+import { EdicaoDaFase, type ModoDeEdicao } from "./EdicaoDaFase";
 import { FaseDaTrilha, focarFase } from "./FaseDaTrilha";
+import { MoverFase } from "./MoverFase";
 
 type PropsItemDaTrilha = {
     roadmap: Roadmap;
@@ -21,11 +22,11 @@ type PropsItemDaTrilha = {
 
 /** Uma fase com as suas ações. Cada uma guarda a própria edição, e abrir outra não perde o que foi digitado. */
 export function ItemDaTrilha({ roadmap, fase, anterior, proxima, estado, aoMudarFase, aoMudarTarefa, aoCancelar }: PropsItemDaTrilha) {
-    const [estaEditando, setEstaEditando] = useState(false);
+    const [modo, setModo] = useState<ModoDeEdicao>();
 
     function fecharEdicao() {
         // O título só volta à tela, e só então pode receber o foco, depois deste desenho.
-        flushSync(() => setEstaEditando(false));
+        flushSync(() => setModo(undefined));
         focarFase(fase.id);
     }
 
@@ -37,7 +38,7 @@ export function ItemDaTrilha({ roadmap, fase, anterior, proxima, estado, aoMudar
             fase={fase}
             proxima={proxima}
             aoMudarTarefa={aoMudarTarefa}
-            formulario={estaEditando && <EdicaoDaFase roadmapId={roadmap.id} fase={fase} aoFechar={fecharEdicao} />}
+            formulario={modo && <EdicaoDaFase modo={modo} roadmapId={roadmap.id} fase={fase} aoFechar={fecharEdicao} />}
         >
             <div className="flex flex-wrap items-center gap-2.5 empty:hidden">
                 <AcoesDaFase
@@ -47,13 +48,42 @@ export function ItemDaTrilha({ roadmap, fase, anterior, proxima, estado, aoMudar
                     aoAceitar={(arquivarAtivo) => aoMudarFase({ tipo: "aceitar", faseId: fase.id, arquivarAtivo })}
                     aoCancelar={() => aoCancelar(fase.id)}
                     aoConcluir={() => aoMudarFase({ tipo: "concluir", faseId: fase.id })}
+                    aoRejeitar={() => aoMudarFase({ tipo: "rejeitar", faseId: fase.id })}
                 />
+                {fase.status === "rejected" && <AcoesDaRejeitada ordem={fase.order} aoEscolher={setModo} />}
                 {podeSerEditada(fase) && estado !== "confirmando" && (
-                    <Button color="secondary" size="md" isDisabled={estado === "enviando"} onClick={() => setEstaEditando(true)}>
+                    <Button color="secondary" size="md" isDisabled={estado === "enviando"} onClick={() => setModo("editar")}>
                         Editar fase {fase.order}
                     </Button>
                 )}
+                {!foiAceita(fase) && estado !== "confirmando" && (
+                    <MoverFase
+                        fases={roadmap.phases}
+                        fase={fase}
+                        estaEnviando={estado === "enviando"}
+                        aoMover={(novaOrdem) => aoMudarFase({ tipo: "mover", faseId: fase.id, novaOrdem })}
+                    />
+                )}
             </div>
         </FaseDaTrilha>
+    );
+}
+
+type PropsAcoesDaRejeitada = {
+    ordem: number;
+    aoEscolher: (modo: ModoDeEdicao) => void;
+};
+
+function AcoesDaRejeitada({ ordem, aoEscolher }: PropsAcoesDaRejeitada) {
+    return (
+        <>
+            <p className="w-full text-tertiary">Você rejeitou esta fase. Coloque outra no lugar para continuar a trilha.</p>
+            <Button size="md" onClick={() => aoEscolher("escrever")}>
+                Escrever fase {ordem} do zero
+            </Button>
+            <Button color="secondary" size="md" onClick={() => aoEscolher("aproveitar")}>
+                Aproveitar a rejeitada
+            </Button>
+        </>
     );
 }

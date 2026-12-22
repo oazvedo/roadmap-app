@@ -37,6 +37,10 @@ export function editarFase(fase: Fase): EdicaoFase {
     };
 }
 
+export function edicaoEmBranco(): EdicaoFase {
+    return { titulo: "", objetivo: "", semanas: "", tarefas: [novoItem()], topicos: [novoItem()], skills: [novoItem()], softSkills: [novoItem()] };
+}
+
 function itensDasSkills(skills: Skill[], tipo: Skill["kind"]): ItemEditado[] {
     return skills.filter((skill) => skill.kind === tipo).map((skill) => novoItem(skill.name, skill.id));
 }
