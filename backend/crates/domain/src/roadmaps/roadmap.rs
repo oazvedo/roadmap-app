@@ -36,6 +36,17 @@ pub enum StatusRoadmap {
     Archived,
 }
 
+impl StatusRoadmap {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Active => "active",
+            Self::Completed => "completed",
+            Self::Archived => "archived",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OrigemGeracao {
     pub provedor: ProvedorLlm,

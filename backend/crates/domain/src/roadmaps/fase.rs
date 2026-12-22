@@ -21,6 +21,18 @@ pub enum StatusFase {
     Rejected,
 }
 
+impl StatusFase {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Proposed => "proposed",
+            Self::Accepted => "accepted",
+            Self::InProgress => "in_progress",
+            Self::Completed => "completed",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TipoTarefa {
     Study,
@@ -31,10 +43,32 @@ pub enum TipoTarefa {
     Other,
 }
 
+impl TipoTarefa {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Study => "study",
+            Self::Project => "project",
+            Self::Practice => "practice",
+            Self::Reading => "reading",
+            Self::Leadership => "leadership",
+            Self::Other => "other",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TipoSkill {
     Hard,
     Soft,
+}
+
+impl TipoSkill {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Hard => "hard",
+            Self::Soft => "soft",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +79,19 @@ pub enum CategoriaSkill {
     Communication,
     Process,
     Other,
+}
+
+impl CategoriaSkill {
+    pub fn como_texto(self) -> &'static str {
+        match self {
+            Self::Technical => "technical",
+            Self::Architecture => "architecture",
+            Self::Leadership => "leadership",
+            Self::Communication => "communication",
+            Self::Process => "process",
+            Self::Other => "other",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
