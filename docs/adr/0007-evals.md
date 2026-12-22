@@ -13,6 +13,7 @@ O QG-04 pede evals em todo PR que mude prompt, schema, parser ou adapter. Rodar 
 - **Runner próprio em Rust**, um teste marcado `#[ignore]`, que usa o parser e os adapters de produção sobre `evals/<feature>/golden.jsonl`.
 - **Sob demanda, na máquina do André**, com a chave dele em variável de ambiente; o relatório vai para `evals/reports/` no mesmo PR.
 - **Provedor de referência:** Anthropic, com o modelo padrão do ADR-0011. A nota pela rubrica usa o mesmo provedor.
+- **Juiz fixo:** a nota vem sempre de `claude-opus-5-6`, para modelos e prompts diferentes serem comparáveis. Trocar o juiz exige refazer os relatórios comparados.
 - **No CI** rodam só os testes de schema e parser com respostas gravadas, sem chave.
 
 ## Consequências
