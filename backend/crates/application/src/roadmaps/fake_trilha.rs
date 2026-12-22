@@ -14,11 +14,37 @@ pub fn relogio_parado() -> Arc<dyn Relogio> {
     Arc::new(BancoIa::default())
 }
 
+pub fn conteudo(titulo: &str) -> EntradaEdicaoFase {
+    EntradaEdicaoFase {
+        dados: DadosFase {
+            titulo: titulo.to_string(),
+            objetivo: "Objetivo".to_string(),
+            semanas_estimadas: None,
+            topicos: vec!["Tópico".to_string()],
+            tarefas: vec![Tarefa {
+                titulo: "Tarefa".to_string(),
+                tipo: TipoTarefa::Study,
+                obrigatoria: true,
+            }],
+            skills: vec![Skill {
+                nome: "Skill".to_string(),
+                tipo: TipoSkill::Hard,
+                categoria: None,
+                tarefas: Vec::new(),
+            }],
+        },
+        ids_das_tarefas: vec![None],
+        ids_das_skills: vec![None],
+    }
+}
+
 #[derive(Clone)]
 struct Banco {
     trilha: Trilha,
     outro_ativo: bool,
     conflita: bool,
+    /// Título e autor de cada conteúdo gravado.
+    escritas: Vec<(String, Option<AutorFase>)>,
 }
 
 #[derive(Clone)]
@@ -50,6 +76,7 @@ impl RepositorioTrilhaFake {
                 trilha: Trilha::new(StatusRoadmap::Draft, fases),
                 outro_ativo: false,
                 conflita: false,
+                escritas: Vec::new(),
             })),
         }
     }
@@ -60,6 +87,15 @@ impl RepositorioTrilhaFake {
 
     pub fn conflitar_ao_salvar(&self) {
         self.banco.lock().unwrap().conflita = true;
+    }
+
+    pub fn rejeitar(&self, posicao: usize) {
+        let fase_id = self.fase(posicao).id;
+        self.banco.lock().unwrap().trilha.rejeitar(fase_id).unwrap();
+    }
+
+    pub fn escritas(&self) -> Vec<(String, Option<AutorFase>)> {
+        self.banco.lock().unwrap().escritas.clone()
     }
 
     pub fn tem_outro_ativo(&self) -> bool {
@@ -120,10 +156,12 @@ impl TrilhaAberta for TrilhaAbertaFake {
     async fn gravar_conteudo(
         &mut self,
         _fase_id: FaseId,
-        _edicao: &EdicaoFase,
-        _autor: Option<AutorFase>,
+        edicao: &EdicaoFase,
+        autor: Option<AutorFase>,
         _agora: OffsetDateTime,
     ) -> Result<(), ErroRepositorio> {
+        let titulo = edicao.conteudo().titulo().to_string();
+        self.copia.escritas.push((titulo, autor));
         Ok(())
     }
 

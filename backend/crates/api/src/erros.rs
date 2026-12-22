@@ -75,6 +75,8 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::Validacao(_)
         | ErroAplicacao::ValidacaoIa(_)
         | ErroAplicacao::PedidoRoadmap(_)
+        | ErroAplicacao::ConteudoFase(_)
+        | ErroAplicacao::ItemDeOutraFase
         | ErroAplicacao::ModeloNaoInformado
         | ErroAplicacao::PaginacaoInvalida
         | ErroAplicacao::ChaveIdempotenciaInvalida
@@ -85,6 +87,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
         ErroAplicacao::Trilha(erro) => descrever_trilha(erro),
+        ErroAplicacao::FaseMudou => (StatusCode::CONFLICT, "phase_changed"),
         ErroAplicacao::OutroRoadmapAtivo => (StatusCode::CONFLICT, "active_roadmap_exists"),
         ErroAplicacao::RequisicaoEmAndamento => (StatusCode::CONFLICT, "request_in_progress"),
         ErroAplicacao::GeracaoEmAndamento => (StatusCode::CONFLICT, "generation_in_progress"),

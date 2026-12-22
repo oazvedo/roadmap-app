@@ -1,5 +1,5 @@
 use domain::ia::ErroIa;
-use domain::roadmaps::{ErroPedidoRoadmap, ErroTrilha};
+use domain::roadmaps::{ErroConteudoRoadmap, ErroPedidoRoadmap, ErroTrilha};
 use domain::usuarios::ErroUsuario;
 
 use crate::ia::ErroLlm;
@@ -24,6 +24,12 @@ pub enum ErroAplicacao {
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]
     OutroRoadmapAtivo,
+    #[error("Revise a {0}.")]
+    ConteudoFase(#[from] ErroConteudoRoadmap),
+    #[error("Há uma tarefa ou skill que não é desta fase.")]
+    ItemDeOutraFase,
+    #[error("Esta fase mudou em outra aba. Compare com o que você escreveu antes de salvar.")]
+    FaseMudou,
     #[error("Informe o modelo nas configurações de IA.")]
     ModeloNaoInformado,
     #[error("{}", .0.mensagem_em_uso())]
