@@ -74,6 +74,7 @@ erDiagram
         varchar status
         int estimated_weeks
         timestamptz accepted_at
+        date due_date
         timestamptz completed_at
     }
     TASK {
@@ -84,6 +85,7 @@ erDiagram
         varchar type
         varchar status
         boolean is_required
+        varchar origin
         timestamptz completed_at
     }
     NOTE {
@@ -276,6 +278,9 @@ erDiagram
 | status | VARCHAR(20) | NOT NULL, IN (`proposed`, `accepted`, `in_progress`, `completed`, `rejected`), default `proposed` |
 | generated_by | VARCHAR(10) | NOT NULL, IN (`ai`, `user`) |
 | accepted_at | TIMESTAMPTZ | NULL |
+| started_at | TIMESTAMPTZ | NULL (quando virou a fase atual; RF-04) |
+| due_date | DATE | NULL (fim do prazo; preenchido em `started_at` e mudado por "Ajustar datas") |
+| overdue_dismissed_at | TIMESTAMPTZ | NULL ("Manter as datas"; volta a NULL quando `due_date` muda) |
 | completed_at | TIMESTAMPTZ | NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 
@@ -293,12 +298,17 @@ erDiagram
 | type | VARCHAR(20) | NOT NULL, IN (`study`, `project`, `practice`, `reading`, `leadership`, `other`) |
 | estimated_hours | NUMERIC(5,1) | NULL |
 | is_required | BOOLEAN | NOT NULL, default true |
+| origin | VARCHAR(20) | NOT NULL, IN (`roadmap`, `blocker`, `interview`), default `roadmap` |
+| origin_id | UUID | NULL (Blocker ou InterviewSession de onde veio, sem FK; a tarefa continua se a origem for apagada) |
+| origin_text | VARCHAR(500) | NULL (sugestão original, usada para não repetir) |
 | status | VARCHAR(20) | NOT NULL, IN (`todo`, `in_progress`, `done`, `skipped`), default `todo` |
 | started_at | TIMESTAMPTZ | NULL |
 | completed_at | TIMESTAMPTZ | NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 
-**Índices:** `UNIQUE(phase_id, order_index)`; `INDEX(phase_id, status)`.
+**Índices:** `UNIQUE(phase_id, order_index)`; `INDEX(phase_id, status)`; `UNIQUE(origin_id, origin_text) WHERE origin_id IS NOT NULL`.
+
+`origin_id` e `origin_text` são obrigatórios quando `origin` não é `roadmap`. Nesse caso, a tarefa nasce com `is_required = false` (RF-04). Sugestão com mais de 200 caracteres tem o título cortado e o texto inteiro em `description`.
 
 ### 2.6 Note
 
@@ -591,4 +601,5 @@ InterviewSession: in_progress -> completed | ended_early
 3. Fase N+1 só pode ser aceita se a fase N estiver `accepted`, `in_progress` ou `completed` (RF-04).
 4. `Skill.status_source = user` impede sobrescrita automática (RF-07).
 5. Exclusão de conta remove em cascata todas as entidades, inclusive `LlmProviderConfig` (RF-11).
-6. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).
+6. O fim das fases seguintes não é guardado: é calculado a partir do `due_date` da fase atual e das semanas estimadas (RF-04).
+7. Exportação de dados nunca inclui campos criptográficos de `LlmProviderConfig` (RF-11).
