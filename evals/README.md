@@ -4,13 +4,13 @@ Avaliam as saídas de IA (QG-04, [ADR-0007](../docs/adr/0007-evals.md)). Rodam s
 
 ## EVAL-01: roadmap
 
-Em `backend/`, num terminal seu. Cole a linha inteira, depois a chave (ela não aparece) e Enter:
+Num terminal seu, na raiz do repositório. O script pede a chave, que não aparece na tela nem fica salva:
 
 ```bash
-read -rsp "Chave: " EVAL_CHAVE && EVAL_CHAVE="$EVAL_CHAVE" EVAL_MODELO=grok-4.7 EVAL_ESFORCO=low cargo test -p infra --test eval_roadmap -- --ignored --nocapture; unset EVAL_CHAVE
+bash evals/rodar.sh grok-4.7 low
 ```
 
-`EVAL_PROVEDOR` aceita `xai` (padrão) e `anthropic`. Sem modelo e esforço, vale o padrão do ADR-0011.
+Sem argumentos, usa `grok-4.7` em `low`. Para a Anthropic, rode o teste `eval_roadmap` direto, com `EVAL_PROVEDOR=anthropic` e `EVAL_CHAVE` no ambiente.
 
 - `reports/`: o relatório de cada execução, que vai no PR.
 - `planos/`: os roadmaps gerados, para conferir à mão. Fora do git.
