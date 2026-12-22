@@ -102,6 +102,7 @@ Texto de interface em pt-BR, com acentos, em frases curtas e na segunda pessoa (
 | Campo | Altura 50 px, fundo branco, borda Contorno de 1,5 px, rótulo acima |
 | Campo com erro | Borda e mensagem em Alerta, com `role="alert"` e `aria-invalid` no campo |
 | Seletor de opções | Trilho `#E2E6EE` em cápsula, opção ativa branca com texto Azul-tinta |
+| Dropdown (celular) | Mesmo visual do Campo, com seta à direita; é o `<select>` nativo, com `<label>` sempre visível acima e dica opcional abaixo ([§7.7](#77-acessibilidade-no-celular-rnf-17)) |
 | Link | Azul-tinta, peso 600 |
 | Foco visível | Contorno de 3 px Azul-tinta afastado 2 px; sobre a Noite, Céu |
 
@@ -186,12 +187,23 @@ Cada provedor é um cartão com nome e descrição curta. O selecionado leva bor
 
 O cartão do Gemini leva a etiqueta "Tem plano gratuito". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
 
+No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-celular-rnf-17). A descrição do provedor escolhido aparece como dica abaixo dele, e o plano gratuito do Gemini vem escrito na própria opção.
+
 ### 7.6 Bloqueios, entrevistas, portfólio e conta
 
 - **Bloqueios (RF-06):** cada bloqueio tem topo Céu na severidade alta e `#E2E6EE` nas outras, com a severidade por escrito; dentro, os trechos das notas com data e o que fazer agora.
 - **Entrevistas (RF-09):** a pergunta ocupa a faixa Noite, com um ponto por pergunta; a resposta e o feedback vêm abaixo. O resultado abre com a nota e a recomendação.
 - **Portfólio (RF-10):** o texto editável é o principal; ao lado, os ajustes e as contagens de onde ele veio.
 - **Conta e dados (RF-11):** cartões numa coluna de até 860 px. Excluir pede o e-mail digitado antes do botão em Alerta.
+
+### 7.7 Acessibilidade no celular (RNF-17)
+
+> Referência visual: [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X). Vale abaixo de 960 px.
+
+- **Um só dropdown:** toda escolha de lista usa o mesmo componente: provedor, modelo, tipo, nível, fase e número de perguntas da entrevista, formato e tom do portfólio e status da skill. Por ser nativo, ele abre a lista do próprio aparelho e já funciona com leitor de tela.
+- **Texto ampliado:** tamanhos de letra em `rem`, para acompanhar o tamanho escolhido no aparelho. Em 200%, nenhuma tela perde conteúdo nem rola para o lado. O zoom do navegador nunca é bloqueado.
+- **Toque:** botões, links, campos e itens de menu têm área de pelo menos 44 × 44 px.
+- **Barra inferior:** a aba atual muda de cor e de forma, com fundo Azul-tinta e ícone branco, além de `aria-current="page"`.
 
 ## 8. Estados vazios
 
