@@ -20,7 +20,7 @@ export function FalhaGeracao({ erro, aoTentarDeNovo, aoMudarRespostas }: PropsFa
                 <Button size="md" onClick={aoTentarDeNovo}>
                     Tentar novamente
                 </Button>
-                {CODIGOS_DA_CHAVE.includes(erro.codigo) && (
+                {ehErroDaChave(erro) && (
                     <Button color="secondary" size="md" href="/configuracoes/ia">
                         Ver a chave de IA
                     </Button>
@@ -31,4 +31,9 @@ export function FalhaGeracao({ erro, aoTentarDeNovo, aoMudarRespostas }: PropsFa
             </div>
         </div>
     );
+}
+
+/** O problema está na chave de IA da pessoa, e tentar de novo sem mexer nela não resolve. */
+export function ehErroDaChave(erro: ErroApi): boolean {
+    return CODIGOS_DA_CHAVE.includes(erro.codigo);
 }
