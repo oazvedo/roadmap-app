@@ -124,9 +124,10 @@ Dado("que tenho uma chave de IA válida configurada", async () => {
 | [ADR-0006](./adr/0006-autenticacao-e-sessao.md) | Autenticação e sessão |
 | [ADR-0007](./adr/0007-evals.md) | Ferramenta de evals e provedor de referência para CI |
 | ADR-0008 | Ambiente local completo no Docker Compose (banco, API e web) |
-| [ADR-0009](./adr/0009-identidade-visual-sinal.md) | Identidade visual: paleta Sinal e layout hero |
+| [ADR-0009](./adr/0009-identidade-visual-sinal.md) | Identidade visual: paleta Sinal e layout hero (substituída pela ADR-0012) |
 | [ADR-0010](./adr/0010-provedores-llm.md) | Provedores de LLM: abstração, cliente HTTP e URL base |
 | [ADR-0011](./adr/0011-geracao-estruturada.md) | Geração estruturada: porta, modelos padrão e tentativas |
+| [ADR-0012](./adr/0012-identidade-visual-rampa.md) | Identidade visual: Rampa e paleta Azul-tinta e céu |
 
 **Template**
 ~~~markdown
