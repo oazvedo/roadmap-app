@@ -146,7 +146,7 @@ Duas metades: a faixa Noite à esquerda, com logo, título e a linha subindo; o 
 | Cadastro | Senha | Dica fixa "Mínimo de 10 caracteres", em Grafite; ao atingir 10 ganha um ✓ em Azul-tinta e, se enviar com menos, fica em Alerta |
 | Cadastro | Política de Privacidade | Checkbox obrigatório "Li e aceito a Política de Privacidade…"; sem ele: "Para criar a conta, aceite a Política de Privacidade." |
 | Cadastro | Idade | Checkbox obrigatório "Tenho 18 anos ou mais"; sem ele: "Para criar a conta, confirme que você tem 18 anos ou mais." |
-| Cadastro | Conta criada | "Conta criada", com o aviso do link de confirmação, "Reenviar o link" e a ação "Conectar a chave de IA" (RF-02) |
+| Cadastro | Conta criada | "Conta criada", com o aviso do link de confirmação, "Reenviar o link" e a ação "Ir para o painel", que abre o tour (RF-16) |
 | Google ou GitHub | Primeiro acesso | "Falta só um passo", com nome e e-mail da conta, o aceite da política e a confirmação de 18 anos ou mais (RF-14) |
 | Google ou GitHub | E-mail já tem conta | "Este e-mail já tem conta" e o campo de senha para ligar o provedor (RF-14) |
 | Esqueci a senha | Link pedido | "Confira o seu e-mail": "Se ana@example.com tiver uma conta, o link chega em alguns minutos." (RF-15) |
@@ -214,3 +214,25 @@ Anatomia, nesta ordem:
 | Skills | Checklist de exemplo e os três status explicados |
 | Entrevista | Formulário utilizável e histórico vazio com o que se recebe no fim |
 | Portfólio | Abas e botão desativados, contadores zerados e link para o roadmap |
+
+## 9. Tour guiado
+
+> Referência visual do tour, das notificações e dos toasts: seções 4 e 9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR). Comportamento no RF-16 e no RF-17.
+
+- **Fundo:** `#0A1022` a 66% sobre a tela toda, com um recorte arredondado e um contorno branco de 3 px em volta do item da vez.
+- **Cartão:** branco, até 424 px, raio de 26 px, ao lado do item e com uma seta para ele; sem espaço ao lado, vai para baixo ou para cima. Traz título, uma ou duas frases, um exemplo pequeno quando ajuda, "2 de 8", "Pular", "Voltar" e "Próximo".
+- **Movimento:** abrir leva 250 ms; entre passos, o recorte e o cartão deslizam em 280 ms, e o texto entra logo depois. Pelo teclado, a troca é imediata. Com movimento reduzido, só opacidade.
+- **Acessibilidade:** `role="dialog"` com `aria-modal`, o resto da tela em `inert`, e o passo anunciado por leitor de tela.
+
+## 10. Notificações e toasts
+
+| Elemento | Especificação |
+|---|---|
+| Toast | Fundo Noite, texto branco, raio de 24 px, 420 px de largura, embaixo à direita; abaixo de 900 px, ocupa a largura da tela |
+| Toast de erro | Fundo branco, borda de 2 px em Alerta e `role="alert"`; os outros usam `aria-live="polite"` |
+| Movimento do toast | Entra e sai em 400 ms, de baixo para cima; com movimento reduzido, só opacidade |
+| Contador no menu | Cápsula Azul-tinta com número branco ao lado de "Notificações"; some no zero |
+| Painel | Branco, 440 px, raio de 26 px, ao lado do menu. É a exceção à regra de cartão sem sombra, porque flutua sobre a tela |
+| Item não lido | Título em peso 600, ícone sobre Céu claro e ponto Azul-tinta, com "Não lida" para leitor de tela |
+| Lista | Agrupada em Hoje, Esta semana e Antes |
+| Vazio | "Nenhuma notificação por enquanto" e o que chega ali |

@@ -43,6 +43,8 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | 6 | **Gerador de resumo de portfólio** ao fim de cada fase (post de LinkedIn / resumo de README do GitHub do que foi construído) | RF-10 |
 | 7 | **Painel inicial**: primeiros passos para conta nova e resumo do que fazer agora, sem chamar a IA | RF-12 |
 | 8 | **Menu lateral**: acesso a todas as telas da área logada, com a contagem de bloqueios abertos | RF-13 |
+| 9 | **Tour guiado** no primeiro acesso e nos estados vazios | RF-16 |
+| 10 | **Notificações e toasts**, com preferências por grupo no app e no e-mail | RF-17 |
 
 ## 5. Fora de escopo do MVP (V2 / Backlog)
 
@@ -51,6 +53,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | **Funcionalidades de comunidade/sociais**: clube fechado de ~10 amigos, publicação de roadmaps para a comunidade, votação, comentários, seguir roadmaps e receber atualizações | Adiado por decisão do André na ligação; exige moderação, permissões e modelo social | V2 |
 | **App desktop para Windows** (empacotamento Electron / Tauri) | MVP é web-first; desktop só depois de validar o produto | V2/V3 |
 | Cobrar ou revender uso de LLM pelo app | Contraria o modelo BYOK | — |
+| Notificação push do navegador | A central no app e o e-mail bastam no MVP | Backlog |
 | App mobile nativo | Web responsivo é suficiente no MVP | Backlog |
 | Integração automática com API do LinkedIn/GitHub para publicar | No MVP o resumo é gerado para copiar/colar | Backlog |
 | Mentoria humana / marketplace de mentores | Fora da proposta | Backlog |

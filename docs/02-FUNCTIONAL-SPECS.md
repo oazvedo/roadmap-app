@@ -22,6 +22,8 @@
 | RF-13 | Navegação e menu lateral | Must | Proposto |
 | RF-14 | Login com Google e GitHub | Must | Proposto |
 | RF-15 | Recuperação de senha e confirmação de e-mail | Must | Proposto |
+| RF-16 | Tour guiado | Should | Proposto |
+| RF-17 | Notificações e toasts | Should | Proposto |
 
 ---
 
@@ -57,7 +59,7 @@ Funcionalidade: RF-01 Cadastro e autenticação
     Dado que não existe usuário com o e-mail "ana@example.com"
     Quando eu me cadastro com "ana@example.com" e uma senha válida
     Então minha conta é criada
-    E sou direcionada para a configuração da chave de IA
+    E sou direcionada para o painel, com o tour aberto (RF-16)
 
   Cenário: Cadastro sem confirmar a idade
     Dado que preenchi o e-mail e a senha e aceitei a Política de Privacidade
@@ -837,6 +839,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 **Itens**
 | Grupo | Item | Leva a | Requisito |
 |---|---|---|---|
+| Topo | Notificações | Painel de notificações | RF-17 |
 | Principal | Painel | Painel | RF-12 |
 | Principal | Roadmap | Roadmap e fases | RF-03, RF-04 |
 | Principal | Diário | Notas diárias | RF-05 |
@@ -849,7 +852,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 | Conta | Sair | Encerra a sessão e volta ao login | RF-01 |
 
 **Regras**
-- A ordem é a da tabela, com o grupo Conta no pé do menu. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
+- A ordem é a da tabela, com o grupo Conta no pé do menu. "Notificações" vem antes do Painel, separado dos outros. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
 - O item da tela atual fica destacado, também nas telas internas dele. Exemplo: gerar um roadmap destaca "Roadmap".
 - "Bloqueios" mostra a quantidade de bloqueios abertos; com zero, não mostra número. O valor vem do total da listagem paginada de bloqueios, sem endpoint novo e sem chamar a IA.
 - Nenhum item fica bloqueado por falta de roadmap ou de chave: a tela abre no seu estado vazio ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
@@ -857,7 +860,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
 - Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
 - Se a contagem de bloqueios falhar, o menu aparece sem o número.
-- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
 - Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
 - A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
 
@@ -869,7 +872,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - CA-13.5: Conta sem roadmap consegue abrir todos os itens do menu.
 - CA-13.6: "Sair" encerra a sessão conforme o RF-01.
 - CA-13.7: Falha na contagem não impede o uso do menu.
-- CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela ou por "Mais".
+- CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela, por "Mais" ou, no caso de "Notificações", pelo sino do topo.
 
 ~~~gherkin
 # language: pt
@@ -943,7 +946,7 @@ Funcionalidade: RF-14 Login com Google e GitHub
     E aceito a Política de Privacidade
     E confirmo que tenho 18 anos ou mais
     Então minha conta é criada com o e-mail confirmado
-    E sou direcionada para a configuração da chave de IA
+    E sou direcionada para o painel, com o tour aberto (RF-16)
 
   Cenário: E-mail que já tem conta
     Dado que já existe usuário com senha e o e-mail "ana@example.com"
@@ -989,4 +992,133 @@ Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
     Quando abro o link
     Então vejo "Este link não vale mais"
     E posso pedir outro link
+~~~
+
+---
+
+## RF-16 — Tour guiado
+
+**Descrição:** Um passeio curto que escurece a tela, destaca um item por vez e explica para que ele serve. Desenho em [11 §9](./11-VISUAL-IDENTITY.md#9-tour-guiado).
+
+**Regras**
+- **Tour geral:** abre sozinho na primeira vez que a pessoa entra no painel, uma única vez. Quem já tem roadmap não recebe a abertura automática.
+- O tour conta como visto quando a pessoa conclui, pula ou fecha. A data fica guardada na conta, então ele não abre de novo em outro aparelho.
+- Enquanto a pessoa não tem roadmap, o painel mostra "Fazer o tour", para rever quando quiser.
+- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Chave de IA e "Comece por aqui", que leva a conectar a chave.
+- **Tour da tela:** os estados vazios de Roadmap, Diário, Bloqueios, Skills, Entrevistas e Portfólio têm o botão "Como funciona", com 2 ou 3 passos sobre aquela tela. Ele nunca abre sozinho.
+- Todo passo permite avançar, voltar (menos no primeiro) e pular. As setas do teclado avançam e voltam, e Esc fecha.
+- O tour só explica: não cria dados e não chama o provedor de IA.
+
+**Critérios de aceite**
+- CA-16.1: No primeiro acesso, o painel abre com o tour; depois de concluir, pular ou fechar, ele não abre mais sozinho, nem em outro aparelho.
+- CA-16.2: "Fazer o tour" e "Como funciona" abrem o tour a qualquer momento, mesmo depois de visto.
+- CA-16.3: O último passo do tour geral leva à configuração da chave de IA.
+- CA-16.4: Com o tour aberto, o foco do teclado fica dentro dele; ao fechar, volta para o botão que o abriu ou, na abertura automática, para o conteúdo do painel.
+- CA-16.5: Com movimento reduzido no sistema, os passos trocam sem deslocamento.
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-16 Tour guiado
+
+  Cenário: Primeiro acesso
+    Dado que acabei de criar a conta
+    Quando entro no painel pela primeira vez
+    Então o tour abre em "Conheça a plataforma"
+
+  Cenário: Tour pulado
+    Dado que o tour abriu no meu primeiro acesso
+    Quando escolho "Agora não"
+    E entro de novo no painel
+    Então o tour não abre sozinho
+    E posso abrir pelo botão "Fazer o tour"
+~~~
+
+---
+
+## RF-17 — Notificações e toasts
+
+**Descrição:** O app avisa de dois jeitos. O **toast** responde ao que a pessoa acabou de fazer. A **notificação** conta o que aconteceu quando ela não estava olhando e fica guardada. Desenho em [11 §10](./11-VISUAL-IDENTITY.md#10-notificações-e-toasts).
+
+**Eventos**
+
+| Evento | Origem | Toast | Notificação | E-mail | Texto |
+|---|---|---|---|---|---|
+| Nota salva ou editada | RF-05 | Sim | Não | Não | Nota salva |
+| Nota excluída | RF-05 | Sim | Não | Não | Nota excluída, com "Desfazer" |
+| Status de skill mudado pela pessoa | RF-07 | Sim | Não | Não | Status salvo, com "Desfazer" |
+| Fase editada | RF-04 | Sim | Não | Não | Fase atualizada |
+| Texto do portfólio copiado ou salvo | RF-10 | Sim | Não | Não | Texto copiado / Texto salvo |
+| Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave removida |
+| Dados exportados | RF-11 | Sim | Não | Não | Preparando o arquivo…, depois Arquivo pronto |
+| Falha ao salvar ou sem conexão | Todos | Sim | Não | Não | A nota não foi salva, com "Tentar de novo" |
+| Roadmap pronto com a pessoa em outra tela | RF-03 | Não | Sim | Opcional | O seu rascunho está pronto |
+| Dúvida repetida encontrada nas notas | RF-06 | Não | Sim | Opcional | A mesma dúvida apareceu em 3 notas |
+| Link validado | RF-08 | Não | Sim | Opcional | Link validado para Eventos assíncronos |
+| Chave recusada ou no limite de uso | RF-02 | Não | Sim | Sim | A sua chave atingiu o limite de uso |
+| Fase perto do fim do prazo | RF-04 | Não | Sim | Opcional | Faltam 3 semanas para o fim da fase 2 |
+| Fase concluída | RF-10 | Não | Sim | Opcional | O texto da fase 1 já pode ser gerado |
+| 3 dias sem nota | RF-05 | Não | Opcional | Opcional | Que tal escrever a nota de hoje? |
+| Senha trocada | RF-15 | Não | Sim | Sim | A sua senha foi trocada |
+
+"Sim" vem ligado e "Opcional" vem desligado; os dois mudam nas preferências, menos a senha trocada, que é sempre enviada.
+
+**Regras dos toasts**
+- Confirmação some em 5 segundos; com ação, em 8. Erro fica até a pessoa agir ou fechar. "Em andamento" fica até terminar e vira o resultado no mesmo lugar.
+- O tempo para de contar com o mouse em cima ou com o foco do teclado dentro. Esc fecha.
+- No máximo 3 ao mesmo tempo: o mais antigo sai primeiro, e os erros ficam.
+- "Desfazer" devolve o dado como estava, com os vínculos.
+- Erro de campo aparece ao lado do campo, nunca em toast. Falha ao salvar nunca apaga o que a pessoa escreveu.
+
+**Regras das notificações**
+- O item "Notificações" do menu mostra quantas não foram lidas e abre um painel com as mais recentes. "Ver todas" leva à página com a lista completa, paginada, da mais nova para a mais antiga, com o filtro "Não lidas".
+- Abrir uma notificação leva à tela do assunto e a marca como lida. "Marcar todas como lidas" pode ser desfeito.
+- Se a pessoa já está vendo o resultado na tela, a notificação nasce lida.
+- O mesmo acontecimento não repete aviso: um por bloqueio, por link e por fase em cada evento. Para a chave, um aviso por problema, até ela voltar a funcionar ou ser trocada.
+- **Prazo da fase:** conta a partir do aceite, pela duração estimada. O aviso sai quando resta um quarto do prazo, arredondado para cima em semanas. Fase sem duração estimada não gera aviso.
+- **Lembrete do diário:** um por período sem notas, só para quem tem roadmap ativo.
+- **Roadmap em outra tela:** trocar de tela dentro do app não cancela a geração. Fechar a aba cancela ([ADR-0005](./adr/0005-progresso-da-geracao.md)).
+- Notificações são apagadas depois de 90 dias.
+- Criar notificação não chama o provedor de IA.
+
+**Preferências**
+- Em Conta e dados, a pessoa liga ou desliga cada grupo no app e no e-mail: Bloqueios e skills, Fases do roadmap, Chave de IA e Lembrete do diário. Segurança da conta fica sempre ligada.
+- Desligar um grupo vale para os próximos avisos; os que já chegaram continuam na lista.
+- Só vai e-mail opcional para endereço confirmado (RF-15), e todo e-mail opcional tem link para as preferências. Nenhum e-mail leva trecho de nota, texto de vaga ou chave.
+
+**Critérios de aceite**
+- CA-17.1: Cada evento da tabela gera só os avisos marcados nela, respeitadas as preferências.
+- CA-17.2: Desfazer a exclusão de uma nota devolve texto, data e vínculos.
+- CA-17.3: Um toast de erro não some sozinho, e "Tentar de novo" repete a ação sem duplicar dados.
+- CA-17.4: O contador do menu mostra o número de não lidas e some quando é zero.
+- CA-17.5: Repetir a verificação do mesmo acontecimento não cria outra notificação.
+- CA-17.6: Com um grupo desligado, o evento dele não cria notificação nem e-mail; a troca de senha avisa sempre.
+- CA-17.7: Nenhuma notificação de outro usuário aparece na lista nem no contador (RNF-09).
+- CA-17.8: Toasts são anunciados por leitor de tela, e o foco não sai de onde a pessoa está quando eles aparecem.
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-17 Notificações e toasts
+
+  Cenário: Desfazer a exclusão de uma nota
+    Dado que tenho uma nota vinculada à tarefa "Conduzir 1:1 com o time"
+    Quando excluo a nota
+    E escolho "Desfazer" no aviso
+    Então a nota volta ao diário com o mesmo texto e a mesma tarefa
+
+  Cenário: Falha ao salvar
+    Dado que escrevi uma nota e estou sem conexão
+    Quando tento salvar
+    Então vejo "A nota não foi salva" com "Tentar de novo"
+    E o texto continua na tela
+
+  Cenário: Chave no limite de uso
+    Dado que a minha chave atingiu o limite do provedor
+    Quando duas análises seguidas falham por esse motivo
+    Então recebo uma única notificação sobre a chave
+
+  Cenário: Grupo desligado
+    Dado que desliguei "Bloqueios e skills" no app e no e-mail
+    Quando a análise automática encontra uma dúvida repetida
+    Então nenhuma notificação é criada
+    E o bloqueio aparece na tela de Bloqueios
 ~~~
