@@ -10,6 +10,7 @@ use serde_json::json;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::GeracaoUnica;
 use super::casos_de_uso::*;
 use super::portas::*;
 use crate::compartilhado::{
@@ -160,7 +161,8 @@ impl Cenario {
     }
 
     pub fn solicitar_roadmap(&self) -> SolicitarRoadmap {
-        SolicitarRoadmap::new(self.gerar_roadmap(), self.mundo.clone(), self.mundo.clone())
+        let geracao_unica = GeracaoUnica::new(self.mundo.clone(), self.mundo.clone());
+        SolicitarRoadmap::new(self.gerar_roadmap(), Arc::new(geracao_unica))
     }
 
     pub fn requisicao(&self) -> RequisicaoIdempotente {
