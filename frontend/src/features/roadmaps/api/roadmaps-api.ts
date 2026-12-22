@@ -14,6 +14,17 @@ export function gerarRoadmap({ pedido, chaveIdempotencia, sinal }: DadosGerarRoa
     return clienteHttp.post<Roadmap>("/roadmaps", pedido, { chaveIdempotencia, sinal });
 }
 
+export type DadosRegenerarFase = {
+    instrucao: string;
+    chaveIdempotencia: string;
+    sinal: AbortSignal;
+};
+
+export function regenerarFase(roadmapId: string, faseId: string, { instrucao, chaveIdempotencia, sinal }: DadosRegenerarFase): Promise<Roadmap> {
+    const corpo = instrucao === "" ? {} : { instructions: instrucao };
+    return clienteHttp.post<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}/regenerate`, corpo, { chaveIdempotencia, sinal });
+}
+
 export function buscarRoadmap(id: string): Promise<Roadmap> {
     return clienteHttp.get<Roadmap>(`/roadmaps/${id}`);
 }
