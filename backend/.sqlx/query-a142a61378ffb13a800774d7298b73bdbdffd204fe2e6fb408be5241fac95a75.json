@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT request_method, request_path, request_hash, response_body\n             FROM idempotency_keys\n             WHERE user_id = $1 AND key = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_method",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "idempotency_keys",
+            "name": "request_method"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "request_path",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "idempotency_keys",
+            "name": "request_path"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "request_hash",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "idempotency_keys",
+            "name": "request_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "response_body",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "idempotency_keys",
+            "name": "response_body"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a142a61378ffb13a800774d7298b73bdbdffd204fe2e6fb408be5241fac95a75"
+}

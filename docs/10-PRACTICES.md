@@ -67,7 +67,7 @@ Especialmente importante aqui: um `POST` repetido que chama LLM **gasta dinheiro
   - chave ainda em processamento → `409`;
   - a operação falhou → a chave é liberada, e repetir executa de novo. Só respostas de sucesso são salvas;
   - registro em processamento há mais tempo que o limite da operação → pode ser retomado.
-- O dado criado e a conclusão da chave são gravados na mesma transação.
+- O dado criado e a conclusão da chave são gravados na mesma transação. A resposta salva pode ser só o `id` do que foi criado; a repetição lê o dado atual e responde com ele.
 - Endpoints com streaming (SSE) registram a chave como "em processamento" e salvam o resultado final; repetição durante o processamento recebe `409`.
 - Exceção: cadastro e login (`POST /auth/signup`, `POST /auth/login`) não usam `Idempotency-Key`, porque ainda não existe usuário para guardar a chave. O cadastro é protegido pela restrição `UNIQUE(email)` e o login não cria nada além da sessão ([ADR-0006](./adr/0006-autenticacao-e-sessao.md)).
 - `PUT` e `DELETE` são idempotentes por definição (mesmo resultado se repetidos).
