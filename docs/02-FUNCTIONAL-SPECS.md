@@ -104,7 +104,7 @@ Funcionalidade: RF-01 Cadastro e autenticação
 - Depois de salva, a chave é exibida apenas mascarada: prefixo curto + `••••` + últimos 4 caracteres (ex.: `sk-ant-••••7f3a`).
 - O usuário pode trocar (rotacionar) ou remover a chave a qualquer momento.
 - Sem chave válida, as funções de IA ficam bloqueadas com CTA para configurar.
-- O cartão do Gemini mostra "Tem plano gratuito". Enquanto ele estiver escolhido, a tela avisa antes de salvar: "No plano gratuito, o Google usa o que você envia para melhorar os produtos dele. O limite de uso também é menor." O app não sabe qual é o plano da pessoa, então o aviso não depende disso.
+- O cartão do Gemini mostra "Tem plano gratuito". Enquanto ele estiver escolhido, a tela avisa antes de salvar: "No plano gratuito, o Google usa o que você envia para melhorar os produtos dele. O limite de uso também é menor. Pessoas do Google podem ler esse conteúdo, então não escreva dados pessoais nem segredos da empresa. É preciso ter 18 anos ou mais." O app não sabe qual é o plano da pessoa, então o aviso não depende disso.
 - O app não informa quantas chamadas o plano gratuito permite, porque o Google muda esse número. Ao atingir o limite, vale o tratamento do RNF-14.
 
 **Critérios de aceite**
