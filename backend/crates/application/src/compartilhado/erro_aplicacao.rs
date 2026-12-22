@@ -1,5 +1,5 @@
 use domain::ia::ErroIa;
-use domain::roadmaps::ErroPedidoRoadmap;
+use domain::roadmaps::{ErroPedidoRoadmap, ErroTrilha};
 use domain::usuarios::ErroUsuario;
 
 use crate::ia::ErroLlm;
@@ -20,6 +20,10 @@ pub enum ErroAplicacao {
     IaNaoConfigurada,
     #[error(transparent)]
     PedidoRoadmap(#[from] ErroPedidoRoadmap),
+    #[error(transparent)]
+    Trilha(#[from] ErroTrilha),
+    #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]
+    OutroRoadmapAtivo,
     #[error("Informe o modelo nas configurações de IA.")]
     ModeloNaoInformado,
     #[error("{}", .0.mensagem_em_uso())]
