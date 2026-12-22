@@ -19,12 +19,16 @@
 | RF-10 | Resumo de portfólio por fase | Should | Proposto |
 | RF-11 | Exportação e exclusão de dados da conta | Must | Proposto |
 | RF-12 | Painel e primeiros passos | Should | Proposto |
+| RF-14 | Login com Google e GitHub | Must | Proposto |
+| RF-15 | Recuperação de senha e confirmação de e-mail | Must | Proposto |
+
+> O RF-13 está reservado para o menu lateral, ainda em rascunho.
 
 ---
 
 ## RF-01 — Cadastro e autenticação
 
-**Descrição:** O usuário cria uma conta com e-mail e senha e acessa apenas os próprios dados. Login social fica fora do MVP. Decisões técnicas em [ADR-0006](./adr/0006-autenticacao-e-sessao.md); telas em [11 §6](./11-VISUAL-IDENTITY.md#6-layout-das-telas-públicas-login-e-cadastro).
+**Descrição:** O usuário cria uma conta com e-mail e senha e acessa apenas os próprios dados. O login com Google e GitHub está no [RF-14](#rf-14--login-com-google-e-github), e a recuperação de senha, no [RF-15](#rf-15--recuperação-de-senha-e-confirmação-de-e-mail). Decisões técnicas em [ADR-0006](./adr/0006-autenticacao-e-sessao.md); telas em [11 §6](./11-VISUAL-IDENTITY.md#6-layout-das-telas-públicas-login-e-cadastro).
 
 **Regras**
 - E-mail único, armazenado sem espaços nas pontas e em minúsculas.
@@ -693,4 +697,85 @@ Funcionalidade: RF-12 Painel e primeiros passos
     E vejo até 5 tarefas em "Esta semana"
     E vejo o bloqueio mais grave em "Foco sugerido"
     E nenhuma chamada ao provedor de IA é feita
+~~~
+
+---
+
+## RF-14 — Login com Google e GitHub
+
+**Descrição:** A pessoa cria a conta e entra com o Google ou o GitHub, sem criar senha. Telas em [11 §6](./11-VISUAL-IDENTITY.md#6-layout-das-telas-públicas-login-e-cadastro).
+
+**Regras**
+- Os botões "Continuar com o Google" e "Continuar com o GitHub" aparecem no login e no cadastro.
+- O app usa só o identificador da conta no provedor, o nome e o e-mail **verificado** por ele. Sem e-mail verificado, o acesso é recusado com orientação.
+- No primeiro acesso, a conta só é criada depois do aceite da Política de Privacidade (RNF-11), com a data guardada, como no RF-01.
+- Se o e-mail já tem conta, o provedor **não é ligado sozinho**: a pessoa digita a senha da conta uma vez para ligar. As tentativas contam para o bloqueio do RF-01.
+- Nos acessos seguintes, a conta é achada pelo identificador do provedor, não pelo e-mail, que pode mudar lá.
+- Conta criada por provedor nasce sem senha e com o e-mail confirmado. Ela pode criar uma senha depois pela recuperação (RF-15).
+- O código de acesso do provedor serve só para o login: não é guardado, não é logado e não dá acesso a repositórios.
+- A sessão é a mesma do RF-01.
+
+**Critérios de aceite**
+- CA-14.1: O primeiro acesso sem aceite da política não cria conta.
+- CA-14.2: E-mail que já tem conta só é ligado ao provedor depois da senha certa.
+- CA-14.3: Uma conta ligada entra pelo provedor e pela senha, e vê os mesmos dados.
+- CA-14.4: Resposta do provedor sem e-mail verificado, adulterada ou repetida é recusada, e nenhuma sessão é criada.
+- CA-14.5: Cancelar no provedor volta ao login, sem criar conta.
+- CA-14.6: Nenhum código ou token do provedor aparece em log ou no banco.
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-14 Login com Google e GitHub
+
+  Cenário: Primeiro acesso com o Google
+    Dado que não existe usuário com o e-mail "ana@example.com"
+    Quando continuo com o Google usando "ana@example.com"
+    E aceito a Política de Privacidade
+    Então minha conta é criada com o e-mail confirmado
+    E sou direcionada para a configuração da chave de IA
+
+  Cenário: E-mail que já tem conta
+    Dado que já existe usuário com senha e o e-mail "ana@example.com"
+    Quando continuo com o Google usando "ana@example.com"
+    Então vejo "Este e-mail já tem conta"
+    E o Google só é ligado depois que digito a senha certa
+~~~
+
+---
+
+## RF-15 — Recuperação de senha e confirmação de e-mail
+
+**Descrição:** A pessoa cria uma nova senha por um link enviado ao e-mail e confirma que o e-mail da conta é dela.
+
+**Regras**
+- Pedir a recuperação mostra sempre a mesma mensagem, com ou sem conta, para não revelar quais e-mails existem.
+- O link de nova senha vale por 1 hora, funciona uma vez, e pedir outro invalida o anterior. O banco guarda só o hash do código do link.
+- A nova senha segue as regras do RF-01. Trocar a senha encerra todas as sessões da conta, zera o bloqueio de login e confirma o e-mail.
+- O cadastro com senha envia um link de confirmação, válido por 24 horas. Sem confirmar, o app funciona normalmente e o painel mostra um aviso com "Reenviar link" e "Agora não".
+- Cada e-mail recebe no máximo 3 mensagens de cada tipo por hora. Acima disso, a tela mostra a mesma mensagem e nada é enviado.
+- Falha do serviço de e-mail não impede o cadastro.
+
+**Critérios de aceite**
+- CA-15.1: E-mail com conta e sem conta recebem a mesma resposta ao pedir a recuperação.
+- CA-15.2: Link vencido, já usado ou substituído não troca a senha e oferece pedir outro.
+- CA-15.3: Depois da troca, a senha antiga e as sessões antigas não dão mais acesso.
+- CA-15.4: Quem não confirmou o e-mail usa o app e vê o aviso no painel; depois de confirmar, o aviso some.
+- CA-15.5: O quarto pedido em uma hora não envia mensagem.
+- CA-15.6: O código do link não aparece em log.
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
+
+  Cenário: Criar nova senha
+    Dado que pedi a recuperação de "ana@example.com" há 10 minutos
+    Quando abro o link e salvo uma senha válida
+    Então vejo "Senha trocada"
+    E entro só com a nova senha
+
+  Cenário: Link vencido
+    Dado que pedi a recuperação há mais de 1 hora
+    Quando abro o link
+    Então vejo "Este link não vale mais"
+    E posso pedir outro link
 ~~~

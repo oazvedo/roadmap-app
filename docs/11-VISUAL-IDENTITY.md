@@ -123,6 +123,9 @@ Duas metades: a faixa Noite à esquerda, com logo, título e a linha subindo; o 
 ```
 
 - Formulário com até 360 px de largura, centrado na sua metade.
+- Login e cadastro começam pelos botões do Google e do GitHub (RF-14): cápsulas brancas com borda Contorno e o ícone oficial de cada um. Depois vem "ou use o e-mail" e os campos.
+- No login, a linha já tem um trecho contínuo; no cadastro, está toda pontilhada, com o marcador no início.
+- Referência visual: página "Entrada e primeiro acesso" do [canvas](https://claude.ai/artifact/Pisy4qUHsGppFyGQzjuGeB).
 - **Telas estreitas (abaixo de 960 px):** a faixa fica em cima, menor, e o formulário vem logo abaixo, na largura toda.
 
 | Tela | Título da faixa | Título do formulário | Texto de apoio |
@@ -142,7 +145,12 @@ Duas metades: a faixa Noite à esquerda, com logo, título e a linha subindo; o 
 | Cadastro | E-mail já cadastrado | "Este e-mail já está em uso." |
 | Cadastro | Senha | Dica fixa "Mínimo de 10 caracteres", em Grafite; ao atingir 10 ganha um ✓ em Azul-tinta e, se enviar com menos, fica em Alerta |
 | Cadastro | Política de Privacidade | Checkbox obrigatório "Li e aceito a Política de Privacidade…"; sem ele: "Para criar a conta, aceite a Política de Privacidade." |
-| Cadastro | Conta criada | Leva à configuração da chave de IA (RF-02) |
+| Cadastro | Conta criada | "Conta criada", com o aviso do link de confirmação, "Reenviar o link" e a ação "Conectar a chave de IA" (RF-02) |
+| Google ou GitHub | Primeiro acesso | "Falta só um passo", com nome e e-mail da conta e o aceite da política (RF-14) |
+| Google ou GitHub | E-mail já tem conta | "Este e-mail já tem conta" e o campo de senha para ligar o provedor (RF-14) |
+| Esqueci a senha | Link pedido | "Confira o seu e-mail": "Se ana@example.com tiver uma conta, o link chega em alguns minutos." (RF-15) |
+| Nova senha | Senha salva | "Senha trocada" e o botão "Entrar" (RF-15) |
+| Nova senha | Link vencido ou usado | "Este link não vale mais" e o botão "Pedir outro link" (RF-15) |
 
 Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `new-password` no cadastro), com botão de mostrar/ocultar senha com `aria-label`.
 

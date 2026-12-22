@@ -37,4 +37,4 @@ Opção 4, com a paleta **Azul-tinta e céu**, escolhidas pelo André. A especif
 **Negativas / riscos**
 - As telas já implementadas usam a Sinal até um plano próprio trocar tema e fontes.
 - A linha em degraus é um desenho próprio (SVG): precisa de texto alternativo e de versão para telas estreitas.
-- Cadastro, conversa de roadmap e estados vazios ainda não foram desenhados na Rampa; seguem as regras do doc 11. O Painel desenhado também não mostra Constância, skills da fase e última entrevista, que o RF-12 pede.
+- Os estados vazios de Diário, Bloqueios, Skills, Entrevistas e Portfólio ainda não foram desenhados na Rampa; seguem as regras do doc 11. O Painel desenhado também não mostra Constância, skills da fase e última entrevista, que o RF-12 pede.
