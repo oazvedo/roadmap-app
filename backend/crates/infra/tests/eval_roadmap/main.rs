@@ -1,9 +1,10 @@
 //! EVAL-01 (ADR-0007). Como rodar: evals/README.md.
 #![allow(clippy::unwrap_used, clippy::panic)]
-// A execução e o relatório entram no próximo PR.
+// O relatório e o teste que chama a API entram no próximo PR.
 #![allow(dead_code)]
 
 mod caso;
+mod execucao;
 mod juiz;
 
 use time::OffsetDateTime;

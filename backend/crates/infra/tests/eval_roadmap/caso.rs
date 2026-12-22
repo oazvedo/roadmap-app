@@ -61,6 +61,7 @@ impl PedidoDoCaso {
     pub fn para_entrada(&self, usuario_id: UsuarioId, hoje: Date) -> EntradaGerarRoadmap {
         EntradaGerarRoadmap {
             usuario_id,
+            chave_idempotencia: None,
             cargo_atual: self.cargo_atual.clone(),
             cargo_alvo: self.cargo_alvo.clone(),
             anos_experiencia: self.anos_experiencia,
