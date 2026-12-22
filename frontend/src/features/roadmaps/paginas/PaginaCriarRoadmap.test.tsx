@@ -69,7 +69,8 @@ describe("PaginaCriarRoadmap", () => {
         await responderCargos();
         await clicar("Criar o roadmap agora");
 
-        expect(await screen.findByRole("status")).toHaveTextContent("2 fases em 8 semanas");
+        await screen.findByText(/Seu rascunho está pronto/);
+        expect(screen.getByRole("status")).toHaveTextContent("2 fases em 8 semanas");
         expect(screen.getByRole("region", { name: "Avisos" })).toHaveTextContent("Roadmap criado");
         expect(screen.getByRole("link", { name: "Ver roadmap" })).toHaveAttribute("href", "/roadmap/r1");
         expect(screen.getByRole("link", { name: "Ver o meu roadmap" })).toHaveAttribute("href", "/roadmap/r1");
