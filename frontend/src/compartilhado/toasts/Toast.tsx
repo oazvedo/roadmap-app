@@ -42,9 +42,9 @@ export function Toast({ toast }: PropsToast) {
             onFocus={() => setTemFoco(true)}
             onBlur={() => setTemFoco(false)}
             className={cx(
-                "pointer-events-auto flex min-h-15 w-full flex-wrap items-center gap-x-3.5 rounded-3xl py-2 pr-2 pl-5 text-md transition-[translate,opacity] duration-400 min-[900px]:w-[420px] starting:opacity-0 motion-safe:starting:translate-y-full",
+                "pointer-events-auto flex min-h-15 w-full flex-wrap items-center gap-x-3.5 rounded-3xl py-2 pr-2 pl-5 text-md transition-[translate,opacity] duration-400 min-[900px]:w-[420px] starting:opacity-0 motion-safe:starting:-translate-y-full",
                 ehErro ? "border-2 border-error bg-primary text-primary" : "bg-noite text-white",
-                toast.estaSaindo && "opacity-0 motion-safe:translate-y-full",
+                toast.estaSaindo && "opacity-0 motion-safe:-translate-y-full",
             )}
         >
             <Icone aria-hidden="true" className={cx("size-5.5 shrink-0", ehErro ? "text-error-primary" : "text-ceu")} />
