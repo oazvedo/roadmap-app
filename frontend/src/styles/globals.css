@@ -51,6 +51,11 @@ details summary::-webkit-details-marker {
     display: none;
 }
 
+/* O Edge põe o próprio olho nos campos de senha, por cima do botão do app. */
+input::-ms-reveal {
+    display: none;
+}
+
 /* Hide default arrows from number inputs. */
 /* Chrome, Safari, Edge, Opera */
 input::-webkit-outer-spin-button,
