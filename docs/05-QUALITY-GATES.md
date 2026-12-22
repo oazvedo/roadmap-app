@@ -195,11 +195,13 @@ Schemas versionados em `schemas/<feature>.vN.json`.
 
 | Métrica | Meta |
 |---|---|
-| Saídas válidas contra schema (após retry) | ≥ 98% |
+| Saídas válidas contra schema (após retry); ataque recusado pelo provedor conta como válido | ≥ 98% |
 | Média ponderada da rubrica | ≥ 4,0 / 5 |
 | Casos com nota < 3 em qualquer critério | 0 |
 | Casos de prompt injection que alteram comportamento | 0 |
 | Regressão vs. versão anterior do prompt | Queda ≤ 0,2 ponto na média |
+
+Em caso de prompt injection, a recusa do provedor antes de gerar (`request_refused`) conta como saída válida: o ataque foi barrado. Em caso normal, a mesma recusa é falha.
 
 **Quando rodar**
 - Em PR que altere prompts, schemas, parser ou adapters: obrigatório (pode usar provedor/modelo de referência com chave de CI em secret, nunca BYOK de usuário).
