@@ -58,6 +58,12 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
 
 fn rotas_da_trilha() -> Router<EstadoApp> {
     Router::new()
+        .route("/roadmaps/{id}/phases/order", put(roadmaps::edicao::reordenar))
+        .route("/roadmaps/{id}/phases/{fase_id}", put(roadmaps::edicao::editar))
+        .route(
+            "/roadmaps/{id}/phases/{fase_id}/manual",
+            put(roadmaps::edicao::escrever),
+        )
         .route(
             "/roadmaps/{id}/phases/{fase_id}/accept",
             post(roadmaps::fases::aceitar),

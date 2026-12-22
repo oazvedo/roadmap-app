@@ -6,17 +6,17 @@ use uuid::Uuid;
 use crate::cenario_ia::Cenario;
 use crate::gravar_roadmap;
 
-const ANA: &str = "ana@example.com";
+pub const ANA: &str = "ana@example.com";
 
 /// Uma pessoa com o próprio roadmap, no estado em que a API o devolveu por último.
-struct Trilha<'a> {
+pub struct Trilha<'a> {
     cenario: &'a Cenario,
-    cookie: String,
-    roadmap: Value,
+    pub cookie: String,
+    pub roadmap: Value,
 }
 
 impl<'a> Trilha<'a> {
-    async fn nova(cenario: &'a Cenario, pool: &PgPool, cookie: &str) -> Self {
+    pub async fn nova(cenario: &'a Cenario, pool: &PgPool, cookie: &str) -> Self {
         let id = gravar_roadmap(pool, ANA).await;
         let rota = format!("/roadmaps/{id}");
         let (_, _, roadmap) = cenario.chamar(Method::GET, &rota, cookie, Value::Null).await;
@@ -27,7 +27,7 @@ impl<'a> Trilha<'a> {
         }
     }
 
-    async fn enviar(&mut self, metodo: Method, rota: &str, corpo: Value) -> (StatusCode, Value) {
+    pub async fn enviar(&mut self, metodo: Method, rota: &str, corpo: Value) -> (StatusCode, Value) {
         let rota = format!("/roadmaps/{}{rota}", self.roadmap["id"].as_str().unwrap());
         let (status, _, corpo) = self.cenario.chamar(metodo, &rota, &self.cookie, corpo).await;
         if status == StatusCode::OK {
@@ -36,28 +36,28 @@ impl<'a> Trilha<'a> {
         (status, corpo["error"]["code"].clone())
     }
 
-    async fn na_fase(&mut self, fase: usize, acao: &str, corpo: Value) -> (StatusCode, Value) {
+    pub async fn na_fase(&mut self, fase: usize, acao: &str, corpo: Value) -> (StatusCode, Value) {
         let id = self.roadmap["phases"][fase]["id"].as_str().unwrap().to_string();
         self.enviar(Method::POST, &format!("/phases/{id}/{acao}"), corpo)
             .await
     }
 
-    async fn na_tarefa(&mut self, fase: usize, tarefa: usize, status: &str) -> (StatusCode, Value) {
+    pub async fn na_tarefa(&mut self, fase: usize, tarefa: usize, status: &str) -> (StatusCode, Value) {
         let id = self.roadmap["phases"][fase]["tasks"][tarefa]["id"].clone();
         let rota = format!("/tasks/{}/status", id.as_str().unwrap());
         self.enviar(Method::PUT, &rota, json!({ "status": status })).await
     }
 
-    fn status_das_fases(&self) -> [&str; 3] {
+    pub fn status_das_fases(&self) -> [&str; 3] {
         [0, 1, 2].map(|fase| self.roadmap["phases"][fase]["status"].as_str().unwrap())
     }
 }
 
-fn recusa(codigo: &str) -> (StatusCode, Value) {
+pub fn recusa(codigo: &str) -> (StatusCode, Value) {
     (StatusCode::CONFLICT, json!(codigo))
 }
 
-fn sucesso() -> (StatusCode, Value) {
+pub fn sucesso() -> (StatusCode, Value) {
     (StatusCode::OK, Value::Null)
 }
 

@@ -9,8 +9,8 @@ use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
 use application::roadmaps::casos_de_uso::{
-    AceitarFase, ConcluirFase, DependenciasGerarRoadmap, GerarRoadmap, ListarRoadmaps, MudarStatusTarefa,
-    ObterRoadmap, RejeitarFase, SolicitarRoadmap,
+    AceitarFase, ConcluirFase, DependenciasGerarRoadmap, EditarFase, EscreverFase, GerarRoadmap,
+    ListarRoadmaps, MudarStatusTarefa, ObterRoadmap, RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
@@ -178,7 +178,10 @@ fn montar_estado_trilha(pool: PgPool, relogio: Arc<dyn Relogio>) -> EstadoTrilha
         aceitar: Arc::new(AceitarFase::new(trilhas.clone(), relogio.clone())),
         rejeitar: Arc::new(RejeitarFase::new(trilhas.clone(), relogio.clone())),
         concluir: Arc::new(ConcluirFase::new(trilhas.clone(), relogio.clone())),
-        mudar_tarefa: Arc::new(MudarStatusTarefa::new(trilhas, relogio)),
+        mudar_tarefa: Arc::new(MudarStatusTarefa::new(trilhas.clone(), relogio.clone())),
+        editar: Arc::new(EditarFase::new(trilhas.clone(), relogio.clone())),
+        escrever: Arc::new(EscreverFase::new(trilhas.clone(), relogio.clone())),
+        reordenar: Arc::new(ReordenarFases::new(trilhas, relogio)),
     }
 }
 

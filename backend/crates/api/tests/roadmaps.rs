@@ -4,6 +4,8 @@
 #[allow(dead_code)]
 mod cenario_ia;
 mod comum;
+#[path = "trilha/edicao.rs"]
+mod edicao;
 #[path = "trilha/fases.rs"]
 mod fases;
 

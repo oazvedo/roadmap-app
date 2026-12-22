@@ -3,8 +3,8 @@ use std::sync::Arc;
 use application::autenticacao::casos_de_uso::{BuscarUsuarioDaSessao, Cadastrar, Entrar, Sair};
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::roadmaps::casos_de_uso::{
-    AceitarFase, ConcluirFase, ListarRoadmaps, MudarStatusTarefa, ObterRoadmap, RejeitarFase,
-    SolicitarRoadmap,
+    AceitarFase, ConcluirFase, EditarFase, EscreverFase, ListarRoadmaps, MudarStatusTarefa, ObterRoadmap,
+    RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 
@@ -40,4 +40,7 @@ pub struct EstadoTrilha {
     pub rejeitar: Arc<RejeitarFase>,
     pub concluir: Arc<ConcluirFase>,
     pub mudar_tarefa: Arc<MudarStatusTarefa>,
+    pub editar: Arc<EditarFase>,
+    pub escrever: Arc<EscreverFase>,
+    pub reordenar: Arc<ReordenarFases>,
 }

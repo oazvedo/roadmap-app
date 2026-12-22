@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, order_index, title, objective, topics AS \"topics: Json<Vec<String>>\",\n                estimated_weeks, status\n             FROM phases\n             WHERE roadmap_id = $1\n             ORDER BY order_index",
+  "query": "SELECT id, order_index, title, objective, topics AS \"topics: Json<Vec<String>>\",\n                estimated_weeks, status, updated_at\n             FROM phases\n             WHERE roadmap_id = $1\n             ORDER BY order_index",
   "describe": {
     "columns": [
       {
@@ -79,6 +79,17 @@
             "name": "status"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "updated_at"
+          }
+        }
       }
     ],
     "parameters": {
@@ -93,8 +104,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "082d71340b07afd45857813aff8340c8e7131a7591bf4f457685ae1e94740044"
+  "hash": "3e0d404970065b606b1837d437181dcff569c28e9dc56b96f7db73aeb6e371b5"
 }
