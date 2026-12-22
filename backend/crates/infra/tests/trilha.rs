@@ -180,3 +180,137 @@ async fn a_segunda_abertura_espera_a_primeira_terminar(pool: PgPool) {
     drop(primeira);
     abrir(&pool, ana, roadmap_id).await;
 }
+
+fn tarefa(titulo: &str) -> Tarefa {
+    Tarefa {
+        titulo: titulo.to_string(),
+        tipo: TipoTarefa::Project,
+        obrigatoria: true,
+    }
+}
+
+fn skill(nome: &str, tarefas: Vec<usize>) -> Skill {
+    Skill {
+        nome: nome.to_string(),
+        tipo: TipoSkill::Hard,
+        categoria: None,
+        tarefas,
+    }
+}
+
+fn edicao(tarefas: Vec<(Option<TarefaId>, Tarefa)>, skills: Vec<(Option<SkillId>, Skill)>) -> EdicaoFase {
+    let (ids_das_tarefas, tarefas) = tarefas.into_iter().unzip();
+    let (ids_das_skills, skills) = skills.into_iter().unzip();
+    let entrada = EntradaEdicaoFase {
+        dados: DadosFase {
+            titulo: "Editada".to_string(),
+            objetivo: "Outro".to_string(),
+            semanas_estimadas: Some(3),
+            topicos: vec!["Tópico".to_string()],
+            tarefas,
+            skills,
+        },
+        ids_das_tarefas,
+        ids_das_skills,
+    };
+    EdicaoFase::nova(1, entrada).unwrap()
+}
+
+async fn gravar(pool: &PgPool, ana: UsuarioId, roadmap_id: RoadmapId, edicao: EdicaoFase) {
+    let mut aberta = abrir(pool, ana, roadmap_id).await;
+    let trilha = aberta.trilha();
+    let fase_id = trilha.fases()[0].id;
+    let depois = AGORA + time::Duration::hours(1);
+    aberta
+        .gravar_conteudo(fase_id, &edicao, Some(AutorFase::Pessoa), depois)
+        .await
+        .unwrap();
+    aberta.salvar(&trilha, depois).await.unwrap();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_rf04_2_editar_mantem_o_id_e_o_status_do_que_ficou(pool: PgPool) {
+    let ana = criar_usuario(&pool, "ana@example.com").await;
+    let roadmap_id = criar_rascunho(&pool, ana).await;
+    let mut trilha = aceitar_primeira(&pool, ana, roadmap_id).await;
+    let [primeira, segunda] = [0, 1].map(|posicao| trilha.fases()[0].tarefas[posicao].id);
+    trilha.mudar_tarefa(segunda, StatusTarefa::Done).unwrap();
+    let aberta = abrir(&pool, ana, roadmap_id).await;
+    aberta.salvar(&trilha, AGORA).await.unwrap();
+    let skills = vec![(None, skill("Rust", vec![1])), (None, skill("SQL", vec![]))];
+    let trocadas = vec![(Some(segunda), tarefa("B")), (Some(primeira), tarefa("A"))];
+    gravar(&pool, ana, roadmap_id, edicao(trocadas, skills)).await;
+
+    let ids: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM skills ORDER BY name")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    let [rust, sql] = [ids[0], ids[1]].map(SkillId::from);
+    sqlx::query("UPDATE skills SET status = 'mastered' WHERE id = $1")
+        .bind(ids[0])
+        .execute(&pool)
+        .await
+        .unwrap();
+    let com_nomes_trocados = vec![
+        (Some(rust), skill("SQL", vec![0, 1])),
+        (Some(sql), skill("Rust", vec![])),
+    ];
+    let com_uma_nova = vec![(Some(segunda), tarefa("B2")), (None, tarefa("C"))];
+    gravar(&pool, ana, roadmap_id, edicao(com_uma_nova, com_nomes_trocados)).await;
+
+    let tarefas: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT t.id, t.title, t.status FROM tasks t JOIN phases p ON p.id = t.phase_id
+         WHERE p.roadmap_id = $1 AND p.order_index = 1 ORDER BY t.order_index",
+    )
+    .bind(roadmap_id.para_uuid())
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        tarefas[0],
+        (segunda.para_uuid(), "B2".to_string(), "done".to_string())
+    );
+    assert_eq!((tarefas[1].1.as_str(), tarefas[1].2.as_str()), ("C", "todo"));
+    assert_eq!(tarefas.len(), 2);
+    let skill_mantida: (String, String, i64) = sqlx::query_as(
+        "SELECT name, status, (SELECT count(*) FROM skill_tasks WHERE skill_id = id) FROM skills WHERE id = $1",
+    )
+    .bind(ids[0])
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(skill_mantida, ("SQL".to_string(), "mastered".to_string(), 2));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn tarefa_de_outra_fase_e_conflito(pool: PgPool) {
+    let ana = criar_usuario(&pool, "ana@example.com").await;
+    let roadmap_id = criar_rascunho(&pool, ana).await;
+    let mut aberta = abrir(&pool, ana, roadmap_id).await;
+    let trilha = aberta.trilha();
+    let de_outra = trilha.fases()[1].tarefas[0].id;
+    let edicao = edicao(
+        vec![(Some(de_outra), tarefa("A"))],
+        vec![(None, skill("Rust", vec![]))],
+    );
+
+    let erro = aberta
+        .gravar_conteudo(trilha.fases()[0].id, &edicao, None, AGORA)
+        .await;
+
+    assert_eq!(erro.unwrap_err(), ErroRepositorio::Conflito);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn grava_a_nova_ordem_das_fases(pool: PgPool) {
+    let ana = criar_usuario(&pool, "ana@example.com").await;
+    let roadmap_id = criar_rascunho(&pool, ana).await;
+    let aberta = abrir(&pool, ana, roadmap_id).await;
+    let mut trilha = aberta.trilha();
+    let [primeira, segunda] = [0, 1].map(|posicao| trilha.fases()[posicao].id);
+    trilha.reordenar(&[segunda, primeira]).unwrap();
+
+    aberta.salvar(&trilha, AGORA).await.unwrap();
+
+    assert_eq!(abrir(&pool, ana, roadmap_id).await.trilha(), trilha);
+}

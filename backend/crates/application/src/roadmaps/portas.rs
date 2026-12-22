@@ -3,7 +3,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ProvedorLlm, UrlBaseLlm};
-use domain::roadmaps::{Roadmap, RoadmapId, Trilha};
+use domain::roadmaps::{AutorFase, EdicaoFase, FaseId, Roadmap, RoadmapId, Trilha};
 use time::OffsetDateTime;
 
 use super::leitura::{DetalhesRoadmap, ResumoRoadmap};
@@ -83,7 +83,16 @@ pub trait TrilhaAberta: Send {
     fn trilha(&self) -> Trilha;
     async fn tem_outro_roadmap_ativo(&mut self) -> Result<bool, ErroRepositorio>;
     async fn arquivar_outro_roadmap_ativo(&mut self, agora: OffsetDateTime) -> Result<(), ErroRepositorio>;
-    /// Grava só o que mudou desde a abertura.
+    async fn fase_atualizada_em(&mut self, fase_id: FaseId) -> Result<OffsetDateTime, ErroRepositorio>;
+    /// Sem `autor`, a fase continua com o que tinha. Item com id que não é da fase é um conflito.
+    async fn gravar_conteudo(
+        &mut self,
+        fase_id: FaseId,
+        edicao: &EdicaoFase,
+        autor: Option<AutorFase>,
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio>;
+    /// Grava só o que mudou desde a abertura, inclusive a ordem das fases.
     async fn salvar(self: Box<Self>, trilha: &Trilha, agora: OffsetDateTime) -> Result<(), ErroRepositorio>;
 }
 

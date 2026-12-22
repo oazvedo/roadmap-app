@@ -3,13 +3,18 @@ use application::roadmaps::portas::{RepositorioTrilha, TrilhaAberta};
 use async_trait::async_trait;
 use domain::compartilhado::UsuarioId;
 use domain::roadmaps::{
-    FaseDaTrilha, FaseId, RoadmapId, StatusFase, StatusRoadmap, StatusTarefa, TarefaDaTrilha, TarefaId,
-    Trilha,
+    AutorFase, EdicaoFase, FaseDaTrilha, FaseId, RoadmapId, StatusFase, StatusRoadmap, StatusTarefa,
+    TarefaDaTrilha, TarefaId, Trilha,
 };
 use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
+use super::conteudo_da_fase;
 use super::erro::converter_erro;
+use super::repositorio_roadmaps_postgres::converter_posicao;
+
+/// Acima do máximo de fases de um roadmap.
+const DESLOCAMENTO_TEMPORARIO: usize = 100;
 
 type Transacao = Transaction<'static, Postgres>;
 
@@ -96,6 +101,27 @@ impl TrilhaAberta for TrilhaAbertaPostgres {
         Ok(())
     }
 
+    async fn fase_atualizada_em(&mut self, fase_id: FaseId) -> Result<OffsetDateTime, ErroRepositorio> {
+        sqlx::query_scalar!(
+            "SELECT updated_at FROM phases WHERE id = $1 AND roadmap_id = $2",
+            fase_id.para_uuid(),
+            self.roadmap_id.para_uuid(),
+        )
+        .fetch_one(&mut *self.transacao)
+        .await
+        .map_err(converter_erro)
+    }
+
+    async fn gravar_conteudo(
+        &mut self,
+        fase_id: FaseId,
+        edicao: &EdicaoFase,
+        autor: Option<AutorFase>,
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio> {
+        conteudo_da_fase::gravar(&mut self.transacao, fase_id, edicao, autor, agora).await
+    }
+
     async fn salvar(
         mut self: Box<Self>,
         trilha: &Trilha,
@@ -104,13 +130,13 @@ impl TrilhaAberta for TrilhaAbertaPostgres {
         if trilha.status() != self.original.status() {
             gravar_roadmap(&mut self.transacao, self.roadmap_id, trilha.status(), agora).await?;
         }
-        for (antes, depois) in self.original.fases().iter().zip(trilha.fases()) {
-            if antes.status != depois.status {
-                gravar_fase(&mut self.transacao, depois, agora).await?;
-            }
-            for (tarefa_antes, tarefa_depois) in antes.tarefas.iter().zip(&depois.tarefas) {
-                if tarefa_antes.status != tarefa_depois.status {
-                    gravar_tarefa(&mut self.transacao, tarefa_depois, agora).await?;
+        if ids_das_fases(trilha) != ids_das_fases(&self.original) {
+            gravar_ordem(&mut self.transacao, trilha).await?;
+        }
+        for depois in trilha.fases() {
+            for antes in self.original.fases() {
+                if antes.id == depois.id {
+                    gravar_andamento(&mut self.transacao, antes, depois, agora).await?;
                 }
             }
         }
@@ -169,6 +195,44 @@ async fn buscar_tarefas(
         });
     }
     Ok(tarefas)
+}
+
+fn ids_das_fases(trilha: &Trilha) -> Vec<FaseId> {
+    trilha.fases().iter().map(|fase| fase.id).collect()
+}
+
+async fn gravar_ordem(transacao: &mut Transacao, trilha: &Trilha) -> Result<(), ErroRepositorio> {
+    // Em duas passadas, para uma fase não ocupar a posição de outra que ainda não saiu do lugar.
+    for deslocamento in [DESLOCAMENTO_TEMPORARIO, 0] {
+        for (posicao, fase) in trilha.fases().iter().enumerate() {
+            sqlx::query!(
+                "UPDATE phases SET order_index = $2 WHERE id = $1",
+                fase.id.para_uuid(),
+                converter_posicao(deslocamento + posicao + 1)?,
+            )
+            .execute(&mut **transacao)
+            .await
+            .map_err(converter_erro)?;
+        }
+    }
+    Ok(())
+}
+
+async fn gravar_andamento(
+    transacao: &mut Transacao,
+    antes: &FaseDaTrilha,
+    depois: &FaseDaTrilha,
+    agora: OffsetDateTime,
+) -> Result<(), ErroRepositorio> {
+    if antes.status != depois.status {
+        gravar_fase(transacao, depois, agora).await?;
+    }
+    for (tarefa_antes, tarefa_depois) in antes.tarefas.iter().zip(&depois.tarefas) {
+        if tarefa_antes.status != tarefa_depois.status {
+            gravar_tarefa(transacao, tarefa_depois, agora).await?;
+        }
+    }
+    Ok(())
 }
 
 async fn gravar_roadmap(
