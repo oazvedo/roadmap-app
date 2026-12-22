@@ -1,0 +1,47 @@
+/* Movimentos do docs/11 §11. */
+:root {
+    --curva-entrada: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@keyframes tela-troca {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes tela-frente {
+    from {
+        opacity: 0;
+        translate: 24px 0;
+    }
+}
+
+@keyframes tela-volta {
+    from {
+        opacity: 0;
+        translate: -24px 0;
+    }
+}
+
+[data-movimento="troca"] {
+    animation: tela-troca 240ms var(--curva-entrada);
+}
+
+[data-movimento="frente"] {
+    animation: tela-frente 450ms var(--curva-entrada);
+}
+
+[data-movimento="volta"] {
+    animation: tela-volta 450ms var(--curva-entrada);
+}
+
+[data-movimento="entrada"] {
+    animation: tela-troca 400ms var(--curva-entrada);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-movimento] {
+        animation-name: tela-troca;
+        animation-duration: 240ms;
+    }
+}
