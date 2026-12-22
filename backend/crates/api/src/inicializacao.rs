@@ -8,6 +8,8 @@ use application::autenticacao::portas::{
 use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
+use application::roadmaps::casos_de_uso::{ListarRoadmaps, ObterRoadmap};
+use application::roadmaps::portas::ConsultaRoadmaps;
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
 use axum::http::HeaderValue;
@@ -17,8 +19,8 @@ use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
 use infra::llm::TestadorChaveHttp;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
-    RepositorioBloqueiosLoginPostgres, RepositorioConfigsLlmPostgres, RepositorioSessoesPostgres,
-    RepositorioUsuariosPostgres,
+    ConsultaRoadmapsPostgres, RepositorioBloqueiosLoginPostgres, RepositorioConfigsLlmPostgres,
+    RepositorioSessoesPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -27,7 +29,7 @@ use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::{EstadoApp, EstadoIa};
+use crate::estado_app::{EstadoApp, EstadoIa, EstadoRoadmaps};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -76,6 +78,7 @@ pub fn montar_estado_app(
     testador: TestadorChaveHttp,
 ) -> Result<EstadoApp, ErroInicializacao> {
     let ia = montar_estado_ia(pool.clone(), chave_mestra, testador);
+    let roadmaps = montar_estado_roadmaps(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -104,6 +107,7 @@ pub fn montar_estado_app(
         sair: Arc::new(sair),
         buscar_usuario_da_sessao: Arc::new(buscar_usuario_da_sessao),
         ia,
+        roadmaps,
     })
 }
 
@@ -118,6 +122,15 @@ fn montar_estado_ia(pool: PgPool, chave_mestra: ChaveMestra, testador: TestadorC
         salvar: Arc::new(salvar),
         obter: Arc::new(ObterConfigLlm::new(configs.clone())),
         remover: Arc::new(RemoverConfigLlm::new(configs)),
+    }
+}
+
+fn montar_estado_roadmaps(pool: PgPool) -> EstadoRoadmaps {
+    let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool));
+
+    EstadoRoadmaps {
+        listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
+        obter: Arc::new(ObterRoadmap::new(consulta)),
     }
 }
 
