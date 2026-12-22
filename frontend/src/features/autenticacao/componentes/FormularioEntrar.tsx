@@ -5,7 +5,7 @@ import { AvisoErro } from "@/compartilhado/componentes/AvisoErro";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { useEntrar } from "../hooks/use-entrar";
-import { CabecalhoCartao } from "./CabecalhoCartao";
+import { CabecalhoFormulario } from "./CabecalhoFormulario";
 import { CampoSenha } from "./CampoSenha";
 
 const MENSAGEM_CAMPOS_VAZIOS = "Informe o e-mail e a senha.";
@@ -51,14 +51,14 @@ export function FormularioEntrar() {
 
     return (
         <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-5">
-            <CabecalhoCartao titulo="Entre na sua conta" />
+            <CabecalhoFormulario titulo="Entrar" apoio="Roadmap em fases, diário e entrevistas simuladas, com a sua chave de IA." />
             {mensagemErro && <AvisoErro mensagem={mensagemErro} />}
             <Input label="E-mail" type="email" name="email" autoComplete="email" value={email} onChange={aoMudarEmail} hideRequiredIndicator />
             <CampoSenha valor={senha} aoMudar={setSenha} autoComplete="current-password" />
             <Button type="submit" size="lg" isLoading={entrar.isPending} isDisabled={estaBloqueado}>
                 Entrar
             </Button>
-            <p className="text-center text-sm text-tertiary">
+            <p className="text-center text-md text-primary">
                 Ainda não tem conta?{" "}
                 <Link to="/criar-conta" className="font-semibold text-brand-700 hover:underline">
                     Criar conta

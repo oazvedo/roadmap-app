@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/base/input/input";
 import { useCadastrar } from "../hooks/use-cadastrar";
 import { TAMANHO_MINIMO_SENHA, emailEhValido, senhaEhValida } from "../validacoes";
-import { CabecalhoCartao } from "./CabecalhoCartao";
+import { CabecalhoFormulario } from "./CabecalhoFormulario";
 import { CampoSenha } from "./CampoSenha";
 
 const MENSAGEM_EMAIL_INVALIDO = "Informe um e-mail válido.";
@@ -61,7 +61,7 @@ export function FormularioCadastro() {
 
     return (
         <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-5">
-            <CabecalhoCartao titulo="Crie sua conta" />
+            <CabecalhoFormulario titulo="Crie sua conta" apoio="Crie a conta, conecte a sua chave de IA e receba um roadmap em fases para o seu objetivo." />
             {erroGeral && <AvisoErro mensagem={erroGeral} />}
             <Input
                 label="E-mail"
@@ -85,7 +85,7 @@ export function FormularioCadastro() {
             <Button type="submit" size="lg" isLoading={cadastrar.isPending}>
                 Criar conta
             </Button>
-            <p className="text-center text-sm text-tertiary">
+            <p className="text-center text-md text-primary">
                 Já tem conta?{" "}
                 <Link to="/entrar" className="font-semibold text-brand-700 hover:underline">
                     Entrar
@@ -104,7 +104,7 @@ function DicaSenha({ senha, estaInvalida }: PropsDicaSenha) {
     const texto = `Mínimo de ${TAMANHO_MINIMO_SENHA} caracteres`;
 
     if (senhaEhValida(senha)) {
-        return <span className="text-success-primary">{texto}</span>;
+        return <span className="font-semibold text-success-primary">✓ {texto}</span>;
     }
 
     return <span className={estaInvalida ? "text-error-primary" : "text-tertiary"}>{texto}</span>;
@@ -120,19 +120,20 @@ function CampoPrivacidade({ aceitou, aoMudar, estaFaltando }: PropsCampoPrivacid
     return (
         <div className="flex flex-col gap-1.5">
             <Checkbox
+                size="md"
                 isSelected={aceitou}
                 onChange={aoMudar}
                 isInvalid={estaFaltando}
                 label={
                     <>
                         Li e aceito a{" "}
-                        <Link to="/privacidade" target="_blank" className="font-semibold text-brand-700 underline">
+                        <Link to="/privacidade" target="_blank" className="font-semibold text-brand-700 hover:underline">
                             Política de Privacidade
                         </Link>
                     </>
                 }
             />
-            {estaFaltando && <p className="text-sm text-error-primary">{MENSAGEM_PRIVACIDADE}</p>}
+            {estaFaltando && <p className="text-md text-error-primary">{MENSAGEM_PRIVACIDADE}</p>}
         </div>
     );
 }

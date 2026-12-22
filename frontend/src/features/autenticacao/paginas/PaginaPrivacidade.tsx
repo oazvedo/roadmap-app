@@ -3,10 +3,7 @@ import { Link } from "react-router";
 export function PaginaPrivacidade() {
     return (
         <article className="flex flex-col gap-6 text-md text-secondary">
-            <header className="flex flex-col gap-2">
-                <p className="font-mono text-sm text-brand-700">// privacidade</p>
-                <h1 className="font-display text-display-xs font-semibold text-primary">Política de Privacidade</h1>
-            </header>
+            <h1 className="font-display text-pagina font-extrabold text-primary">Política de Privacidade</h1>
             <Secao titulo="O que guardamos">
                 Seu e-mail, a senha (somente um hash irreversível) e o conteúdo que você cria no app: roadmap, notas, entrevistas e portfólio.
             </Secao>
@@ -39,7 +36,7 @@ type PropsSecao = {
 function Secao({ titulo, children }: PropsSecao) {
     return (
         <section className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-primary">{titulo}</h2>
+            <h2 className="font-display text-cartao font-bold text-primary">{titulo}</h2>
             <p>{children}</p>
         </section>
     );

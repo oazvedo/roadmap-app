@@ -1,4 +1,4 @@
-export { JanelaTerminal } from "./componentes/JanelaTerminal";
+export { LinhaEmDegraus } from "./componentes/LinhaEmDegraus";
 export { MarcaCareerRoadmap } from "./componentes/MarcaCareerRoadmap";
 export { ehNaoAutenticado, useUsuarioAtual } from "./hooks/use-usuario-atual";
 export { useSair } from "./hooks/use-sair";
