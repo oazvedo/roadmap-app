@@ -1,22 +1,23 @@
 use application::ia::ErroLlm;
 
 const PALAVRAS_DE_COTA: [&str; 3] = ["quota", "credit", "billing"];
+/// A xAI responde 400, e não 401, para uma chave errada.
+const RECUSA_DE_CHAVE: &str = "incorrect api key";
 
-/// `None` quando a resposta é de sucesso. Nunca olha nem devolve o texto do provedor além de procurar as palavras de cota.
+/// `None` quando a resposta é de sucesso. Nunca olha nem devolve o texto do provedor além de procurar as palavras de cota e de chave recusada.
 pub fn classificar_resposta(status: u16, corpo: &str) -> Option<ErroLlm> {
     if (200..300).contains(&status) {
         return None;
     }
-    let fala_de_cota = {
-        let corpo = corpo.to_lowercase();
-        PALAVRAS_DE_COTA.iter().any(|palavra| corpo.contains(palavra))
-    };
+    let corpo = corpo.to_lowercase();
+    let fala_de_cota = PALAVRAS_DE_COTA.iter().any(|palavra| corpo.contains(palavra));
 
     Some(match status {
         401 | 403 => ErroLlm::ChaveInvalida,
         402 => ErroLlm::CotaEsgotada,
         429 if fala_de_cota => ErroLlm::CotaEsgotada,
         429 => ErroLlm::LimiteRequisicoes,
+        400 if corpo.contains(RECUSA_DE_CHAVE) => ErroLlm::ChaveInvalida,
         400 if fala_de_cota => ErroLlm::CotaEsgotada,
         _ => ErroLlm::ProvedorIndisponivel,
     })
@@ -63,5 +64,12 @@ mod testes {
                 "{status}"
             );
         }
+    }
+
+    #[test]
+    fn chave_recusada_pela_xai_com_400_e_chave_invalida() {
+        let corpo = r#"{"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}"#;
+
+        assert_eq!(classificar_resposta(400, corpo), Some(ErroLlm::ChaveInvalida));
     }
 }
