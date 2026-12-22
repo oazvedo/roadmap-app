@@ -1,6 +1,7 @@
-import { Link } from "react-router";
+import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
 import { ConviteConfigurarIa } from "@/compartilhado/componentes/ConviteConfigurarIa";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
+import { Button } from "@/components/base/buttons/button";
 import { useConfigIa } from "@/features/chave-ia";
 import { PaginaInicial } from "@/features/saude";
 
@@ -14,11 +15,16 @@ export function PaginaInicialComConvite() {
     // Só com a certeza de que não há chave; numa falha de consulta a página segue normal.
     if (consulta.data === null) {
         const link = (
-            <Link to="/configuracoes/ia" className="font-semibold text-primary underline decoration-brand-500 underline-offset-4">
+            <Button href="/configuracoes/ia" size="md">
                 Configurar chave de IA
-            </Link>
+            </Button>
         );
-        return <ConviteConfigurarIa acao={link} />;
+        return (
+            <div className="flex flex-col gap-5">
+                <CabecalhoPagina titulo="Início" />
+                <ConviteConfigurarIa acao={link} />
+            </div>
+        );
     }
 
     return <PaginaInicial />;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AvisoErro } from "@/compartilhado/componentes/AvisoErro";
 import { Button } from "@/components/base/buttons/button";
 import { useRemoverConfigIa } from "../hooks/use-remover-config-ia";
@@ -10,12 +11,6 @@ const TITULOS = {
     invalid: "Chave recusada pelo provedor",
 };
 
-const CORES_DOS_TITULOS = {
-    valid: "text-success-primary",
-    unverified: "text-primary",
-    invalid: "text-error-primary",
-};
-
 type PropsResumoChaveIa = {
     config: ConfigIa;
     aoTrocar: () => void;
@@ -23,31 +18,71 @@ type PropsResumoChaveIa = {
 
 export function ResumoChaveIa({ config, aoTrocar }: PropsResumoChaveIa) {
     const remover = useRemoverConfigIa();
+    const [estaConfirmando, setEstaConfirmando] = useState(false);
     const testadaEm = config.lastTestedAt ? new Date(config.lastTestedAt).toLocaleString("pt-BR") : "Nunca";
+
+    function aoPedirRemocao() {
+        setEstaConfirmando(true);
+    }
+
+    function aoCancelarRemocao() {
+        setEstaConfirmando(false);
+    }
 
     function aoRemover() {
         remover.mutate();
     }
 
     return (
-        <div className="flex flex-col gap-5 rounded-2xl border border-secondary bg-primary p-6 shadow-sm">
-            <p role="status" className={`font-semibold ${CORES_DOS_TITULOS[config.status]}`}>
-                {TITULOS[config.status]}
-            </p>
-            <dl className="grid gap-4 sm:grid-cols-2">
+        <section className="flex flex-col gap-6.5 rounded-[34px] bg-noite px-7 py-8 text-white sm:px-10 sm:py-9">
+            <div className="flex flex-col gap-2">
+                <p role="status" className="text-md text-texto-noite">
+                    {TITULOS[config.status]}
+                </p>
+                <p className="font-mono text-[28px]/9 font-medium tracking-[-0.02em] break-all sm:text-[40px]/12">{config.maskedKey}</p>
+            </div>
+            <dl className="flex flex-wrap gap-x-12 gap-y-4">
                 <Dado rotulo="Provedor" valor={NOMES_PROVEDORES[config.provider]} />
                 <Dado rotulo="Modelo" valor={config.model ?? "Não informado"} />
-                <Dado rotulo="Chave" valor={config.maskedKey} />
                 <Dado rotulo="Último teste" valor={testadaEm} />
                 {config.baseUrl && <Dado rotulo="URL base" valor={config.baseUrl} />}
             </dl>
             {remover.error && <AvisoErro mensagem={remover.error.message} />}
-            <div className="flex flex-wrap gap-3">
-                <Button color="secondary" onClick={aoTrocar}>
-                    Trocar chave
+            {estaConfirmando ? (
+                <ConfirmacaoDeRemocao aoRemover={aoRemover} aoCancelar={aoCancelarRemocao} estaRemovendo={remover.isPending} />
+            ) : (
+                <div className="flex flex-wrap gap-2.5">
+                    <Button color="ceu" size="md" onClick={aoTrocar}>
+                        Trocar chave
+                    </Button>
+                    <Button color="noite" size="md" onClick={aoPedirRemocao}>
+                        Remover chave
+                    </Button>
+                </div>
+            )}
+        </section>
+    );
+}
+
+type PropsConfirmacaoDeRemocao = {
+    aoRemover: () => void;
+    aoCancelar: () => void;
+    estaRemovendo: boolean;
+};
+
+function ConfirmacaoDeRemocao({ aoRemover, aoCancelar, estaRemovendo }: PropsConfirmacaoDeRemocao) {
+    return (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3.5 rounded-[22px] bg-primary px-6 py-5 text-md text-primary">
+            <p className="flex-1 basis-[300px]">
+                <strong className="block font-semibold">Remover esta chave?</strong>
+                Ela é apagada na hora, e as funções de IA param até você salvar outra.
+            </p>
+            <div className="flex gap-2.5">
+                <Button color="primary-destructive" size="md" onClick={aoRemover} isLoading={estaRemovendo}>
+                    Remover
                 </Button>
-                <Button color="secondary-destructive" onClick={aoRemover} isLoading={remover.isPending}>
-                    Remover chave
+                <Button color="secondary" size="md" onClick={aoCancelar}>
+                    Cancelar
                 </Button>
             </div>
         </div>
@@ -62,8 +97,8 @@ type PropsDado = {
 function Dado({ rotulo, valor }: PropsDado) {
     return (
         <div>
-            <dt className="text-sm text-tertiary">{rotulo}</dt>
-            <dd className="mt-1 font-mono text-sm break-all text-primary">{valor}</dd>
+            <dt className="text-md text-texto-noite">{rotulo}</dt>
+            <dd className="text-md font-semibold break-all">{valor}</dd>
         </div>
     );
 }

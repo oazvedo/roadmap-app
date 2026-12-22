@@ -14,7 +14,7 @@ export function ResultadoEnvio({ resultado, aoSalvarMesmoAssim }: PropsResultado
     }
 
     return (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-secondary bg-secondary px-4 py-3 text-sm text-primary">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-secondary px-5 py-4 text-md text-primary">
             <span className="font-semibold">{resultado.mensagem}</span>
             <Button color="secondary" size="sm" onClick={aoSalvarMesmoAssim}>
                 Salvar mesmo assim

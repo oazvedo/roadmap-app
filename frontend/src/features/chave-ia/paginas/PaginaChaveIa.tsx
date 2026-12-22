@@ -1,24 +1,32 @@
+import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
+import { Cartao } from "@/compartilhado/componentes/Cartao";
 import { ConteudoChaveIa } from "../componentes/ConteudoChaveIa";
+
+const COMO_E_PROTEGIDA = [
+    "Criptografada antes de ir para o banco.",
+    "Depois de salva, aparece só com o começo e os 4 últimos caracteres.",
+    "Fica fora de logs, erros e exportações.",
+    "Ao trocar, a antiga deixa de valer na hora.",
+];
 
 export function PaginaChaveIa() {
     return (
-        <section className="flex flex-col gap-6">
-            <header className="flex flex-col gap-1.5">
-                <span className="font-mono text-sm text-brand-700">// configuração</span>
-                <h1 className="font-display text-display-xs font-semibold text-primary">Chave de IA</h1>
-                <p className="text-md text-tertiary">
-                    O app usa a sua própria chave para as funções de IA. O custo das chamadas fica na sua conta do provedor.
-                </p>
-            </header>
+        <div className="flex flex-col gap-5">
+            <CabecalhoPagina
+                titulo="Chave de IA"
+                apoio="O app usa a sua própria chave para as funções de IA. O custo de cada chamada fica na sua conta do provedor."
+            />
             <ConteudoChaveIa />
-            <aside className="flex flex-col gap-3 rounded-2xl border border-secondary p-6">
-                <h2 className="font-display text-lg font-semibold text-primary">Como a sua chave é protegida</h2>
-                <ul className="list-disc space-y-2 pl-5 text-sm text-tertiary">
-                    <li>Criptografada antes de ir para o banco (AES-256-GCM).</li>
-                    <li>Mostrada só mascarada, com os 4 últimos caracteres.</li>
-                    <li>Nunca aparece em logs nem em mensagens de erro.</li>
+            <Cartao titulo="Como a chave é protegida">
+                <ul className="flex flex-col gap-3.5 pt-1">
+                    {COMO_E_PROTEGIDA.map((frase) => (
+                        <li key={frase} className="flex gap-3 text-md text-primary">
+                            <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand-solid" />
+                            {frase}
+                        </li>
+                    ))}
                 </ul>
-            </aside>
-        </section>
+            </Cartao>
+        </div>
     );
 }

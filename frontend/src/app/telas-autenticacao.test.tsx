@@ -226,8 +226,9 @@ describe("Sair", () => {
             http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
         );
         renderizar("/");
-        await userEvent.click(await screen.findByRole("link", { name: "Configurações" }));
+        await userEvent.click(await screen.findByRole("link", { name: "Chave de IA" }));
         expect(screen.getByRole("heading", { name: "Chave de IA" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Chave de IA" })).toHaveAttribute("aria-current", "page");
 
         servidorMsw.use(semSessao());
         await userEvent.click(screen.getByRole("button", { name: "Sair" }));

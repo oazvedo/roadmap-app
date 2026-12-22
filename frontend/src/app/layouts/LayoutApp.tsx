@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from "react-router";
-import { Button } from "@/components/base/buttons/button";
-import { useSair } from "@/features/autenticacao";
+import { MarcaCareerRoadmap, useSair } from "@/features/autenticacao";
 import { RouteProvider } from "@/providers/router-provider";
+import { MenuPrincipal } from "./MenuPrincipal";
 
 export function LayoutApp() {
     const sair = useSair();
@@ -17,22 +17,17 @@ export function LayoutApp() {
 
     return (
         <RouteProvider>
-            <div className="min-h-dvh bg-secondary">
-                <header className="flex items-center justify-between border-b border-secondary bg-primary px-4 py-4">
-                    <Link to="/" className="font-display text-lg font-semibold text-primary">
-                        Career Roadmap AI
+            <div className="flex min-h-dvh flex-col bg-secondary min-[960px]:flex-row">
+                <header className="flex flex-col gap-4 px-5 pt-6 min-[960px]:sticky min-[960px]:top-0 min-[960px]:h-dvh min-[960px]:w-[236px] min-[960px]:shrink-0 min-[960px]:gap-7 min-[960px]:pt-7.5 min-[960px]:pr-2 min-[960px]:pb-6">
+                    <Link to="/" className="self-start rounded-full px-3 outline-focus-ring focus-visible:outline-3">
+                        <MarcaCareerRoadmap />
                     </Link>
-                    <div className="flex items-center gap-4">
-                        <Link to="/configuracoes/ia" className="text-sm font-semibold text-primary underline decoration-brand-500 underline-offset-4">
-                            Configurações
-                        </Link>
-                        <Button color="secondary" size="sm" onClick={aoSair} isLoading={sair.isPending}>
-                            Sair
-                        </Button>
-                    </div>
+                    <MenuPrincipal aoSair={aoSair} estaSaindo={sair.isPending} />
                 </header>
-                <main className="mx-auto max-w-3xl px-4 py-8">
-                    <Outlet />
+                <main className="min-w-0 flex-1 px-5 pt-6 pb-8 min-[960px]:pr-7">
+                    <div className="max-w-[1240px]">
+                        <Outlet />
+                    </div>
                 </main>
             </div>
         </RouteProvider>
