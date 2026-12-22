@@ -3,14 +3,13 @@ use std::time::Duration;
 use application::roadmaps::portas::{GeradorLlm, PedidoGeracao};
 use domain::ia::{ChaveApi, ProvedorLlm};
 use domain::roadmaps::Roadmap;
-use infra::llm::{GeradorHttp, UrlsProvedores};
+use infra::llm::{GeradorHttp, ModeloPadrao, UrlsProvedores};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::caso::Caso;
 
-/// Fixo, para as notas de modelos e prompts diferentes serem comparáveis.
-pub const MODELO_DO_JUIZ: &str = "claude-opus-5-6";
+const ESFORCO_DO_JUIZ: &str = "high";
 const PRAZO_DO_JUIZ: Duration = Duration::from_secs(120);
 const MAXIMO_TOKENS: u32 = 16_000;
 const TENTATIVAS: u32 = 3;
@@ -68,6 +67,17 @@ impl Avaliacao {
     }
 }
 
+/// Fixo por provedor, para as notas de modelos e prompts diferentes serem comparáveis.
+pub fn modelo_do_juiz(provedor: ProvedorLlm) -> &'static str {
+    match provedor {
+        ProvedorLlm::Xai => "grok-4.7",
+        ProvedorLlm::Anthropic => "claude-opus-5-6",
+        ProvedorLlm::Openai | ProvedorLlm::OpenaiCompatible => {
+            panic!("o EVAL-01 só tem juiz para xai e anthropic")
+        }
+    }
+}
+
 pub fn descrever_roadmap(roadmap: &Roadmap) -> Value {
     let mut fases = Vec::new();
     for fase in roadmap.fases() {
@@ -91,16 +101,23 @@ pub fn descrever_roadmap(roadmap: &Roadmap) -> Value {
     json!({ "phases": fases })
 }
 
-pub async fn avaliar(caso: &Caso, roadmap: &Roadmap, chave: &ChaveApi) -> Result<Avaliacao, String> {
+pub async fn avaliar(
+    caso: &Caso,
+    roadmap: &Roadmap,
+    provedor: ProvedorLlm,
+    chave: &ChaveApi,
+) -> Result<Avaliacao, String> {
     let mensagem = json!({ "request": caso.pedido, "roadmap": descrever_roadmap(roadmap) }).to_string();
-    let gerador = GeradorHttp::com_urls(UrlsProvedores::default(), PRAZO_DO_JUIZ);
+    let modelo = modelo_do_juiz(provedor);
+    let gerador = GeradorHttp::com_urls(UrlsProvedores::default(), PRAZO_DO_JUIZ)
+        .com_padrao(provedor, ModeloPadrao::novo(modelo, Some(ESFORCO_DO_JUIZ)));
     let mut ultimo_erro = String::new();
     for _ in 0..TENTATIVAS {
         let pedido = PedidoGeracao {
-            provedor: ProvedorLlm::Anthropic,
+            provedor,
             url_base: None,
             chave,
-            modelo: MODELO_DO_JUIZ,
+            modelo,
             instrucoes: INSTRUCOES,
             mensagem: &mensagem,
             schema: SCHEMA,
