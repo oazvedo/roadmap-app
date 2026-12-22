@@ -26,6 +26,10 @@ pub enum ErroAplicacao {
     FalhaIa(ErroLlm),
     #[error("Não foi possível gerar o roadmap. Tente novamente.")]
     GeracaoFalhou,
+    #[error("Roadmap não encontrado.")]
+    RoadmapNaoEncontrado,
+    #[error("Página inválida: comece em 1 e peça até 100 itens.")]
+    PaginacaoInvalida,
     #[error("É preciso aceitar a Política de Privacidade.")]
     AceitePrivacidadeObrigatorio,
     #[error("Este e-mail já está em uso")]

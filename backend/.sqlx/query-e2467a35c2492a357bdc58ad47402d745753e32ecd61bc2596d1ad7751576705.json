@@ -1,0 +1,85 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.current_job_role AS cargo_atual, r.target_role AS cargo_alvo, r.status,\n                (SELECT count(*) FROM phases p WHERE p.roadmap_id = r.id) AS \"total_de_fases!\",\n                r.created_at AS criado_em\n             FROM roadmaps r\n             WHERE r.user_id = $1\n             ORDER BY r.created_at DESC, r.id DESC\n             LIMIT $2 OFFSET $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cargo_atual",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "current_job_role"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cargo_alvo",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "target_role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "total_de_fases!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "criado_em",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "e2467a35c2492a357bdc58ad47402d745753e32ecd61bc2596d1ad7751576705"
+}

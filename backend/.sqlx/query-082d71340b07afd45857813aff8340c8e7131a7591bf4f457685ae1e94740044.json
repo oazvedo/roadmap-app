@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, order_index, title, objective, topics AS \"topics: Json<Vec<String>>\",\n                estimated_weeks, status\n             FROM phases\n             WHERE roadmap_id = $1\n             ORDER BY order_index",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_index",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "order_index"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "objective",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "objective"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "topics: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "topics"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "estimated_weeks",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "estimated_weeks"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "082d71340b07afd45857813aff8340c8e7131a7591bf4f457685ae1e94740044"
+}
