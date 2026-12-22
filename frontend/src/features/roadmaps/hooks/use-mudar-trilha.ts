@@ -19,7 +19,7 @@ const PRIMEIRO_STATUS_DO_SERVIDOR = 500;
 export function useMudarTrilha(roadmapId: string) {
     const queryClient = useQueryClient();
     const chave = chaveDoRoadmap(roadmapId);
-    const chaveDaMudanca = ["mudar-trilha", roadmapId];
+    const chaveDaMudanca = chaveDaMudancaNaTrilha(roadmapId);
 
     const mutacao = useMutation<Roadmap, ErroApi, MudancaNaTrilha>({
         mutationKey: chaveDaMudanca,
@@ -64,6 +64,11 @@ export function useMudarTrilha(roadmapId: string) {
     }
 
     return mutacao;
+}
+
+/** Todas as mudanças de um roadmap entram na mesma fila. */
+export function chaveDaMudancaNaTrilha(roadmapId: string) {
+    return ["mudar-trilha", roadmapId];
 }
 
 /** Outro roadmap está ativo: a pessoa precisa confirmar que ele vai ser arquivado. */

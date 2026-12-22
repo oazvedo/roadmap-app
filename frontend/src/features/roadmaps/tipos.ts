@@ -22,13 +22,26 @@ export type Fase = {
     topics: string[];
     estimatedWeeks: number | null;
     status: StatusFase;
+    updatedAt: string;
     tasks: Tarefa[];
     skills: Skill[];
+};
+
+/** Contrato de PUT /roadmaps/{id}/phases/{faseId}. Item sem id é novo; o que falta sai da fase. */
+export type ConteudoFase = {
+    title: string;
+    objective: string;
+    estimatedWeeks: number | null;
+    topics: string[];
+    tasks: { id?: string; title: string; type: string; isRequired: boolean }[];
+    /** `tasks` traz posições na lista de tarefas acima, a partir de 0. */
+    skills: { id?: string; name: string; kind: Skill["kind"]; category: string | null; tasks: number[] }[];
 };
 
 export type Tarefa = {
     id: string;
     title: string;
+    type: string;
     isRequired: boolean;
     status: StatusTarefa;
 };
@@ -37,6 +50,8 @@ export type Skill = {
     id: string;
     name: string;
     kind: "hard" | "soft";
+    category: string | null;
+    taskIds: string[];
 };
 
 export type ResumoRoadmap = {
