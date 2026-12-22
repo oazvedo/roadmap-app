@@ -873,21 +873,20 @@ Funcionalidade: RF-12 Painel e primeiros passos
 | Principal | Skills | Skills e evidências | RF-07, RF-08 |
 | Principal | Entrevistas | Entrevista simulada | RF-09 |
 | Principal | Portfólio | Resumos de portfólio | RF-10 |
-| Conta | Perfil | Dados que alimentam o próximo roadmap | RF-18 |
-| Conta | Chave de IA | Configuração da chave | RF-02 |
-| Conta | Conta e dados | E-mail, avisos, exportação e exclusão | RF-11, RF-17 |
+| Conta | Configurações | Perfil, Chave de IA e Conta e dados | RF-18, RF-02, RF-11, RF-17 |
 | Conta | Sair | Encerra a sessão e volta ao login | RF-01 |
 
 **Regras**
 - A ordem é a da tabela, com o grupo Conta no pé do menu. "Notificações" vem antes do Painel, separado dos outros. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
 - O item da tela atual fica destacado, também nas telas internas dele. Exemplo: gerar um roadmap destaca "Roadmap".
+- **Configurações** reúne três seções, trocadas por abas no topo da tela: Perfil (dados que alimentam o próximo roadmap), Chave de IA (configuração da chave) e Conta e dados (e-mail, avisos, exportação e exclusão). O item do menu abre no Perfil. Cada seção tem o próprio endereço, então um link leva direto a ela.
 - "Bloqueios" mostra a quantidade de bloqueios abertos; com zero, não mostra número. O valor vem do total da listagem paginada de bloqueios, sem endpoint novo e sem chamar a IA.
 - Nenhum item fica bloqueado por falta de roadmap ou de chave: a tela abre no seu estado vazio ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
 - Um item só aparece no menu quando a tela dele existe no app.
 - O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
 - Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
 - Se a contagem de bloqueios falhar, o menu aparece sem o número.
-- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Perfil, Chave de IA, Conta e dados e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Configurações e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
 - Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
 - A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
 
@@ -900,6 +899,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - CA-13.6: "Sair" encerra a sessão conforme o RF-01.
 - CA-13.7: Falha na contagem não impede o uso do menu.
 - CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela, por "Mais" ou, no caso de "Notificações", pelo sino do topo.
+- CA-13.9: Em qualquer seção de Configurações, o item "Configurações" fica destacado no menu, e a aba da seção aberta é anunciada como atual.
 
 ~~~gherkin
 # language: pt
@@ -1031,7 +1031,7 @@ Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
 - **Tour geral:** abre sozinho na primeira vez que a pessoa entra no painel, uma única vez. Quem já tem roadmap não recebe a abertura automática.
 - O tour conta como visto quando a pessoa conclui, pula ou fecha. A data fica guardada na conta, então ele não abre de novo em outro aparelho.
 - Enquanto a pessoa não tem roadmap, o painel mostra "Fazer o tour", para rever quando quiser.
-- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Chave de IA e "Comece por aqui", que leva a conectar a chave.
+- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Configurações (onde fica a chave de IA) e "Comece por aqui", que leva a conectar a chave.
 - **Tour da tela:** os estados vazios de Roadmap, Diário, Bloqueios, Skills, Entrevistas e Portfólio têm o botão "Como funciona", com 2 ou 3 passos sobre aquela tela. Ele nunca abre sozinho.
 - Todo passo permite avançar, voltar (menos no primeiro) e pular. As setas do teclado avançam e voltam, e Esc fecha.
 - O tour só explica: não cria dados e não chama o provedor de IA.
@@ -1182,7 +1182,7 @@ Funcionalidade: RF-17 Notificações e toasts
 - **Privacidade:** cargo, anos, horas, stack e idioma vão para o provedor da chave da pessoa só quando a IA é chamada. O nome nunca vai.
 - Conta criada pelo Google ou GitHub (RF-14) começa com o nome que veio de lá.
 - Sem foto no MVP: o app mostra as iniciais do nome ou, sem nome, um ícone de pessoa.
-- E-mail, avisos, exportação e exclusão ficam em Conta e dados (RF-11, RF-17). O Perfil só leva até lá.
+- E-mail, avisos, exportação e exclusão ficam em Conta e dados (RF-11, RF-17), a aba ao lado em Configurações (RF-13).
 
 **Critérios de aceite**
 - CA-18.1: Salvar com dados válidos mostra o toast "Perfil salvo", e os dados continuam lá ao reabrir a tela.
