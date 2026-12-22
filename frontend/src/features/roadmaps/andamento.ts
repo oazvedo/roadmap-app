@@ -9,6 +9,10 @@ export function estaEmCurso(fase: Fase): boolean {
     return fase.status === "accepted" || fase.status === "in_progress";
 }
 
+export function podeSerEditada(fase: Fase): boolean {
+    return fase.status === "proposed" || estaEmCurso(fase);
+}
+
 export function contarAceitas(fases: Fase[]): number {
     return fases.filter(foiAceita).length;
 }
