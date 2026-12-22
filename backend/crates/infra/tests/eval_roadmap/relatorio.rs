@@ -2,7 +2,6 @@ use std::fmt::Write;
 use std::time::Duration;
 
 use domain::ia::ProvedorLlm;
-use infra::llm::prompt_roadmap;
 
 use crate::execucao::Resultado;
 use crate::juiz::modelo_do_juiz;
@@ -13,6 +12,9 @@ const NOTA_MINIMA: u8 = 3;
 const META_DURACAO: Duration = Duration::from_secs(90);
 
 pub struct Cabecalho {
+    /// A pasta dos casos em `evals/`.
+    pub conjunto: &'static str,
+    pub versao_prompt: String,
     pub data: String,
     pub provedor: ProvedorLlm,
     pub modelo: String,
@@ -75,11 +77,12 @@ fn situacao(passou: bool) -> &'static str {
 pub fn montar_relatorio(cabecalho: &Cabecalho, resultados: &[Resultado]) -> String {
     let resumo = resumir(resultados);
     let mut texto = format!(
-        "# EVAL-01 — {} com esforço {}\n\n- Data: {}\n- Prompt: {}\n- Juiz: {}\n- Casos: {}\n\n",
+        "# EVAL-01 ({}) — {} com esforço {}\n\n- Data: {}\n- Prompt: {}\n- Juiz: {}\n- Casos: {}\n\n",
+        cabecalho.conjunto,
         cabecalho.modelo,
         cabecalho.esforco,
         cabecalho.data,
-        prompt_roadmap().versao,
+        cabecalho.versao_prompt,
         modelo_do_juiz(cabecalho.provedor),
         resultados.len(),
     );
@@ -210,7 +213,7 @@ mod testes {
 
     fn resultado(posicao: usize, segundos: u64, geracao: Result<Avaliado, String>) -> Resultado {
         Resultado {
-            caso: ler_casos().swap_remove(posicao),
+            caso: ler_casos("roadmap").swap_remove(posicao),
             duracao: Duration::from_secs(segundos),
             usos: Vec::new(),
             geracao,
@@ -256,6 +259,8 @@ mod testes {
             resultado(0, 10, Err("x".to_string())),
         ];
         let cabecalho = Cabecalho {
+            conjunto: "roadmap",
+            versao_prompt: "v2".to_string(),
             data: "2026-12-21".to_string(),
             provedor: ProvedorLlm::Xai,
             modelo: "m".to_string(),

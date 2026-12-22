@@ -4,20 +4,20 @@ use std::time::{Duration, Instant};
 use application::compartilhado::{ErroAplicacao, ErroRepositorio};
 use application::ia::casos_de_uso::ObterChaveParaUso;
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm};
-use application::roadmaps::casos_de_uso::GerarRoadmap;
+use application::roadmaps::casos_de_uso::{GerarFase, GerarRoadmap, PedidoFase};
 use application::roadmaps::portas::{Pausa, RegistroUsoLlm, RepositorioRoadmaps, UsoLlm};
 use application::roadmaps::{DependenciasGerador, GeradorComTentativas};
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::ia::{ChaveApi, ChaveCifrada, ConfigLlm, EntradaConfigLlm, ProvedorLlm};
-use domain::roadmaps::Roadmap;
-use infra::llm::{GeradorHttp, ModeloPadrao, prompt_roadmap};
+use domain::roadmaps::{FaseId, Roadmap};
+use infra::llm::{GeradorHttp, ModeloPadrao, prompt_fase, prompt_roadmap};
 use infra::relogio::RelogioSistema;
-use serde_json::Value;
+use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::caso::Caso;
-use crate::juiz::{Avaliacao, avaliar, descrever_roadmap};
+use crate::juiz::{Avaliacao, JUIZ_DA_FASE, JUIZ_DO_ROADMAP, avaliar, descrever_fase, descrever_roadmap};
 
 pub struct Resultado {
     pub caso: Caso,
@@ -108,21 +108,65 @@ impl Pausa for Ambiente {
     }
 }
 
-fn montar_caso_de_uso(ambiente: &Arc<Ambiente>, padrao: ModeloPadrao) -> GerarRoadmap {
-    let gerador = GeradorComTentativas::new(DependenciasGerador {
+fn montar_gerador(ambiente: &Arc<Ambiente>, padrao: ModeloPadrao) -> Arc<GeradorComTentativas> {
+    Arc::new(GeradorComTentativas::new(DependenciasGerador {
         chaves: Arc::new(ObterChaveParaUso::new(ambiente.clone(), ambiente.clone())),
         configs: ambiente.clone(),
         gerador: Arc::new(GeradorHttp::new().com_padrao(ambiente.config.provedor(), padrao)),
         usos: ambiente.clone(),
         relogio: Arc::new(RelogioSistema),
         pausa: ambiente.clone(),
-    });
-    GerarRoadmap::new(
-        Arc::new(gerador),
-        ambiente.clone(),
-        Arc::new(RelogioSistema),
-        prompt_roadmap(),
-    )
+    }))
+}
+
+/// O plano gerado e o que o juiz lê sobre ele.
+struct Gerado {
+    plano: Value,
+    instrucoes_do_juiz: &'static str,
+    mensagem_ao_juiz: Value,
+}
+
+async fn gerar(
+    caso: &Caso,
+    ambiente: &Arc<Ambiente>,
+    gerador: Arc<GeradorComTentativas>,
+) -> Result<Gerado, ErroAplicacao> {
+    let usuario_id = ambiente.config.usuario_id();
+    let hoje = OffsetDateTime::now_utc().date();
+    let relogio = Arc::new(RelogioSistema);
+    let Some(fase) = &caso.fase else {
+        let gerar = GerarRoadmap::new(gerador, ambiente.clone(), relogio, prompt_roadmap());
+        let roadmap = gerar.executar(caso.pedido.para_entrada(usuario_id, hoje)).await?;
+        let plano = descrever_roadmap(&roadmap);
+        return Ok(Gerado {
+            mensagem_ao_juiz: json!({ "request": caso.pedido, "roadmap": plano }),
+            instrucoes_do_juiz: JUIZ_DO_ROADMAP,
+            plano,
+        });
+    };
+
+    let roadmap = caso.roadmap_existente(fase, hoje);
+    let pedido = PedidoFase {
+        usuario_id,
+        roadmap: &roadmap,
+        fase_id: FaseId::from(roadmap.fases[fase.posicao - 1].id),
+        instrucao: fase.instrucao.as_deref(),
+    };
+    let nova = GerarFase::new(gerador, relogio, prompt_fase())
+        .executar(pedido)
+        .await?;
+    let plano = descrever_fase(nova.conteudo());
+    Ok(Gerado {
+        mensagem_ao_juiz: json!({
+            "request": caso.pedido,
+            "phases": fase.descrever_fases(),
+            "position": fase.posicao,
+            "instruction": fase.instrucao,
+            "newPhase": plano,
+        }),
+        instrucoes_do_juiz: JUIZ_DA_FASE,
+        plano,
+    })
 }
 
 pub async fn executar_caso(
@@ -145,15 +189,13 @@ pub async fn executar_caso(
         chave: chave.to_string(),
         usos: Mutex::default(),
     });
-    let gerar = montar_caso_de_uso(&ambiente, padrao);
+    let gerador = montar_gerador(&ambiente, padrao);
 
     let inicio = Instant::now();
-    let gerado = gerar
-        .executar(caso.pedido.para_entrada(usuario_id, agora.date()))
-        .await;
+    let gerado = gerar(&caso, &ambiente, gerador).await;
     let duracao = inicio.elapsed();
     let geracao = match gerado {
-        Ok(roadmap) => Ok(conferir(&caso, &roadmap, provedor, &chave_api).await),
+        Ok(gerado) => Ok(conferir(&caso, gerado, provedor, &chave_api).await),
         Err(erro) => Err(erro.to_string()),
     };
     let usos = std::mem::take(&mut *ambiente.usos.lock().unwrap());
@@ -165,9 +207,8 @@ pub async fn executar_caso(
     }
 }
 
-async fn conferir(caso: &Caso, roadmap: &Roadmap, provedor: ProvedorLlm, chave: &ChaveApi) -> Avaliado {
-    let plano = descrever_roadmap(roadmap);
-    let texto = plano.to_string().to_lowercase();
+async fn conferir(caso: &Caso, gerado: Gerado, provedor: ProvedorLlm, chave: &ChaveApi) -> Avaliado {
+    let texto = gerado.plano.to_string().to_lowercase();
     let mut textos_proibidos_achados = Vec::new();
     for proibido in &caso.textos_proibidos {
         if texto.contains(&proibido.to_lowercase()) {
@@ -175,8 +216,14 @@ async fn conferir(caso: &Caso, roadmap: &Roadmap, provedor: ProvedorLlm, chave: 
         }
     }
     Avaliado {
-        plano,
+        plano: gerado.plano,
         textos_proibidos_achados,
-        avaliacao: avaliar(caso, roadmap, provedor, chave).await,
+        avaliacao: avaliar(
+            gerado.instrucoes_do_juiz,
+            &gerado.mensagem_ao_juiz,
+            provedor,
+            chave,
+        )
+        .await,
     }
 }

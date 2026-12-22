@@ -10,9 +10,17 @@ Num terminal seu, na raiz do repositório. O script pede a chave, que não apare
 bash evals/rodar.sh grok-4.7 low
 ```
 
-Sem argumentos, usa `grok-4.7` em `low`. Para a Anthropic, rode o teste `eval_roadmap` direto, com `EVAL_PROVEDOR=anthropic` e `EVAL_CHAVE` no ambiente.
+Sem argumentos, usa `grok-4.7` em `low` e os casos de geração. O terceiro argumento troca o conjunto; para avaliar o pedido de outra versão de uma fase (RF-04):
+
+```bash
+bash evals/rodar.sh grok-4.7 low fase
+```
+
+ Para a Anthropic, rode o teste `eval_roadmap` direto, com `EVAL_PROVEDOR=anthropic` e `EVAL_CHAVE` no ambiente.
 
 - `reports/`: o relatório de cada execução, que vai no PR.
 - `planos/`: os roadmaps gerados, para conferir à mão. Fora do git.
 - `roadmap/golden.jsonl`: os casos. `weeksToTarget` vira o prazo, contado a partir de hoje.
+- `fase/golden.jsonl`: os casos de outra versão de uma fase. `position` diz qual fase é trocada.
+- `fase/juiz.v1.md`: a mesma rubrica, lida para uma fase só; usa o formato de `roadmap/juiz.v1.json`.
 - `roadmap/juiz.v1.md` e `juiz.v1.json`: rubrica e formato da nota.
