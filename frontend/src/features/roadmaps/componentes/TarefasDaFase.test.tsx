@@ -5,7 +5,7 @@ import type { StatusTarefa } from "../tipos";
 import { TarefasDaFase } from "./TarefasDaFase";
 
 function tarefa(titulo: string, status: StatusTarefa) {
-    return { id: titulo, title: titulo, isRequired: true, status };
+    return { id: titulo, title: titulo, type: "study", isRequired: true, status };
 }
 
 describe("TarefasDaFase (RF-04)", () => {

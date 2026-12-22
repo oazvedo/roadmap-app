@@ -15,10 +15,21 @@ let corpos: unknown[];
 
 function montarFase(ordem: number, status: StatusFase): Fase {
     const tasks = [
-        { id: `obrigatoria-${ordem}`, title: "Conduzir uma retro", isRequired: true, status: "todo" as StatusTarefa },
-        { id: `opcional-${ordem}`, title: "Ler um livro", isRequired: false, status: "todo" as StatusTarefa },
+        { id: `obrigatoria-${ordem}`, title: "Conduzir uma retro", type: "study", isRequired: true, status: "todo" as StatusTarefa },
+        { id: `opcional-${ordem}`, title: "Ler um livro", type: "study", isRequired: false, status: "todo" as StatusTarefa },
     ];
-    return { id: `f${ordem}`, order: ordem, title: `Título ${ordem}`, objective: "", topics: [], estimatedWeeks: 4, status, tasks, skills: [] };
+    return {
+        id: `f${ordem}`,
+        order: ordem,
+        title: `Título ${ordem}`,
+        objective: "",
+        topics: [],
+        estimatedWeeks: 4,
+        status,
+        updatedAt: "v1",
+        tasks,
+        skills: [],
+    };
 }
 
 function erro(status: number, code: string, message: string) {
@@ -137,6 +148,6 @@ describe("TrilhaDoRoadmap (RF-04)", () => {
         await abrir("archived", "accepted", "proposed");
 
         expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /fase/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /fase/i })).not.toBeInTheDocument();
     });
 });

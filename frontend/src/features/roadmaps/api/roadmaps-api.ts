@@ -1,6 +1,6 @@
 import { clienteHttp } from "@/compartilhado/api/cliente-http";
 import type { Pagina } from "@/compartilhado/api/pagina";
-import type { PedidoRoadmap, ResumoRoadmap, Roadmap, StatusTarefa } from "../tipos";
+import type { ConteudoFase, PedidoRoadmap, ResumoRoadmap, Roadmap, StatusTarefa } from "../tipos";
 
 const TAMANHO_DA_PAGINA = 100;
 
@@ -33,4 +33,9 @@ export function concluirFase(roadmapId: string, faseId: string): Promise<Roadmap
 
 export function mudarStatusTarefa(roadmapId: string, tarefaId: string, status: StatusTarefa): Promise<Roadmap> {
     return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/tasks/${tarefaId}/status`, { status });
+}
+
+/** `versao` é o `updatedAt` que a pessoa tinha na tela ao começar a editar. */
+export function editarFase(roadmapId: string, faseId: string, conteudo: ConteudoFase, versao: string): Promise<Roadmap> {
+    return clienteHttp.put<Roadmap>(`/roadmaps/${roadmapId}/phases/${faseId}`, { ...conteudo, updatedAt: versao });
 }
