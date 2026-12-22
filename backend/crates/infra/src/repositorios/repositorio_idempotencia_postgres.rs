@@ -9,6 +9,7 @@ use time::OffsetDateTime;
 
 use super::erro::converter_erro;
 
+#[derive(Clone)]
 pub struct RepositorioIdempotenciaPostgres {
     pool: PgPool,
 }
@@ -122,5 +123,14 @@ impl RepositorioIdempotencia for RepositorioIdempotenciaPostgres {
         .await
         .map_err(converter_erro)?;
         Ok(())
+    }
+
+    fn liberar_em_segundo_plano(&self, usuario_id: UsuarioId, chave: ChaveIdempotencia) {
+        let repositorio = self.clone();
+        tokio::spawn(async move {
+            if let Err(erro) = repositorio.liberar(usuario_id, chave).await {
+                tracing::warn!(%erro, "chave de idempotência não liberada");
+            }
+        });
     }
 }

@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use super::erro::converter_erro;
 
+#[derive(Clone)]
 pub struct RegistroUsoLlmPostgres {
     pool: PgPool,
 }
@@ -52,5 +53,10 @@ impl RegistroUsoLlm for RegistroUsoLlmPostgres {
         if let Err(erro) = self.gravar(&uso).await {
             tracing::error!(erro = %erro, status = uso.status, "uso de IA não registrado");
         }
+    }
+
+    fn registrar_em_segundo_plano(&self, uso: UsoLlm) {
+        let registro = self.clone();
+        tokio::spawn(async move { registro.registrar(uso).await });
     }
 }

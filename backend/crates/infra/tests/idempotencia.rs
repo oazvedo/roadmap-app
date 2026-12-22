@@ -127,6 +127,24 @@ async fn ca_rf03_7_chave_liberada_depois_de_uma_falha_executa_de_novo(pool: PgPo
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn ca_rf03_7_chave_de_requisicao_descartada_e_liberada_em_segundo_plano(pool: PgPool) {
+    let (repositorio, requisicao) = preparar(&pool).await;
+    repositorio.reservar(&requisicao, AGORA).await.unwrap();
+
+    repositorio.liberar_em_segundo_plano(requisicao.usuario_id, requisicao.chave);
+
+    let mut repetida = Reserva::EmAndamento;
+    for _ in 0..50 {
+        repetida = repositorio.reservar(&requisicao, AGORA).await.unwrap();
+        if repetida == Reserva::Nova {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(repetida, Reserva::Nova);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn processamento_abandonado_pode_ser_retomado_uma_vez(pool: PgPool) {
     let (repositorio, requisicao) = preparar(&pool).await;
     repositorio.reservar(&requisicao, AGORA).await.unwrap();

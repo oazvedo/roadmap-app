@@ -26,6 +26,14 @@ pub enum ErroAplicacao {
     FalhaIa(ErroLlm),
     #[error("Não foi possível gerar o roadmap. Tente novamente.")]
     GeracaoFalhou,
+    #[error("Já existe um roadmap sendo gerado. Espere terminar para gerar outro.")]
+    GeracaoEmAndamento,
+    #[error("Envie o cabeçalho Idempotency-Key com um UUID.")]
+    ChaveIdempotenciaInvalida,
+    #[error("Este pedido ainda está sendo processado.")]
+    RequisicaoEmAndamento,
+    #[error("Esta Idempotency-Key já foi usada em outro pedido.")]
+    ChaveIdempotenciaReutilizada,
     #[error("Roadmap não encontrado.")]
     RoadmapNaoEncontrado,
     #[error("Página inválida: comece em 1 e peça até 100 itens.")]

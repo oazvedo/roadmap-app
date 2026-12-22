@@ -84,6 +84,8 @@ pub struct UsoLlm {
 pub trait RegistroUsoLlm: Send + Sync {
     /// Não devolve erro: perder um registro não pode descartar uma geração já paga.
     async fn registrar(&self, uso: UsoLlm);
+    /// Sem `await`: é chamado quando a requisição já foi descartada.
+    fn registrar_em_segundo_plano(&self, uso: UsoLlm);
 }
 
 #[async_trait]

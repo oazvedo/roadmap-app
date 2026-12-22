@@ -76,12 +76,18 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         | ErroAplicacao::PedidoRoadmap(_)
         | ErroAplicacao::ModeloNaoInformado
         | ErroAplicacao::PaginacaoInvalida
+        | ErroAplicacao::ChaveIdempotenciaInvalida
         | ErroAplicacao::AceitePrivacidadeObrigatorio => (StatusCode::BAD_REQUEST, "validation_error"),
         ErroAplicacao::TesteChaveFalhou(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
         ErroAplicacao::FalhaIa(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
         ErroAplicacao::GeracaoFalhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
+        ErroAplicacao::RequisicaoEmAndamento => (StatusCode::CONFLICT, "request_in_progress"),
+        ErroAplicacao::GeracaoEmAndamento => (StatusCode::CONFLICT, "generation_in_progress"),
+        ErroAplicacao::ChaveIdempotenciaReutilizada => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "idempotency_key_reused")
+        }
         ErroAplicacao::IaNaoConfigurada => (StatusCode::CONFLICT, "ai_not_configured"),
         ErroAplicacao::EmailEmUso => (StatusCode::CONFLICT, "email_in_use"),
         ErroAplicacao::CredenciaisInvalidas => (StatusCode::UNAUTHORIZED, "invalid_credentials"),

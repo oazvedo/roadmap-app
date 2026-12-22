@@ -39,4 +39,6 @@ pub trait RepositorioIdempotencia: Send + Sync {
     ) -> Result<Reserva, ErroRepositorio>;
     /// Para quando a operação falha: repetir com a mesma chave executa de novo.
     async fn liberar(&self, usuario_id: UsuarioId, chave: ChaveIdempotencia) -> Result<(), ErroRepositorio>;
+    /// Para quando a requisição é descartada e ninguém mais pode esperar.
+    fn liberar_em_segundo_plano(&self, usuario_id: UsuarioId, chave: ChaveIdempotencia);
 }

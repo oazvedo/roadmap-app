@@ -1,4 +1,5 @@
 pub mod casos_de_uso;
+mod geracoes_em_andamento;
 pub mod leitura;
 mod parser;
 pub mod politica_tentativas;
