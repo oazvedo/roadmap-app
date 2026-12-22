@@ -7,6 +7,11 @@ type OpcoesGet = {
     statusAceitos?: number[];
 };
 
+type OpcoesPost = {
+    chaveIdempotencia?: string;
+    sinal?: AbortSignal;
+};
+
 /** Corpo de erro padrão do backend. */
 type CorpoErro = {
     error: { code: string; message: string; canSaveAnyway?: boolean };
@@ -25,8 +30,8 @@ async function get<Resposta>(caminho: string, opcoes: OpcoesGet = {}): Promise<R
     throw await converterErro(resposta);
 }
 
-function post<Resposta = void>(caminho: string, corpo?: unknown): Promise<Resposta> {
-    return enviarCorpo<Resposta>("POST", caminho, corpo);
+function post<Resposta = void>(caminho: string, corpo?: unknown, opcoes: OpcoesPost = {}): Promise<Resposta> {
+    return enviarCorpo<Resposta>("POST", caminho, corpo, opcoes);
 }
 
 function put<Resposta = void>(caminho: string, corpo: unknown): Promise<Resposta> {
@@ -41,10 +46,16 @@ async function apagar(caminho: string): Promise<void> {
     }
 }
 
-async function enviarCorpo<Resposta>(metodo: "POST" | "PUT", caminho: string, corpo: unknown): Promise<Resposta> {
+async function enviarCorpo<Resposta>(metodo: "POST" | "PUT", caminho: string, corpo: unknown, opcoes: OpcoesPost = {}): Promise<Resposta> {
+    const cabecalhos = new Headers({ "Content-Type": "application/json" });
+    if (opcoes.chaveIdempotencia) {
+        cabecalhos.set("Idempotency-Key", opcoes.chaveIdempotencia);
+    }
+
     const resposta = await enviar(caminho, {
         method: metodo,
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhos,
+        signal: opcoes.sinal,
         body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
 
