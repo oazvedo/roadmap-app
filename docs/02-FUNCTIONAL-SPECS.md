@@ -19,10 +19,9 @@
 | RF-10 | Resumo de portfólio por fase | Should | Proposto |
 | RF-11 | Exportação e exclusão de dados da conta | Must | Proposto |
 | RF-12 | Painel e primeiros passos | Should | Proposto |
+| RF-13 | Navegação e menu lateral | Must | Proposto |
 | RF-14 | Login com Google e GitHub | Must | Proposto |
 | RF-15 | Recuperação de senha e confirmação de e-mail | Must | Proposto |
-
-> O RF-13 está reservado para o menu lateral, ainda em rascunho.
 
 ---
 
@@ -417,11 +416,35 @@ Funcionalidade: RF-05 Notas diárias vinculadas a tarefas
 - Sem notas suficientes (< 3 notas no período) → informar que faltam dados, sem chamar o LLM.
 - Bloqueio resolvido quando a tarefa é concluída ou o usuário marca "resolvido".
 
+**Página de bloqueios**
+- **Resumo:** total de abertos, total de resolvidos e o período analisado, com a quantidade de notas do período e de tarefas da fase atual.
+- **Lista:** paginada, com os filtros "Abertos" (padrão) e "Resolvidos". Os abertos vêm da maior para a menor severidade e, no empate, do mais recente para o mais antigo. Os resolvidos vêm do mais recente para o mais antigo.
+- **Cada bloqueio mostra:** severidade em texto (alta, média ou baixa), a tarefa ou skill de origem, resumo, evidências (data e trecho da nota) e próximos passos sugeridos.
+- **Ações em um bloqueio aberto:** "Marcar como resolvido" e "Escrever nota", que leva ao diário.
+- **Durante a análise:** "Analisar progresso" fica desativado, a página mostra que a análise está em andamento e a lista atual continua visível.
+- **Se a análise falhar:** a lista atual não muda, e a pessoa vê o erro com "Tentar novamente".
+- **Nova análise:** existe no máximo um bloqueio aberto por tarefa ou skill. Se o sinal continua, o bloqueio aberto é atualizado. Se já foi resolvido, um sinal novo abre outro.
+- **Quando não dá para analisar**, "Analisar progresso" fica desativado e a página explica o motivo:
+
+| Situação | O que aparece | Ação |
+|---|---|---|
+| Menos de 3 notas no período | Progresso "N de 3 notas" | Escrever nota |
+| Sem roadmap ativo | "Aceite a primeira fase do seu roadmap para analisar" | Ir para o roadmap |
+| Sem chave de IA válida | "Configure sua chave de IA para continuar" | Configurar chave |
+
+Se houver mais de uma situação, vale a primeira da tabela. Bloqueios já existentes continuam na lista.
+
 **Critérios de aceite**
 - CA-06.1: Análise retorna bloqueios referenciando apenas tarefas/skills/notas do próprio usuário.
 - CA-06.2: Cada bloqueio mostra evidências rastreáveis às notas.
 - CA-06.3: Poucas notas → mensagem informativa, sem custo de LLM.
 - CA-06.4: Saída inválida do LLM é tratada conforme RNF-13/RNF-14.
+- CA-06.5: A lista abre em "Abertos", ordenada por severidade e depois por data, e é paginada.
+- CA-06.6: Marcar como resolvido tira o bloqueio de "Abertos", coloca em "Resolvidos" e atualiza os totais.
+- CA-06.7: Analisar de novo não cria um segundo bloqueio aberto para a mesma tarefa ou skill.
+- CA-06.8: Falha na análise mantém os bloqueios que já existiam.
+- CA-06.9: Com menos de 3 notas, sem roadmap ativo ou sem chave válida, o botão fica desativado e a página mostra o motivo e a ação.
+- CA-06.10: A severidade é sempre escrita em texto, nunca indicada só pela cor.
 
 ~~~gherkin
 # language: pt
@@ -453,6 +476,31 @@ Funcionalidade: RF-06 Detecção de bloqueios por IA
     Dado que existe um bloqueio aberto em "Dar feedback difícil"
     Quando marco o bloqueio como resolvido
     Então ele deixa de aparecer na lista de bloqueios abertos
+
+  Cenário: Bloqueios ordenados por severidade
+    Dado que tenho um bloqueio aberto de severidade média e outro de severidade alta
+    Quando abro a página de bloqueios
+    Então vejo o de severidade alta primeiro
+
+  Cenário: Analisar de novo sem duplicar
+    Dado que existe um bloqueio aberto em "Dar feedback difícil"
+    E escrevi novas notas com a mesma dificuldade
+    Quando solicito "Analisar progresso"
+    Então continuo com um único bloqueio aberto em "Dar feedback difícil"
+    E ele mostra as novas notas como evidência
+
+  Cenário: Falha durante a análise
+    Dado que tenho 2 bloqueios abertos
+    E o provedor de IA não responde a tempo
+    Quando solicito "Analisar progresso"
+    Então vejo a opção "Tentar novamente"
+    E continuo vendo os 2 bloqueios abertos
+
+  Cenário: Sem roadmap ativo
+    Dado que tenho 3 notas no período e nenhum roadmap ativo
+    Quando abro a página de bloqueios
+    Então "Analisar progresso" aparece desativado
+    E vejo um link para o roadmap
 ~~~
 
 ---
@@ -721,6 +769,11 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - **Com roadmap ativo:** fase atual com progresso; cartões de bloqueios abertos, skills da fase e última entrevista; até 3 notas recentes; **Esta semana** (até 5 tarefas da fase em andamento, as em andamento primeiro, depois as a fazer, por ordem); **Constância** (quais dos últimos 7 dias têm nota); **Foco sugerido** (o bloqueio aberto de maior severidade, com link para ele).
 - **Com roadmap em rascunho** (nenhuma fase aceita): em vez da fase atual, mostra o rascunho com link para revisar as fases.
 - Constância e foco são só da própria pessoa: não há ranking nem compartilhamento. Gamificação pública continua fora de escopo ([01 §5](./01-VISION-AND-SCOPE.md#5-fora-de-escopo-do-mvp-v2--backlog)).
+- **Cabeçalho:** data de hoje, saudação e, com roadmap ativo, uma linha com cargo atual, cargo-alvo e "fase N de M". A saudação usa o nome da pessoa quando a conta tiver um; sem nome, mostra só a saudação.
+- **Primeiros passos** ficam visíveis até a primeira fase ser aceita. Com roadmap em rascunho, aparecem junto do link para revisar as fases.
+- **Ações com roadmap ativo:** "Abrir roadmap" (principal), "Escrever nota de hoje" e "Gerar novo roadmap" (secundárias).
+- **Cartões:** cada um leva à sua tela. Sem dados, o cartão continua visível e diz isso: "Nenhum bloqueio aberto", "Nenhuma skill dominada ainda", "Nenhuma entrevista feita".
+- **Falha ao carregar:** mostra uma mensagem de erro com "Tentar novamente"; o menu continua utilizável.
 - **Estados vazios:** toda tela interna que lista ou resume dados tem um estado vazio com título, explicação de uma ou duas frases e uma ação principal ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
 
 **Critérios de aceite**
@@ -731,6 +784,9 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - CA-12.5: O foco sugerido mostra o bloqueio aberto mais grave; sem bloqueios abertos, não aparece.
 - CA-12.6: Abrir o painel não faz chamada ao provedor de IA.
 - CA-12.7: Nenhum dado de outro usuário aparece no painel (RNF-09).
+- CA-12.8: Os primeiros passos deixam de aparecer quando a primeira fase é aceita.
+- CA-12.9: Conta sem nome vê a saudação sem nome, nunca o e-mail no lugar dele.
+- CA-12.10: Cartão sem dados mostra o texto de ausência e continua levando à sua tela.
 
 ~~~gherkin
 # language: pt
@@ -756,6 +812,101 @@ Funcionalidade: RF-12 Painel e primeiros passos
     E vejo até 5 tarefas em "Esta semana"
     E vejo o bloqueio mais grave em "Foco sugerido"
     E nenhuma chamada ao provedor de IA é feita
+
+  Cenário: Primeiros passos somem ao aceitar a primeira fase
+    Dado que tenho um roadmap em rascunho e vejo os primeiros passos no painel
+    Quando aceito a primeira fase
+    E volto ao painel
+    Então vejo a fase atual com seu progresso
+    E não vejo mais os primeiros passos
+
+  Cenário: Roadmap ativo sem bloqueios nem entrevistas
+    Dado que tenho um roadmap ativo, nenhum bloqueio aberto e nenhuma entrevista feita
+    Quando abro o painel
+    Então o cartão de bloqueios mostra "Nenhum bloqueio aberto"
+    E o cartão de entrevista mostra "Nenhuma entrevista feita"
+    E "Foco sugerido" não aparece
+~~~
+
+---
+
+## RF-13 — Navegação e menu lateral
+
+**Descrição:** Menu presente em todas as telas da área logada. Leva a cada parte do app e mostra onde a pessoa está. Visual em [11 §7.1](./11-VISUAL-IDENTITY.md#71-estrutura).
+
+**Itens**
+| Grupo | Item | Leva a | Requisito |
+|---|---|---|---|
+| Principal | Painel | Painel | RF-12 |
+| Principal | Roadmap | Roadmap e fases | RF-03, RF-04 |
+| Principal | Diário | Notas diárias | RF-05 |
+| Principal | Bloqueios | Página de bloqueios | RF-06 |
+| Principal | Skills | Skills e evidências | RF-07, RF-08 |
+| Principal | Entrevistas | Entrevista simulada | RF-09 |
+| Principal | Portfólio | Resumos de portfólio | RF-10 |
+| Conta | Chave de IA | Configuração da chave | RF-02 |
+| Conta | Conta e dados | Exportação e exclusão | RF-11 |
+| Conta | Sair | Encerra a sessão e volta ao login | RF-01 |
+
+**Regras**
+- A ordem é a da tabela, com o grupo Conta no pé do menu. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
+- O item da tela atual fica destacado, também nas telas internas dele. Exemplo: gerar um roadmap destaca "Roadmap".
+- "Bloqueios" mostra a quantidade de bloqueios abertos; com zero, não mostra número. O valor vem do total da listagem paginada de bloqueios, sem endpoint novo e sem chamar a IA.
+- Nenhum item fica bloqueado por falta de roadmap ou de chave: a tela abre no seu estado vazio ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
+- Um item só aparece no menu quando a tela dele existe no app.
+- O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
+- Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
+- Se a contagem de bloqueios falhar, o menu aparece sem o número.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair.
+- Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
+- A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
+
+**Critérios de aceite**
+- CA-13.1: Toda tela da área logada mostra o menu, menos as duas exceções da barra inferior no celular; as telas públicas não mostram.
+- CA-13.2: Só o item da tela atual fica destacado, e leitores de tela o anunciam como página atual (`aria-current="page"`).
+- CA-13.3: O número ao lado de "Bloqueios" é igual ao total de bloqueios abertos da própria pessoa e some quando o total é zero.
+- CA-13.4: O número é atualizado depois de uma análise ou de marcar um bloqueio como resolvido, sem recarregar a página.
+- CA-13.5: Conta sem roadmap consegue abrir todos os itens do menu.
+- CA-13.6: "Sair" encerra a sessão conforme o RF-01.
+- CA-13.7: Falha na contagem não impede o uso do menu.
+- CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela ou por "Mais".
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-13 Navegação e menu lateral
+
+  Contexto:
+    Dado que estou autenticada
+
+  Cenário: Ver em que tela estou
+    Quando abro o diário pelo menu
+    Então o item "Diário" aparece destacado
+    E nenhum outro item aparece destacado
+
+  Cenário: Contagem de bloqueios
+    Dado que tenho 2 bloqueios abertos
+    Quando abro qualquer tela da área logada
+    Então vejo "2" ao lado de "Bloqueios"
+    Quando marco os 2 bloqueios como resolvidos
+    Então não vejo número ao lado de "Bloqueios"
+
+  Cenário: Conta nova navega pelo menu
+    Dado que ainda não tenho roadmap
+    Quando clico em "Skills"
+    Então vejo o estado vazio da tela de skills
+
+  Cenário: Navegar no celular
+    Dado que uso uma tela de menos de 960 px e tenho 2 bloqueios abertos
+    Quando abro o painel
+    Então vejo a barra inferior com "Painel", "Roadmap", "Diário", "Skills" e "Mais"
+    E vejo "2" em "Mais"
+    Quando abro "Mais" e escolho "Bloqueios"
+    Então vejo a página de bloqueios
+    E "Mais" aparece destacado
+
+  Cenário: Sair pelo menu
+    Quando clico em "Sair"
+    Então volto para a tela de login
 ~~~
 
 ---
