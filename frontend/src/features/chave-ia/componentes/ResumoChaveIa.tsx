@@ -79,7 +79,11 @@ type PropsConfirmacaoDeRemocao = {
 
 function ConfirmacaoDeRemocao({ aoRemover, aoCancelar, estaRemovendo }: PropsConfirmacaoDeRemocao) {
     return (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3.5 rounded-[22px] bg-primary px-6 py-5 text-md text-primary">
+        <div
+            role="alert"
+            data-entrada="bloco"
+            className="flex flex-wrap items-center justify-between gap-3.5 rounded-[22px] bg-primary px-6 py-5 text-md text-primary"
+        >
             <p className="flex-1 basis-[300px]">
                 <strong className="block font-semibold">Remover esta chave?</strong>
                 Ela é apagada na hora, e as funções de IA param até você salvar outra.

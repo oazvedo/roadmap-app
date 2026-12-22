@@ -11,7 +11,7 @@ type PropsFalhaGeracao = {
 
 export function FalhaGeracao({ erro, aoTentarDeNovo, aoMudarRespostas }: PropsFalhaGeracao) {
     return (
-        <div className="flex flex-col gap-4 rounded-[22px] bg-secondary px-5.5 py-5 text-md text-primary">
+        <div data-entrada="resposta" className="flex flex-col gap-4 rounded-[22px] bg-secondary px-5.5 py-5 text-md text-primary">
             <div role="alert">
                 <strong className="font-semibold text-error-primary">{erro.message}</strong>
                 <p>As suas respostas continuam aqui.</p>

@@ -14,7 +14,9 @@ export function Recolhivel({ titulo, comecaAberto, children }: PropsRecolhivel) 
                 {titulo}
                 <ChevronDown aria-hidden="true" className="size-5 group-open/recolhivel:rotate-180" />
             </summary>
-            <div className="pt-1.5 pb-2">{children}</div>
+            <div data-entrada="bloco" className="pt-1.5 pb-2">
+                {children}
+            </div>
         </details>
     );
 }

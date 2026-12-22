@@ -11,6 +11,8 @@ window.addEventListener("keydown", (evento) => registrar(evento, true), true);
 
 function registrar(evento: Event, teclado: boolean) {
     const alvo = evento.target;
+    // O CSS usa isto para não animar antes da primeira interação nem pelo teclado (11 §11).
+    document.documentElement.dataset.interacao = teclado ? "teclado" : "ponteiro";
     ultima = { teclado, pelaNavegacao: alvo instanceof Element && alvo.closest("nav, header") !== null };
 }
 
