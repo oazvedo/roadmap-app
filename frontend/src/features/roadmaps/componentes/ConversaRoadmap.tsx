@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
+import { guardarConversa, restaurarConversa } from "../conversa-guardada";
 import { useGerarRoadmap } from "../hooks/use-gerar-roadmap";
 import { resumirDuracao } from "../resumo";
 import type { Detalhes, Roadmap } from "../tipos";
@@ -10,19 +11,26 @@ import { FalhaGeracao } from "./FalhaGeracao";
 import { FormularioDetalhes } from "./FormularioDetalhes";
 import { ProgressoGeracao } from "./ProgressoGeracao";
 
-type Etapa = "cargo-atual" | "cargo-alvo" | "convite" | "detalhes" | "geracao";
+type PropsConversaRoadmap = {
+    usuarioId: string;
+};
 
-export function ConversaRoadmap() {
-    const [etapa, setEtapa] = useState<Etapa>("cargo-atual");
-    const [cargoAtual, setCargoAtual] = useState("");
-    const [cargoAlvo, setCargoAlvo] = useState("");
-    const [detalhes, setDetalhes] = useState<Detalhes>(DETALHES_VAZIOS);
-    const geracao = useGerarRoadmap();
+export function ConversaRoadmap({ usuarioId }: PropsConversaRoadmap) {
+    const [guardada] = useState(() => restaurarConversa(usuarioId));
+    const [etapa, setEtapa] = useState(guardada.etapa);
+    const [cargoAtual, setCargoAtual] = useState(guardada.cargoAtual);
+    const [cargoAlvo, setCargoAlvo] = useState(guardada.cargoAlvo);
+    const [detalhes, setDetalhes] = useState(guardada.detalhes);
+    const geracao = useGerarRoadmap(usuarioId);
     const [progressoEncerrado, setProgressoEncerrado] = useState(false);
     const aoTerminarProgresso = useCallback(() => setProgressoEncerrado(true), []);
     const mostraProgresso = geracao.estaGerando || (geracao.roadmap !== undefined && !progressoEncerrado);
     const respondeuCargoAtual = etapa !== "cargo-atual";
     const respondeuCargoAlvo = respondeuCargoAtual && etapa !== "cargo-alvo";
+
+    useEffect(() => {
+        guardarConversa(usuarioId, { etapa, cargoAtual, cargoAlvo, detalhes });
+    }, [usuarioId, etapa, cargoAtual, cargoAlvo, detalhes]);
 
     function aoResponderCargoAtual(resposta: string) {
         setCargoAtual(resposta);

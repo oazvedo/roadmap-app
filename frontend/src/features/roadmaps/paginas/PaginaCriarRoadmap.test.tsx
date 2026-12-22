@@ -31,7 +31,7 @@ function comChave(config: object | null) {
 
 function renderizar() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter>
                 <PaginaCriarRoadmap />
@@ -56,10 +56,32 @@ function clicar(nome: string) {
 
 beforeEach(() => {
     envios = [];
+    localStorage.clear();
+    servidorMsw.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ id: "u1", email: "ana@example.com" })));
     comChave({ provider: "xai", model: null, baseUrl: null, maskedKey: "xai-••••7f3a", status: "valid", lastTestedAt: null });
 });
 
 describe("PaginaCriarRoadmap", () => {
+    it("volta de onde parou depois de sair da conversa", async () => {
+        const primeira = renderizar();
+        await responder(/^Seu cargo hoje/, "Dev Pleno");
+        primeira.unmount();
+        renderizar();
+
+        expect(await screen.findByLabelText(/^Cargo que você quer/)).toBeInTheDocument();
+        expect(screen.getByText("Dev Pleno")).toBeInTheDocument();
+    });
+
+    it("apaga as respostas quando o roadmap é criado", async () => {
+        responderGeracao(() => HttpResponse.json(ROADMAP, { status: 201 }));
+        renderizar();
+        await responderCargos();
+        await clicar("Criar o roadmap agora");
+        await screen.findByText(/Seu rascunho está pronto/);
+
+        expect(localStorage.getItem("roadmap:conversa:u1")).toBeNull();
+    });
+
     it("pergunta o cargo atual, depois o cargo-alvo, e gera sem detalhes", async () => {
         responderGeracao(() => HttpResponse.json(ROADMAP, { status: 201 }));
         renderizar();
