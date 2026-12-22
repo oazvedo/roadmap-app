@@ -172,7 +172,8 @@ interface LlmProvider {
 
 | Situação | Código interno | Comportamento | Mensagem ao usuário |
 |---|---|---|---|
-| Chave inválida/revogada (401/403) | `invalid_key` | Marcar config `invalid`; sem retry | "Sua chave de IA foi recusada. Atualize a chave nas configurações." |
+| Chave inválida/revogada (401; 403 só no teste da chave) | `invalid_key` | Marcar config `invalid`; sem retry | "Sua chave de IA foi recusada. Atualize a chave nas configurações." |
+| Pedido recusado na geração (403) | `request_refused` | Sem retry; não muda o status da chave | "O provedor de IA recusou este pedido. Mude o texto e tente de novo. Se continuar, confira as permissões da sua chave no provedor." |
 | Rate limit (429) | `rate_limited` | Retry com backoff exponencial respeitando `Retry-After` (máx. 2) | "Limite de requisições do provedor atingido. Tente novamente em instantes." |
 | Cota/créditos esgotados | `quota_exceeded` | Sem retry | "Sua cota ou créditos no provedor acabaram." |
 | Timeout | `timeout` | Sem retry | "O provedor demorou demais para responder." |

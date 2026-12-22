@@ -184,6 +184,7 @@ mod testes {
             (ErroLlm::ProvedorIndisponivel, 3),
             (ErroLlm::Timeout, 1),
             (ErroLlm::CotaEsgotada, 1),
+            (ErroLlm::PedidoRecusado, 1),
         ] {
             let cenario = Cenario::com_chave("anthropic", None).await;
             for _ in 0..chamadas {
@@ -220,5 +221,16 @@ mod testes {
         cenario.gerar("Tech Lead").await.unwrap_err();
 
         assert_eq!(cenario.status_da_chave(), StatusConfigLlm::Invalid);
+    }
+
+    #[tokio::test]
+    async fn rnf_14_pedido_recusado_nao_mexe_na_chave() {
+        let cenario = Cenario::com_chave("anthropic", None).await;
+        let antes = cenario.status_da_chave();
+        cenario.responder(Err(ErroLlm::PedidoRecusado));
+
+        cenario.gerar("Tech Lead").await.unwrap_err();
+
+        assert_eq!(cenario.status_da_chave(), antes);
     }
 }

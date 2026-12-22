@@ -13,6 +13,8 @@ pub enum ErroLlm {
     ProvedorIndisponivel,
     #[error("A URL base aponta para um endereço não permitido")]
     DestinoNaoPermitido,
+    #[error("O provedor de IA recusou o pedido")]
+    PedidoRecusado,
 }
 
 impl ErroLlm {
@@ -24,6 +26,7 @@ impl ErroLlm {
             Self::Timeout => "timeout",
             Self::ProvedorIndisponivel => "provider_unavailable",
             Self::DestinoNaoPermitido => "invalid_base_url",
+            Self::PedidoRecusado => "request_refused",
         }
     }
 
@@ -38,6 +41,9 @@ impl ErroLlm {
             Self::Timeout => "O provedor demorou demais para responder.",
             Self::ProvedorIndisponivel => "O provedor de IA está indisponível no momento.",
             Self::DestinoNaoPermitido => "A URL base aponta para um endereço não permitido",
+            Self::PedidoRecusado => {
+                "O provedor de IA recusou este pedido. Mude o texto e tente de novo. Se continuar, confira as permissões da sua chave no provedor."
+            }
         }
     }
 

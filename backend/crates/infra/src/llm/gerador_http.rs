@@ -120,13 +120,21 @@ impl GeradorLlm for GeradorHttp {
         let esperar = ler_retry_after(&resposta);
         let corpo = ler_corpo(resposta).await.map_err(sem_espera)?;
 
-        if let Some(erro) = classificar_resposta(status, &String::from_utf8_lossy(&corpo)) {
+        if let Some(erro) = classificar_falha(status, &String::from_utf8_lossy(&corpo)) {
             return Err(FalhaGeracao { erro, esperar });
         }
         let corpo: Value =
             serde_json::from_slice(&corpo).map_err(|_| sem_espera(ErroLlm::ProvedorIndisponivel))?;
         Ok(ler_resposta(pedido.provedor, &corpo))
     }
+}
+
+/// Na geração, 403 também é recusa do conteúdo: não prova que a chave é inválida (RNF-14).
+fn classificar_falha(status: u16, corpo: &str) -> Option<ErroLlm> {
+    if status == 403 {
+        return Some(ErroLlm::PedidoRecusado);
+    }
+    classificar_resposta(status, corpo)
 }
 
 fn sem_espera(erro: ErroLlm) -> FalhaGeracao {
