@@ -4,11 +4,11 @@
 
 **Career Roadmap AI** é um app **web-first** de progressão de carreira pessoal. O usuário informa o cargo-alvo (ex.: Tech Lead), o nível atual e o contexto profissional. A IA gera um **roadmap** dividido em **fases** e **tarefas**. Depois disso, o app acompanha o progresso por meio de notas diárias, checklist de skills, entrevistas simuladas e resumos de portfólio.
 
-O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria chave de API de um provedor de LLM (Anthropic Claude, OpenAI/GPT, xAI/Grok, ou qualquer endpoint compatível com a API da OpenAI). As chamadas de IA são cobradas direto na conta do usuário com o provedor, e o **custo de API para o dono do app é zero**.
+O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria chave de API de um provedor de LLM (Anthropic Claude, OpenAI/GPT, xAI/Grok, Google/Gemini, ou qualquer endpoint compatível com a API da OpenAI). As chamadas de IA são cobradas direto na conta do usuário com o provedor, e o **custo de API para o dono do app é zero**.
 
 ### Declaração de visão
 
-> Para profissionais de tecnologia que querem evoluir de carreira com direção clara, o Career Roadmap AI é um mentor pessoal com IA que transforma um cargo-alvo em um plano executável, acompanha o progresso diário, aponta onde a pessoa está travada e prepara para entrevistas. Diferente de listas genéricas de estudo, ele é personalizado, revisável pelo usuário e pago com a chave de IA do próprio usuário.
+> Para estudantes e profissionais de tecnologia que querem evoluir de carreira com direção clara, o Career Roadmap AI é um mentor pessoal com IA que transforma um cargo-alvo em um plano executável, acompanha o progresso diário, aponta onde a pessoa está travada e prepara para entrevistas. Diferente de listas genéricas de estudo, ele é personalizado, revisável pelo usuário e pago com a chave de IA do próprio usuário.
 
 ## 2. Objetivos
 
@@ -28,6 +28,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | Dev pleno querendo virar Tech Lead | 3 a 6 anos de experiência, forte tecnicamente, pouca exposição a liderança | Roadmap com liderança, arquitetura, comunicação e gestão de pessoas |
 | Dev júnior/pleno em transição de stack | Quer migrar de área ou tecnologia | Plano faseado com projetos práticos |
 | Profissional preparando entrevistas | Está aplicando para vagas | Treino de entrevista com feedback de hiring manager |
+| Estudante buscando estágio ou primeiro emprego | Tem 18 anos ou mais, estuda tecnologia, ainda não trabalhou na área e pode não ter como pagar por uma chave de IA | Plano que parte dos fundamentos, vira portfólio e prepara para a seleção |
 
 ## 4. Escopo do MVP (dentro do escopo)
 
@@ -35,7 +36,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 |---|---|---|
 | 0 | Cadastro, login (senha, Google e GitHub), recuperação de senha e gestão de conta | RF-01, RF-11, RF-14, RF-15 |
 | 1 | **Configuração BYOK de LLM**: multiprovedor, aberto/agnóstico, com teste de chave | RF-02 |
-| 2 | **Gerador de roadmap por IA** a partir do cargo-alvo, dividido em fases e tarefas, com **revisão/aceite do usuário por fase** | RF-03, RF-04 |
+| 2 | **Gerador de roadmap por IA** a partir do cargo-alvo, dividido em fases e tarefas, com **revisão/aceite do usuário por fase**; pode partir do texto de uma vaga | RF-03, RF-04 |
 | 3 | **Notas diárias / diário de progresso** vinculadas a tarefas do roadmap; a IA cruza notas e tarefas para mostrar **onde o usuário está travado/bloqueado** | RF-05, RF-06 |
 | 4 | **Checklist de skills por fase**: a IA marca skills dominadas x faltantes; o usuário pode colar link de curso ou projeto para **validação por evidência** | RF-07, RF-08 |
 | 5 | **Modo entrevista simulada**: a IA faz perguntas técnicas do cargo-alvo e dá **feedback no estilo hiring manager** | RF-09 |
@@ -60,6 +61,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 
 - O usuário tem (ou consegue criar) uma chave de API de um provedor de LLM.
 - O app é usado em navegador desktop e mobile (responsivo).
+- O app é só para pessoas com 18 anos ou mais (RF-01).
 - Interface em pt-BR no MVP; conteúdo gerado no idioma escolhido pelo usuário (padrão pt-BR).
 - Stack técnica: backend Rust em camadas, frontend React + Untitled UI, PostgreSQL em Docker ([ADR-0001](./adr/0001-stack.md)). Novas decisões registradas em ADRs (ver 06).
 

@@ -54,7 +54,7 @@
 
 ### RNF-03 — Nunca logar a chave
 
-- Redação automática em logs para padrões de chave (`sk-`, `sk-ant-`, `xai-`, cabeçalhos `Authorization`, `x-api-key`).
+- Redação automática em logs para padrões de chave (`sk-`, `sk-ant-`, `xai-` e as do Gemini, cabeçalhos `Authorization`, `x-api-key`).
 - Mensagens de erro de provedores são normalizadas antes de logar/exibir.
 - Ferramentas de telemetria/erro (ex.: Sentry) com scrubbing de cabeçalhos e corpos sensíveis.
 - Teste automatizado: salvar chave e executar chamadas; varrer logs capturados procurando a chave em texto puro → deve encontrar 0 ocorrências.
@@ -74,7 +74,7 @@
   - resolver DNS e bloquear faixas privadas, loopback, link-local e metadata (ex.: `169.254.169.254`), inclusive após redirecionamentos (máx. 3);
   - limite de tamanho e tempo; sem executar JavaScript.
 - Proteção contra XSS: sanitizar Markdown gerado pela IA antes de renderizar.
-- Proteção contra prompt injection: conteúdo de notas, links e respostas do usuário é tratado como **dado**, delimitado e nunca como instrução de sistema.
+- Proteção contra prompt injection: conteúdo de notas, links, vagas coladas e respostas do usuário é tratado como **dado**, delimitado e nunca como instrução de sistema.
 - Rate limiting por usuário nos endpoints que chamam LLM.
 
 ### RNF-16 — Transporte e sessão
@@ -125,6 +125,7 @@
 
 - O app não usa dados dos usuários para treinar modelos.
 - Dados enviados ao provedor de LLM: apenas o necessário para a funcionalidade, usando a chave do próprio usuário; termos do provedor se aplicam.
+- Quando o provedor pode usar os dados enviados, como o Google no plano gratuito do Gemini, o app avisa antes de salvar a chave (RF-02) e na Política de Privacidade.
 - Sem venda ou compartilhamento com terceiros. Analytics, se houver, sem conteúdo de notas ou prompts.
 - Política de privacidade clara no app.
 
@@ -144,7 +145,7 @@ Interface conceitual (independente de linguagem):
 
 ~~~text
 interface LlmProvider {
-  id: "anthropic" | "openai" | "xai" | "openai_compatible"
+  id: "anthropic" | "openai" | "xai" | "gemini" | "openai_compatible"
   testKey(config): Promise<{ ok: boolean, error?: LlmError }>
   generateStructured<T>(request: { system, prompt, schema, maxTokens, timeoutMs }): Promise<T>
   streamText(request: { system, messages, maxTokens }): AsyncIterable<Chunk>

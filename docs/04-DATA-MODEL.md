@@ -201,6 +201,7 @@ erDiagram
 | locale | VARCHAR(10) | NOT NULL, default `pt-BR` |
 | weekly_hours_default | SMALLINT | NULL, 1–60 |
 | consent_privacy_at | TIMESTAMPTZ | NOT NULL |
+| adult_confirmed_at | TIMESTAMPTZ | NOT NULL (confirmação de 18 anos ou mais) |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 | deleted_at | TIMESTAMPTZ | NULL (soft delete opcional antes da exclusão definitiva) |
 
@@ -212,7 +213,7 @@ erDiagram
 |---|---|---|
 | id | UUID | PK |
 | user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
-| provider | VARCHAR(30) | NOT NULL, IN (`anthropic`, `openai`, `xai`, `openai_compatible`) |
+| provider | VARCHAR(30) | NOT NULL, IN (`anthropic`, `openai`, `xai`, `gemini`, `openai_compatible`) |
 | model | VARCHAR(100) | NULL (usa padrão do provedor) |
 | base_url | VARCHAR(500) | NULL; obrigatório se `provider = openai_compatible`; apenas https |
 | api_key_ciphertext | BYTEA | NOT NULL |
@@ -245,6 +246,7 @@ erDiagram
 | weekly_hours | SMALLINT | NULL, 1–60 |
 | target_date | DATE | NULL, futura na criação |
 | goals | TEXT | NULL, ≤ 2.000 caracteres |
+| job_posting | TEXT | NULL, 100–8.000 caracteres (texto da vaga colado pela pessoa) |
 | language | VARCHAR(10) | NOT NULL, default `pt-BR` |
 | status | VARCHAR(20) | NOT NULL, IN (`draft`, `active`, `completed`, `archived`), default `draft` |
 | prompt_version | VARCHAR(20) | NOT NULL |
@@ -392,7 +394,7 @@ erDiagram
 | roadmap_id | UUID | FK → Roadmap.id, NOT NULL, ON DELETE CASCADE |
 | phase_id | UUID | FK → Phase.id, NULL, ON DELETE SET NULL |
 | type | VARCHAR(15) | NOT NULL, IN (`technical`, `behavioral`, `mixed`) |
-| level | VARCHAR(10) | NOT NULL, IN (`junior`, `mid`, `senior`, `lead`) |
+| level | VARCHAR(10) | NOT NULL, IN (`intern`, `junior`, `mid`, `senior`, `lead`) |
 | question_count | SMALLINT | NOT NULL, 3–15, default 5 |
 | status | VARCHAR(15) | NOT NULL, IN (`in_progress`, `completed`, `ended_early`), default `in_progress` |
 | overall_score | NUMERIC(3,2) | NULL, 1–5 |

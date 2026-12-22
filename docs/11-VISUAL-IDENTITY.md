@@ -145,8 +145,9 @@ Duas metades: a faixa Noite à esquerda, com logo, título e a linha subindo; o 
 | Cadastro | E-mail já cadastrado | "Este e-mail já está em uso." |
 | Cadastro | Senha | Dica fixa "Mínimo de 10 caracteres", em Grafite; ao atingir 10 ganha um ✓ em Azul-tinta e, se enviar com menos, fica em Alerta |
 | Cadastro | Política de Privacidade | Checkbox obrigatório "Li e aceito a Política de Privacidade…"; sem ele: "Para criar a conta, aceite a Política de Privacidade." |
+| Cadastro | Idade | Checkbox obrigatório "Tenho 18 anos ou mais"; sem ele: "Para criar a conta, confirme que você tem 18 anos ou mais." |
 | Cadastro | Conta criada | "Conta criada", com o aviso do link de confirmação, "Reenviar o link" e a ação "Conectar a chave de IA" (RF-02) |
-| Google ou GitHub | Primeiro acesso | "Falta só um passo", com nome e e-mail da conta e o aceite da política (RF-14) |
+| Google ou GitHub | Primeiro acesso | "Falta só um passo", com nome e e-mail da conta, o aceite da política e a confirmação de 18 anos ou mais (RF-14) |
 | Google ou GitHub | E-mail já tem conta | "Este e-mail já tem conta" e o campo de senha para ligar o provedor (RF-14) |
 | Esqueci a senha | Link pedido | "Confira o seu e-mail": "Se ana@example.com tiver uma conta, o link chega em alguns minutos." (RF-15) |
 | Nova senha | Senha salva | "Senha trocada" e o botão "Entrar" (RF-15) |
@@ -177,9 +178,13 @@ Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até
 
 Cartão de conversa com balões: a IA em Chão, a pessoa em Azul-tinta com texto branco. O campo de resposta fica fixo na base do cartão. Durante a geração, a barra de progresso e a etapa atual aparecem como uma mensagem da IA, com botão "Cancelar". Ao terminar, a IA resume o resultado e oferece "Ver o meu roadmap".
 
+Os atalhos "Sou estudante" e "Busco o primeiro emprego" ficam junto da pergunta do cargo atual, e "Tenho uma vaga", junto da pergunta do cargo-alvo. O campo da vaga tem contador de caracteres e a ação "Remover vaga".
+
 ### 7.5 Seleção de provedor (RF-02)
 
 Cada provedor é um cartão com nome e descrição curta. O selecionado leva borda Azul-tinta de 2,5 px e fundo Céu claro. A chave salva aparece na faixa Noite, sempre mascarada, com provedor, modelo e data da validação.
+
+O cartão do Gemini leva a etiqueta "Tem plano gratuito". Com ele escolhido, o aviso sobre o uso dos dados (RF-02) aparece acima de "Testar e salvar", em texto, sem checkbox.
 
 ### 7.6 Bloqueios, entrevistas, portfólio e conta
 
