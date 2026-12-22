@@ -212,7 +212,7 @@ Anatomia, nesta ordem:
 | Diário | Formulário já utilizável, perguntas que ajudam a começar e a dica de que 3 notas bastam para a IA analisar |
 | Bloqueios | Progresso "0 de 3 notas", "Escrever nota" como ação e "Analisar progresso" desativado |
 | Skills | Checklist de exemplo e os três status explicados |
-| Entrevista | Formulário utilizável e histórico vazio com o que se recebe no fim |
+| Entrevista | Sem roadmap ativo: "Crie o roadmap primeiro", o botão "Criar roadmap" e um exemplo de pergunta com feedback. Com roadmap ativo: formulário utilizável. Nos dois, histórico vazio com o que se recebe no fim |
 | Portfólio | Abas e botão desativados, contadores zerados e link para o roadmap |
 
 ## 9. Tour guiado
