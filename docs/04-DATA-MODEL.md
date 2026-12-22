@@ -12,6 +12,8 @@ erDiagram
     USER ||--o{ NOTE : "escreve"
     USER ||--o{ INTERVIEW_SESSION : "realiza"
     USER ||--o{ LLM_USAGE_LOG : "gera"
+    USER ||--o{ NOTIFICATION : "recebe"
+    USER ||--o{ NOTIFICATION_PREFERENCE : "escolhe"
 
     ROADMAP ||--|{ PHASE : "contém"
     PHASE ||--o{ TASK : "contém"
@@ -203,6 +205,7 @@ erDiagram
 | consent_privacy_at | TIMESTAMPTZ | NOT NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
 | deleted_at | TIMESTAMPTZ | NULL (soft delete opcional antes da exclusão definitiva) |
+| tour_seen_at | TIMESTAMPTZ | NULL (tour geral concluído, pulado ou fechado; RF-16) |
 
 **Índices:** `UNIQUE(email)`.
 
@@ -512,13 +515,42 @@ Uma linha por e-mail com falhas recentes. Guarda o hash do e-mail, não o e-mail
 
 **Regras:** o progresso da skill (RF-07) não é coluna: é calculado com as tarefas ligadas (`done` dividido por ligadas que não são `skipped`).
 
+### 2.20 Notification (RF-17)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| kind | VARCHAR(30) | NOT NULL, IN (`roadmap_ready`, `blocker_found`, `evidence_validated`, `key_rejected`, `key_limit`, `phase_deadline`, `phase_completed`, `diary_reminder`, `password_changed`) |
+| subject_id | UUID | NULL (roadmap, bloqueio, validação, fase ou configuração de IA do aviso) |
+| params | JSONB | NOT NULL, default `{}` (valores do texto, como o nome da skill; nunca trecho de nota nem chave) |
+| dedupe_key | VARCHAR(120) | NOT NULL (identifica o acontecimento) |
+| read_at | TIMESTAMPTZ | NULL |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+**Restrições:** `UNIQUE(user_id, dedupe_key)`, que garante um aviso por acontecimento.
+**Índices:** `INDEX(user_id, created_at DESC, id DESC)`; `INDEX(user_id) WHERE read_at IS NULL`; `INDEX(created_at)` (limpeza após 90 dias).
+
+### 2.21 NotificationPreference (RF-17)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| user_id | UUID | FK → User.id, NOT NULL, ON DELETE CASCADE |
+| category | VARCHAR(20) | NOT NULL, IN (`blockers_skills`, `roadmap_phases`, `ai_key`, `diary_reminder`) |
+| in_app | BOOLEAN | NOT NULL |
+| email | BOOLEAN | NOT NULL |
+
+**Restrições:** PK composta `(user_id, category)`.
+
+**Regras:** sem linha, vale o padrão do RF-17. Segurança da conta não tem linha, porque não pode ser desligada.
+
 ---
 
 ## 3. Relacionamentos
 
 | Origem | Relação | Destino | Exclusão |
 |---|---|---|---|
-| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey, Session | CASCADE |
+| User | 1:N | LlmProviderConfig, Roadmap, Note, InterviewSession, LlmUsageLog, IdempotencyKey, Session, Notification, NotificationPreference | CASCADE |
 | Roadmap | 1:N | Phase | CASCADE |
 | Phase | 1:N | Task, Skill, PortfolioSummary | CASCADE |
 | Note | N:N | Task (via NoteTask) | CASCADE nos vínculos |
