@@ -9,6 +9,7 @@ import { RotaProtegida } from "./RotaProtegida";
 import { RotaSomenteVisitante } from "./RotaSomenteVisitante";
 import { LayoutApp } from "./layouts/LayoutApp";
 import { type DadosTelaPublica, LayoutAutenticacao } from "./layouts/LayoutAutenticacao";
+import { ContextoMovimento, useMovimentoDaNavegacao } from "./movimento/movimento-de-tela";
 
 const TELA_ENTRAR: DadosTelaPublica = { tituloDaFaixa: "Do cargo de hoje ao cargo que você quer", jaComecou: true };
 const TELA_CADASTRO: DadosTelaPublica = { tituloDaFaixa: "Comece pelo cargo que você quer", jaComecou: false };
@@ -49,11 +50,13 @@ const rotasDoApp: RouteObject[] = [
 ];
 
 function AppComToasts() {
+    const movimento = useMovimentoDaNavegacao();
+
     return (
-        <>
+        <ContextoMovimento value={movimento}>
             <Outlet />
             <RegiaoToasts />
-        </>
+        </ContextoMovimento>
     );
 }
 
