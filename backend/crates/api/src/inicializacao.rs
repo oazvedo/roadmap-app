@@ -8,6 +8,7 @@ use application::autenticacao::portas::{
 use application::compartilhado::{ErroAplicacao, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
+use application::roadmaps::GeracaoUnica;
 use application::roadmaps::casos_de_uso::{
     AceitarFase, ConcluirFase, DependenciasGerarRoadmap, EditarFase, EscreverFase, GerarRoadmap,
     ListarRoadmaps, MudarStatusTarefa, ObterRoadmap, RejeitarFase, ReordenarFases, SolicitarRoadmap,
@@ -161,10 +162,11 @@ fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) 
         prompt: prompt_roadmap(),
     });
     let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
-    let trilha = montar_estado_trilha(pool, relogio.clone());
+    let geracao_unica = Arc::new(GeracaoUnica::new(idempotencia, relogio.clone()));
+    let trilha = montar_estado_trilha(pool, relogio);
 
     EstadoRoadmaps {
-        solicitar: Arc::new(SolicitarRoadmap::new(gerar, idempotencia, relogio)),
+        solicitar: Arc::new(SolicitarRoadmap::new(gerar, geracao_unica)),
         listar: Arc::new(ListarRoadmaps::new(consulta.clone())),
         obter: Arc::new(ObterRoadmap::new(consulta)),
         trilha,

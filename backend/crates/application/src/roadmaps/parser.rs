@@ -1,4 +1,6 @@
-use domain::roadmaps::{CategoriaSkill, DadosFase, Skill, Tarefa, TipoSkill, TipoTarefa};
+use domain::roadmaps::{
+    CategoriaSkill, DadosFase, ErroConteudoRoadmap, Skill, Tarefa, TipoSkill, TipoTarefa,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -8,6 +10,18 @@ pub enum ErroSaida {
     JsonInvalido,
     #[error("o JSON não segue o formato pedido: {0}")]
     ForaDoFormato(String),
+    #[error(transparent)]
+    ForaDasRegras(#[from] ErroConteudoRoadmap),
+}
+
+impl ErroSaida {
+    /// O status gravado no registro de uso.
+    pub fn codigo(&self) -> &'static str {
+        match self {
+            Self::JsonInvalido => "invalid_output",
+            Self::ForaDoFormato(_) | Self::ForaDasRegras(_) => "schema_violation",
+        }
+    }
 }
 
 /// O formato que o schema do prompt pede à IA (contrato externo, em inglês).
