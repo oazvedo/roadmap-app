@@ -6,7 +6,7 @@ use axum::http::{Method, StatusCode, Uri};
 use domain::roadmaps::RoadmapId;
 use uuid::Uuid;
 
-use super::requisicoes::RequisicaoGerarRoadmap;
+use super::requisicoes::{RequisicaoGerarRoadmap, hash_do_corpo};
 use super::respostas::{RespostaResumoRoadmap, RespostaRoadmap};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::erros::ErroApi;
@@ -28,7 +28,7 @@ pub async fn gerar(
         chave,
         metodo: Method::POST.to_string(),
         caminho: uri.path().to_string(),
-        hash_do_corpo: requisicao.hash()?,
+        hash_do_corpo: hash_do_corpo(&requisicao)?,
     };
     let entrada = requisicao.para_entrada(usuario.id)?;
     let id = estado.roadmaps.solicitar.executar(idempotente, entrada).await?;

@@ -10,7 +10,7 @@ pub const ANA: &str = "ana@example.com";
 
 /// Uma pessoa com o próprio roadmap, no estado em que a API o devolveu por último.
 pub struct Trilha<'a> {
-    cenario: &'a Cenario,
+    pub cenario: &'a Cenario,
     pub cookie: String,
     pub roadmap: Value,
 }

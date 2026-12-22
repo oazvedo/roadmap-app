@@ -44,19 +44,24 @@ impl RequisicaoGerarRoadmap {
             objetivos: self.goals,
         })
     }
+}
 
-    /// Calculado sobre os campos lidos: espaços e ordem no JSON não mudam o pedido.
-    pub fn hash(&self) -> Result<String, ErroAplicacao> {
-        let bytes = match serde_json::to_vec(self) {
-            Ok(bytes) => bytes,
-            Err(erro) => return Err(ErroAplicacao::Inesperado(erro.to_string())),
-        };
-        let mut hash = String::new();
-        for byte in Sha256::digest(bytes) {
-            hash.push_str(&format!("{byte:02x}"));
-        }
-        Ok(hash)
+/// Calculado sobre os campos lidos: espaços e ordem no JSON não mudam o pedido.
+pub fn hash_do_corpo(requisicao: &impl Serialize) -> Result<String, ErroAplicacao> {
+    let bytes = match serde_json::to_vec(requisicao) {
+        Ok(bytes) => bytes,
+        Err(erro) => return Err(ErroAplicacao::Inesperado(erro.to_string())),
+    };
+    let mut hash = String::new();
+    for byte in Sha256::digest(bytes) {
+        hash.push_str(&format!("{byte:02x}"));
     }
+    Ok(hash)
+}
+
+#[derive(Default, Deserialize, Serialize)]
+pub struct RequisicaoRegenerarFase {
+    pub instructions: Option<String>,
 }
 
 #[derive(Deserialize)]

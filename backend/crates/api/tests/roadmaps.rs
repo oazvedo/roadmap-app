@@ -8,6 +8,8 @@ mod comum;
 mod edicao;
 #[path = "trilha/fases.rs"]
 mod fases;
+#[path = "trilha/regeneracao.rs"]
+mod regeneracao;
 
 use application::roadmaps::interpretar;
 use application::roadmaps::portas::RepositorioRoadmaps;
