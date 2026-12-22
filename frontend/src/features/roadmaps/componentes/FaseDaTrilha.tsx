@@ -27,7 +27,7 @@ export function FaseDaTrilha({ fase, ehUltima }: PropsFaseDaTrilha) {
                 </header>
                 <div className="grid gap-4 sm:grid-cols-3">
                     <Coluna titulo="Tópicos" itens={fase.topics} />
-                    <Coluna titulo="Skills" itens={nomesDasSkills(fase.skills, "technical")} />
+                    <Coluna titulo="Skills" itens={nomesDasSkills(fase.skills, "hard")} />
                     <Coluna titulo="Soft skills" itens={nomesDasSkills(fase.skills, "soft")} />
                 </div>
                 <details>

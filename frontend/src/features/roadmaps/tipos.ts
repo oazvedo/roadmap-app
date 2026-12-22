@@ -30,7 +30,7 @@ export type Tarefa = {
 export type Skill = {
     id: string;
     name: string;
-    kind: "technical" | "soft";
+    kind: "hard" | "soft";
 };
 
 export type ResumoRoadmap = {
