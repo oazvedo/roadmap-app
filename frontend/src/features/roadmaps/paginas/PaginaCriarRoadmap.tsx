@@ -3,6 +3,7 @@ import { Cartao } from "@/compartilhado/componentes/Cartao";
 import { ConviteConfigurarIa } from "@/compartilhado/componentes/ConviteConfigurarIa";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { Button } from "@/components/base/buttons/button";
+import { useUsuarioAtual } from "@/features/autenticacao";
 import { useConfigIa } from "@/features/chave-ia";
 import { ConversaRoadmap } from "../componentes/ConversaRoadmap";
 
@@ -14,8 +15,9 @@ const O_QUE_RECEBE = [
 
 export function PaginaCriarRoadmap() {
     const consulta = useConfigIa();
+    const usuario = useUsuarioAtual();
 
-    if (consulta.isPending) {
+    if (consulta.isPending || !usuario.data) {
         return <EstadoCarregando mensagem="Carregando..." />;
     }
 
@@ -32,7 +34,7 @@ export function PaginaCriarRoadmap() {
                 />
             ) : (
                 <div className="grid items-start gap-5 min-[960px]:grid-cols-[3fr_2fr]">
-                    <ConversaRoadmap />
+                    <ConversaRoadmap usuarioId={usuario.data.id} />
                     <Cartao titulo="O que você recebe">
                         <ul className="flex list-disc flex-col gap-3 pl-5 text-md text-primary marker:text-brand-secondary">
                             {O_QUE_RECEBE.map((item) => (
