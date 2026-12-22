@@ -9,7 +9,7 @@
 | RNF-03 | Segurança BYOK | Chave nunca registrada em logs, erros ou telemetria | Must |
 | RNF-04 | Segurança BYOK | Rotação e revogação simples; rotação de chave mestra | Must |
 | RNF-05 | Segurança | Proteção SSRF na busca de links de evidência; validação de entrada | Must |
-| RNF-06 | Performance | Geração de roadmap < 30 s (p95), com feedback progressivo, timeout e retry | Must |
+| RNF-06 | Performance | Geração de roadmap < 90 s (p95), com feedback progressivo, timeout e retry | Must |
 | RNF-07 | Performance | Operações comuns (CRUD) com p95 < 500 ms no backend | Should |
 | RNF-08 | Performance | Respostas conversacionais (entrevista) com streaming de tokens | Should |
 | RNF-09 | Privacidade | Isolamento estrito de dados por usuário | Must |
@@ -92,7 +92,7 @@
 
 | Métrica | Meta |
 |---|---|
-| Tempo total de geração (p95) | < 30 s |
+| Tempo total de geração (p95) | < 90 s (era 30 s; revista com o EVAL-01: p95 de 69,5 s e mediana de 30 s com `grok-4.7` em `low`) |
 | Primeiro feedback de progresso na UI | < 1 s após solicitar |
 | Timeout por tentativa | 120 s ([ADR-0011](./adr/0011-geracao-estruturada.md)) |
 | Tentativas automáticas | 1 retry para saída inválida; retry com backoff para 429/5xx (máx. 2) |
