@@ -33,7 +33,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 
 | # | Capacidade | Requisito |
 |---|---|---|
-| 0 | Cadastro, login e gestão de conta | RF-01, RF-11 |
+| 0 | Cadastro, login (senha, Google e GitHub), recuperação de senha e gestão de conta | RF-01, RF-11, RF-14, RF-15 |
 | 1 | **Configuração BYOK de LLM**: multiprovedor, aberto/agnóstico, com teste de chave | RF-02 |
 | 2 | **Gerador de roadmap por IA** a partir do cargo-alvo, dividido em fases e tarefas, com **revisão/aceite do usuário por fase** | RF-03, RF-04 |
 | 3 | **Notas diárias / diário de progresso** vinculadas a tarefas do roadmap; a IA cruza notas e tarefas para mostrar **onde o usuário está travado/bloqueado** | RF-05, RF-06 |
