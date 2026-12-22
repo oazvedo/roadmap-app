@@ -178,7 +178,7 @@ Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até
 
 As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esquerda, e o título abre a descrição e as notas ali mesmo. Só a fase atual tem o prazo, com "Ajustar datas" ao lado. Quando acabam as obrigatórias, "Concluir fase" vira a ação principal; depois de concluir, o foco vai para "Gerar o texto". Referência: telas 5.2 a 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
 
-**Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um botão redondo "⋯", com o nome "Mais opções do roadmap", abre um menu com "Excluir roadmap" em Alerta. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.10 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.13 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+**Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um ícone de lixeira discreto, em `#A9B4CC` e sem fundo, com área de toque de 46 px e o nome "Excluir roadmap". Com o mouse em cima ou o foco, fica branco. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.12 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
 
 ### 7.4 Conversa de roadmap (RF-03)
 
@@ -280,7 +280,7 @@ O movimento mostra de onde a coisa veio ou o que mudou. Quanto mais rara a açã
 | Entrar no app ou sair dele | A tela inteira aparece | 400 ms |
 | Janela | O fundo escurece e a janela vai de 97% a 100% | Abre em 360 ms, fecha em 240 ms |
 | Menu "Mais" no celular | Sobe da borda de baixo e desce por ela | Abre em 480 ms, fecha em 320 ms |
-| Painel de notificações e menu "⋯" | Vai de 97% a 100%, a partir do botão que abre | Abre em 300 ms, fecha em 200 ms |
+| Painel de notificações | Vai de 97% a 100%, a partir do sino | Abre em 300 ms, fecha em 200 ms |
 | Bloco que abre no lugar (tarefa, edição, ajuste de datas) | Desce 6 px a partir do botão | Abre em 320 ms, fecha na hora |
 | Mensagem de erro ou texto que troca no lugar | Só aparece | 240 ms |
 | Conversa | A mensagem sobe 8 px; a resposta começa 180 ms depois | 380 ms |

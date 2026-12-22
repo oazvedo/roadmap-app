@@ -1323,7 +1323,7 @@ Funcionalidade: RF-18 Perfil
 
 **Regras**
 - Vale para roadmap em qualquer status: `draft`, `active`, `completed` ou `archived`. Não precisa de chave de IA e não chama a IA.
-- **Onde fica:** "Excluir roadmap", no menu "Mais opções do roadmap" (botão "⋯"), no topo do roadmap aberto.
+- **Onde fica:** um botão de lixeira, com o nome "Excluir roadmap", no canto do topo do roadmap aberto. Ele abre a confirmação.
 - **O que é apagado:** o roadmap com as fases, tarefas, skills, links de evidência, bloqueios, entrevistas e textos do portfólio, e as notificações sobre qualquer um deles.
 - **O que fica:** as notas do diário, sem a ligação com o roadmap, as tarefas e as skills; o perfil; a chave de IA; o registro de uso da IA.
 - Tudo é apagado de uma vez: se algo falhar, nada é apagado. Não dá para desfazer.
@@ -1332,7 +1332,7 @@ Funcionalidade: RF-18 Perfil
 **Confirmação**
 - Uma janela mostra o título do roadmap, avisa que não dá para desfazer e lista o que será apagado e o que fica, com as quantidades: fases, tarefas e quantas já foram concluídas, links, bloqueios, entrevistas, textos do portfólio e notas.
 - As quantidades vêm do servidor quando a janela abre. O que tem zero não aparece. Se a contagem falhar, a lista aparece sem números, e ainda dá para excluir.
-- O foco começa em "Cancelar". Cancelar, Esc e clicar fora fecham a janela sem apagar nada, e o foco volta para o botão "⋯".
+- O foco começa em "Cancelar". Cancelar, Esc e clicar fora fecham a janela sem apagar nada, e o foco volta para a lixeira.
 - Durante a exclusão, o botão mostra "Excluindo…" e a janela não aceita outro clique nem fecha.
 - Se falhar, a janela continua aberta com "O roadmap não foi excluído" e "Tentar de novo".
 
@@ -1357,7 +1357,7 @@ Funcionalidade: RF-18 Perfil
 - CA-19.6: Tentar excluir o roadmap de outra pessoa não apaga nada e recebe a mesma resposta de um roadmap que não existe (RNF-09).
 - CA-19.7: Excluir um roadmap não muda os outros roadmaps da pessoa.
 - CA-19.8: Excluir não chama o provedor de IA e funciona sem chave.
-- CA-19.9: Menu e janela funcionam só com o teclado, e o foco volta para o botão "⋯" ao cancelar (RNF-17).
+- CA-19.9: A lixeira e a janela funcionam só com o teclado, e o foco volta para a lixeira ao cancelar (RNF-17).
 
 ~~~gherkin
 # language: pt
@@ -1369,7 +1369,7 @@ Funcionalidade: RF-19 Exclusão de roadmap
   Cenário: Excluir o roadmap ativo e manter as notas
     Dado que tenho um roadmap ativo com 5 fases e 41 tarefas, 20 já concluídas
     E 11 notas ligadas às tarefas dele
-    Quando escolho "Excluir roadmap" no menu do roadmap
+    Quando escolho "Excluir roadmap" no topo do roadmap
     Então vejo "5 fases e 41 tarefas, 20 já concluídas" no que será apagado
     E vejo que as minhas 11 notas ficam
     Quando confirmo a exclusão
@@ -1387,7 +1387,7 @@ Funcionalidade: RF-19 Exclusão de roadmap
     Dado que abri a janela de exclusão
     Quando aperto Esc
     Então a janela fecha e nada é apagado
-    E o foco volta para o botão de mais opções
+    E o foco volta para a lixeira
 
   Cenário: Falha ao excluir
     Dado que abri a janela de exclusão
