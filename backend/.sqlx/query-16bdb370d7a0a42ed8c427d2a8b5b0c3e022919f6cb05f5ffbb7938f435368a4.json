@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO idempotency_keys AS atual\n                (user_id, key, request_method, request_path, request_hash, created_at, expires_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             ON CONFLICT (user_id, key) DO UPDATE\n                SET created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at\n                WHERE atual.status = 'processing'\n                    AND atual.created_at <= $8\n                    AND atual.request_method = EXCLUDED.request_method\n                    AND atual.request_path = EXCLUDED.request_path\n                    AND atual.request_hash = EXCLUDED.request_hash",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "16bdb370d7a0a42ed8c427d2a8b5b0c3e022919f6cb05f5ffbb7938f435368a4"
+}
