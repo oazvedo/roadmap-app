@@ -798,6 +798,8 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
 - Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
 - Se a contagem de bloqueios falhar, o menu aparece sem o número.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair.
+- Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
 
 **Critérios de aceite**
 - CA-13.1: Toda tela da área logada mostra o menu; as telas públicas não mostram.
@@ -807,6 +809,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - CA-13.5: Conta sem roadmap consegue abrir todos os itens do menu.
 - CA-13.6: "Sair" encerra a sessão conforme o RF-01.
 - CA-13.7: Falha na contagem não impede o uso do menu.
+- CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela ou por "Mais".
 
 ~~~gherkin
 # language: pt
@@ -831,6 +834,15 @@ Funcionalidade: RF-13 Navegação e menu lateral
     Dado que ainda não tenho roadmap
     Quando clico em "Skills"
     Então vejo o estado vazio da tela de skills
+
+  Cenário: Navegar no celular
+    Dado que uso uma tela de menos de 960 px e tenho 2 bloqueios abertos
+    Quando abro o painel
+    Então vejo a barra inferior com "Painel", "Roadmap", "Diário", "Skills" e "Mais"
+    E vejo "2" em "Mais"
+    Quando abro "Mais" e escolho "Bloqueios"
+    Então vejo a página de bloqueios
+    E "Mais" aparece destacado
 
   Cenário: Sair pelo menu
     Quando clico em "Sair"
