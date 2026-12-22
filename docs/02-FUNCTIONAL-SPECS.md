@@ -24,6 +24,7 @@
 | RF-15 | Recuperação de senha e confirmação de e-mail | Must | Proposto |
 | RF-16 | Tour guiado | Should | Proposto |
 | RF-17 | Notificações e toasts | Should | Proposto |
+| RF-18 | Perfil | Should | Proposto |
 
 ---
 
@@ -209,6 +210,7 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 **Fluxo de entrada (conversa)**
 - A interface é uma conversa em etapas, não um formulário: a IA pergunta primeiro o **cargo atual**, depois o **cargo-alvo**.
 - Em seguida oferece a etapa opcional "Quer detalhar?" com os demais campos (anos de experiência, stack, horas por semana, prazo, objetivos e observações). A pessoa pode pular e ir direto à geração.
+- Com o perfil preenchido (RF-18), o cargo atual, os anos, as horas e a stack já vêm respondidos, e a pessoa pode mudar cada um.
 - As mesmas validações da tabela acima valem em cada resposta; uma resposta inválida mostra o erro e repete a pergunta, sem chamar o provedor de IA.
 - A pergunta do cargo atual oferece os atalhos "Sou estudante" e "Busco o primeiro emprego". Eles só preenchem a resposta, que continua editável.
 - A pergunta do cargo-alvo oferece "Tenho uma vaga", que abre um campo para colar o texto da vaga. O cargo-alvo continua obrigatório, e a pessoa pode remover a vaga antes de gerar.
@@ -871,20 +873,20 @@ Funcionalidade: RF-12 Painel e primeiros passos
 | Principal | Skills | Skills e evidências | RF-07, RF-08 |
 | Principal | Entrevistas | Entrevista simulada | RF-09 |
 | Principal | Portfólio | Resumos de portfólio | RF-10 |
-| Conta | Chave de IA | Configuração da chave | RF-02 |
-| Conta | Conta e dados | Exportação e exclusão | RF-11 |
+| Conta | Configurações | Perfil, Chave de IA e Conta e dados | RF-18, RF-02, RF-11, RF-17 |
 | Conta | Sair | Encerra a sessão e volta ao login | RF-01 |
 
 **Regras**
 - A ordem é a da tabela, com o grupo Conta no pé do menu. "Notificações" vem antes do Painel, separado dos outros. O logo no topo leva ao painel, e o e-mail da conta aparece no fim.
 - O item da tela atual fica destacado, também nas telas internas dele. Exemplo: gerar um roadmap destaca "Roadmap".
+- **Configurações** reúne três seções, trocadas por abas no topo da tela: Perfil (dados que alimentam o próximo roadmap), Chave de IA (configuração da chave) e Conta e dados (e-mail, avisos, exportação e exclusão). O item do menu abre no Perfil. Cada seção tem o próprio endereço, então um link leva direto a ela.
 - "Bloqueios" mostra a quantidade de bloqueios abertos; com zero, não mostra número. O valor vem do total da listagem paginada de bloqueios, sem endpoint novo e sem chamar a IA.
 - Nenhum item fica bloqueado por falta de roadmap ou de chave: a tela abre no seu estado vazio ([11 §8](./11-VISUAL-IDENTITY.md#8-estados-vazios)).
 - Um item só aparece no menu quando a tela dele existe no app.
 - O menu não aparece nas telas públicas (login, cadastro, recuperação de senha e política de privacidade).
 - Todos os itens funcionam pelo teclado, e um link "Pular para o conteúdo" vem antes do menu (RNF-17).
 - Se a contagem de bloqueios falhar, o menu aparece sem o número.
-- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Chave de IA, Conta e dados e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
+- **No celular (abaixo de 960 px):** o menu vira uma barra inferior com Painel, Roadmap, Diário, Skills e "Mais". "Mais" abre Bloqueios, Entrevistas, Portfólio, Configurações e Sair. "Notificações" vira um sino no topo da tela, com a quantidade de não lidas.
 - Na barra, a quantidade de bloqueios abertos aparece em "Mais". Nas telas que ficam dentro de "Mais", é ele que aparece destacado.
 - A barra inferior some na conversa de geração do roadmap e enquanto há uma pergunta de entrevista aberta, para dar espaço ao teclado e à resposta. Essas telas têm um botão para voltar.
 
@@ -897,6 +899,7 @@ Funcionalidade: RF-12 Painel e primeiros passos
 - CA-13.6: "Sair" encerra a sessão conforme o RF-01.
 - CA-13.7: Falha na contagem não impede o uso do menu.
 - CA-13.8: Abaixo de 960 px, a barra inferior substitui o menu lateral, e todos os itens continuam acessíveis por ela, por "Mais" ou, no caso de "Notificações", pelo sino do topo.
+- CA-13.9: Em qualquer seção de Configurações, o item "Configurações" fica destacado no menu, e a aba da seção aberta é anunciada como atual.
 
 ~~~gherkin
 # language: pt
@@ -1028,7 +1031,7 @@ Funcionalidade: RF-15 Recuperação de senha e confirmação de e-mail
 - **Tour geral:** abre sozinho na primeira vez que a pessoa entra no painel, uma única vez. Quem já tem roadmap não recebe a abertura automática.
 - O tour conta como visto quando a pessoa conclui, pula ou fecha. A data fica guardada na conta, então ele não abre de novo em outro aparelho.
 - Enquanto a pessoa não tem roadmap, o painel mostra "Fazer o tour", para rever quando quiser.
-- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Chave de IA e "Comece por aqui", que leva a conectar a chave.
+- São uma abertura e 8 passos, nesta ordem: Roadmap, Diário, Bloqueios, Skills, Entrevistas, Portfólio, Configurações (onde fica a chave de IA) e "Comece por aqui", que leva a conectar a chave.
 - **Tour da tela:** os estados vazios de Roadmap, Diário, Bloqueios, Skills, Entrevistas e Portfólio têm o botão "Como funciona", com 2 ou 3 passos sobre aquela tela. Ele nunca abre sozinho.
 - Todo passo permite avançar, voltar (menos no primeiro) e pular. As setas do teclado avançam e voltam, e Esc fecha.
 - O tour só explica: não cria dados e não chama o provedor de IA.
@@ -1077,6 +1080,7 @@ Funcionalidade: RF-16 Tour guiado
 | Fase editada | RF-04 | Sim | Não | Não | Fase atualizada |
 | Texto do portfólio copiado ou salvo | RF-10 | Sim | Não | Não | Texto copiado / Texto salvo |
 | Chave salva ou removida | RF-02 | Sim | Não | Não | Chave validada e salva / Chave salva sem verificação / Chave removida |
+| Perfil salvo | RF-18 | Sim | Não | Não | Perfil salvo |
 | Dados exportados | RF-11 | Sim | Não | Não | Preparando o arquivo…, depois Arquivo pronto |
 | Falha ao salvar ou sem conexão | Todos | Sim | Não | Não | A nota não foi salva, com "Tentar de novo" |
 | Roadmap pronto com a pessoa em outra tela | RF-03 | Sim, o mesmo "Roadmap criado" | Sim | Opcional | O seu rascunho está pronto |
@@ -1150,4 +1154,75 @@ Funcionalidade: RF-17 Notificações e toasts
     Quando a análise automática encontra uma dúvida repetida
     Então nenhuma notificação é criada
     E o bloqueio aparece na tela de Bloqueios
+~~~
+
+---
+
+## RF-18 — Perfil
+
+**Descrição:** A pessoa diz quem é hoje, e o app usa isso para começar o próximo roadmap e para saudá-la pelo nome. Telas em [11 §7.6](./11-VISUAL-IDENTITY.md#76-bloqueios-entrevistas-portfólio-conta-e-perfil).
+
+**Campos**
+| Campo | Regra |
+|---|---|
+| Nome | Até 120 caracteres |
+| Idioma dos textos da IA | Português (Brasil), inglês ou espanhol; padrão português (Brasil) |
+| Cargo hoje | Até 120 caracteres; aceita "Estudante" e "Busco o primeiro emprego" |
+| Anos de experiência | Inteiro de 0 a 50 |
+| Horas de estudo por semana | Inteiro de 1 a 60 |
+| Stack | Até 20 itens, de até 120 caracteres cada, sem repetir (maiúsculas e minúsculas contam como iguais) |
+
+**Regras**
+- Só o idioma é obrigatório, e ele já vem preenchido. Os outros campos podem ficar vazios.
+- Leitura e gravação em `GET /perfil` e `PUT /perfil`. O `PUT` grava todos os campos de uma vez e não chama o provedor de IA.
+- **Próximo roadmap:** a conversa do RF-03 começa com os dados do perfil. O que a pessoa mudar na conversa vale para aquele roadmap.
+- **Preenchimento automático:** quando um roadmap é criado, as respostas da conversa completam os campos do perfil que estão vazios. Campo preenchido nunca é trocado sozinho.
+- Mudar o perfil não altera roadmaps que já existem: cada um guarda os próprios dados.
+- O idioma vale para os textos que a IA gerar depois da mudança. A interface continua em português.
+- **Privacidade:** cargo, anos, horas, stack e idioma vão para o provedor da chave da pessoa só quando a IA é chamada. O nome nunca vai.
+- Conta criada pelo Google ou GitHub (RF-14) começa com o nome que veio de lá.
+- Sem foto no MVP: o app mostra as iniciais do nome ou, sem nome, um ícone de pessoa.
+- E-mail, avisos, exportação e exclusão ficam em Conta e dados (RF-11, RF-17), a aba ao lado em Configurações (RF-13).
+
+**Critérios de aceite**
+- CA-18.1: Salvar com dados válidos mostra o toast "Perfil salvo", e os dados continuam lá ao reabrir a tela.
+- CA-18.2: Anos fora de 0 a 50 ou horas fora de 1 a 60 mostram o erro ao lado do campo, nada é salvo e o que foi digitado continua na tela.
+- CA-18.3: Item repetido na stack ou acima de 20 não entra na lista, e a tela diz por quê.
+- CA-18.4: Com o perfil preenchido, a conversa de um novo roadmap já traz cargo, anos, horas e stack, todos editáveis.
+- CA-18.5: Mudar o perfil não altera nenhum roadmap existente.
+- CA-18.6: Criar um roadmap completa só os campos vazios do perfil.
+- CA-18.7: O nome não aparece em nenhuma chamada ao provedor de IA.
+- CA-18.8: Uma pessoa só lê e grava o próprio perfil (RNF-09).
+
+~~~gherkin
+# language: pt
+Funcionalidade: RF-18 Perfil
+
+  Contexto:
+    Dado que estou autenticada
+
+  Cenário: Salvar o perfil
+    Quando informo o nome "Ana Souza", o cargo "Dev Pleno" e 6 horas por semana
+    E salvo o perfil
+    Então vejo "Perfil salvo"
+    E o painel me saúda pelo nome "Ana Souza"
+
+  Cenário: Valor fora do limite
+    Quando informo 70 horas por semana
+    E salvo o perfil
+    Então vejo "Informe de 1 a 60 horas." ao lado do campo
+    E nada é salvo
+
+  Cenário: Próximo roadmap parte do perfil
+    Dado que o meu perfil tem o cargo "Dev Pleno" e a stack "Java"
+    Quando abro a geração de roadmap
+    Então a resposta do cargo atual já vem com "Dev Pleno"
+    E os detalhes já vêm com a stack "Java"
+    E posso mudar os dois antes de gerar
+
+  Cenário: Perfil vazio é completado pela conversa
+    Dado que o meu perfil tem o nome "Ana Souza" e mais nada
+    Quando crio um roadmap com o cargo atual "Dev Júnior" e 5 horas por semana
+    Então o meu perfil passa a ter o cargo "Dev Júnior" e 5 horas por semana
+    E o nome continua "Ana Souza"
 ~~~

@@ -45,6 +45,7 @@ O produto usa **BYOK (Bring Your Own Key)**: cada usuário configura a própria 
 | 8 | **Menu lateral**: acesso a todas as telas da área logada, com a contagem de bloqueios abertos | RF-13 |
 | 9 | **Tour guiado** no primeiro acesso e nos estados vazios | RF-16 |
 | 10 | **Notificações e toasts**, com preferências por grupo no app e no e-mail | RF-17 |
+| 11 | **Perfil**: nome, idioma dos textos da IA, cargo, experiência, horas e stack, usados para começar o próximo roadmap | RF-18 |
 
 ## 5. Fora de escopo do MVP (V2 / Backlog)
 
