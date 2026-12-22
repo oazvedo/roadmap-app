@@ -31,6 +31,17 @@ impl StatusFase {
             Self::Rejected => "rejected",
         }
     }
+
+    pub fn de_texto(texto: &str) -> Option<Self> {
+        match texto {
+            "proposed" => Some(Self::Proposed),
+            "accepted" => Some(Self::Accepted),
+            "in_progress" => Some(Self::InProgress),
+            "completed" => Some(Self::Completed),
+            "rejected" => Some(Self::Rejected),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
