@@ -160,7 +160,7 @@ Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `n
 
 ### 7.1 Estrutura
 
-- **Casca:** menu lateral de 236 px sobre o próprio Chão, sem borda, com ícone e nome; o item ativo é uma cápsula branca. Chave de IA, Conta e dados e Sair ficam no pé do menu.
+- **Casca:** menu lateral de 236 px sobre o próprio Chão, sem borda, com ícone e nome; o item ativo é uma cápsula branca. Chave de IA, Conta e dados e Sair ficam no pé do menu. Itens e comportamento no [RF-13](./02-FUNCTIONAL-SPECS.md#rf-13--navegação-e-menu-lateral).
 - **Topo da tela:** faixa Noite quando a tela tem um estado para mostrar (Painel, Roadmap, Skills, entrevista em andamento, chave salva); nas outras, só título e uma frase.
 - **Duas colunas:** conteúdo principal (3 partes) e contexto (2 partes), com 20 px entre elas. Abaixo de 960 px a lateral desce e o menu sai do lado; a navegação no celular ainda será decidida.
 
