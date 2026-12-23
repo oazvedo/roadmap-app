@@ -18,6 +18,15 @@ type PropsNotasAnteriores = {
 export function NotasAnteriores({ numeroDaPagina, aoMudarPagina, controle }: PropsNotasAnteriores) {
     const { data: pagina, isPending, isPlaceholderData, error, refetch } = useNotas(numeroDaPagina);
     const regiao = useFocoAoFecharEdicao(controle.edicao?.nota.id);
+    // Excluir a última nota de uma página a deixa além do fim.
+    const paginaQueSobrou = pagina && !isPlaceholderData && pagina.items.length === 0 && pagina.totalPages > 0 ? pagina.totalPages : undefined;
+
+    useEffect(() => {
+        if (paginaQueSobrou) {
+            aoMudarPagina(paginaQueSobrou);
+        }
+    }, [paginaQueSobrou, aoMudarPagina]);
+
     function conteudo() {
         if (isPending) {
             return <EstadoCarregando mensagem="Carregando as notas..." />;
@@ -48,7 +57,7 @@ export function NotasAnteriores({ numeroDaPagina, aoMudarPagina, controle }: Pro
     );
 }
 
-/** Ao fechar a edição, o foco volta ao "Editar" da nota; se ela mudou de página, à lista. */
+/** Ao fechar a edição, o foco volta ao "Editar" da nota; se ela sumiu, à lista. */
 function useFocoAoFecharEdicao(idEmEdicao: string | undefined) {
     const regiao = useRef<HTMLDivElement>(null);
     const anterior = useRef<string>(undefined);

@@ -1,10 +1,12 @@
-import { type FormEvent, useRef } from "react";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { CampoData } from "@/compartilhado/componentes/CampoData";
 import { CampoTextoLongo } from "@/compartilhado/componentes/CampoTextoLongo";
 import { Button } from "@/components/base/buttons/button";
 import { dataLocal, formatarData } from "../datas";
 import type { EdicaoDeNota } from "../hooks/use-edicao-de-nota";
+import { useExcluirNota } from "../hooks/use-excluir-nota";
 import { MAXIMO_CONTEUDO_NOTA } from "../validacao";
+import { ConfirmacaoDeExclusao } from "./ConfirmacaoDeExclusao";
 import { TarefasDaNota } from "./TarefasDaNota";
 
 type PropsEdicaoDaNota = {
@@ -14,6 +16,10 @@ type PropsEdicaoDaNota = {
 export function EdicaoDaNota({ controle }: PropsEdicaoDaNota) {
     const { edicao, erros, tarefasEmCurso, estaSalvando, fechar, mudar, salvar } = controle;
     const formulario = useRef<HTMLFormElement>(null);
+    const [estaConfirmando, setEstaConfirmando] = useState(false);
+    const [desistiuDeExcluir, setDesistiuDeExcluir] = useState(false);
+    const { excluir, estaExcluindo } = useExcluirNota(fechar);
+
     if (!edicao) {
         return null;
     }
@@ -23,6 +29,18 @@ export function EdicaoDaNota({ controle }: PropsEdicaoDaNota) {
         evento.preventDefault();
         if (!(await salvar())) {
             formulario.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+        }
+    }
+
+    function aoDesistirDeExcluir() {
+        setEstaConfirmando(false);
+        setDesistiuDeExcluir(true);
+    }
+
+    function aoTeclarNaConfirmacao(evento: KeyboardEvent) {
+        if (evento.key === "Escape") {
+            evento.preventDefault();
+            aoDesistirDeExcluir();
         }
     }
 
@@ -52,14 +70,30 @@ export function EdicaoDaNota({ controle }: PropsEdicaoDaNota) {
                 className="sm:max-w-60"
             />
             <TarefasDaNota consulta={tarefasEmCurso} daNota={nota.tasks} selecionadas={tarefaIds} aoMudar={(ids) => mudar({ tarefaIds: ids })} />
-            <div className="flex flex-wrap gap-2.5">
-                <Button type="submit" size="md" isLoading={estaSalvando} showTextWhileLoading>
-                    Salvar
-                </Button>
-                <Button color="secondary" size="md" onClick={fechar} isDisabled={estaSalvando}>
-                    Cancelar
-                </Button>
-            </div>
+            {estaConfirmando ? (
+                <div onKeyDown={aoTeclarNaConfirmacao} className="w-full">
+                    <ConfirmacaoDeExclusao aoExcluir={() => excluir(nota)} aoCancelar={aoDesistirDeExcluir} estaExcluindo={estaExcluindo} />
+                </div>
+            ) : (
+                <div className="flex w-full flex-wrap gap-2.5">
+                    <Button type="submit" size="md" isLoading={estaSalvando} showTextWhileLoading>
+                        Salvar
+                    </Button>
+                    <Button color="secondary" size="md" onClick={fechar} isDisabled={estaSalvando}>
+                        Cancelar
+                    </Button>
+                    <Button
+                        color="tertiary-destructive"
+                        size="md"
+                        autoFocus={desistiuDeExcluir}
+                        onClick={() => setEstaConfirmando(true)}
+                        isDisabled={estaSalvando}
+                        className="ml-auto"
+                    >
+                        Excluir
+                    </Button>
+                </div>
+            )}
         </form>
     );
 }
