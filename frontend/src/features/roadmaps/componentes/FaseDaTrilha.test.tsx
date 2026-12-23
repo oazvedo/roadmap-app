@@ -28,3 +28,16 @@ it("não anima a fase que já chegou concluída", () => {
 
     expect(screen.getByRole("article")).not.toHaveAttribute("data-entrada");
 });
+
+it.each([
+    [1, "Ver a tarefa"],
+    [2, "Ver as 2 tarefas"],
+])("com %i tarefas, oferece %s", (quantidade, rotulo) => {
+    const tasks: Fase["tasks"] = [];
+    for (let indice = 0; indice < quantidade; indice++) {
+        tasks.push({ id: `t${indice}`, title: "Estudar", type: "study", isRequired: true, status: "todo" });
+    }
+    render(<FaseDaTrilha fase={{ ...FASE, tasks }} />);
+
+    expect(screen.getByText(rotulo)).toBeInTheDocument();
+});

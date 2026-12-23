@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { guardarConversa, restaurarConversa } from "../conversa-guardada";
 import { useGerarRoadmap } from "../hooks/use-gerar-roadmap";
+import { useRolarAte } from "../hooks/use-rolar-ate";
 import { resumirDuracao } from "../resumo";
 import type { Detalhes, Roadmap } from "../tipos";
 import { DETALHES_VAZIOS, montarPedido, validarCargoAlvo, validarCargoAtual } from "../validacao";
@@ -83,7 +84,7 @@ export function ConversaRoadmap({ usuarioId, semChave }: PropsConversaRoadmap) {
 
     return (
         <section aria-label="Conversa" className="flex flex-col gap-5 rounded-[26px] bg-primary px-5 py-6.5 sm:px-7">
-            <div className="flex min-h-[430px] flex-col gap-3.5">
+            <div className="flex flex-col gap-3.5 min-[960px]:min-h-[430px]">
                 <Balao autor="ia">Qual é o seu cargo hoje? Pode contar do seu jeito.</Balao>
                 {respondeuCargoAtual && <Balao autor="pessoa">{cargoAtual}</Balao>}
                 {respondeuCargoAtual && <Balao autor="ia">E qual cargo você quer alcançar?</Balao>}
@@ -128,10 +129,12 @@ type PropsConviteDetalhes = {
 };
 
 function ConviteDetalhes({ aoCriar, aoDetalhar }: PropsConviteDetalhes) {
+    const botoes = useRolarAte<HTMLDivElement>();
+
     return (
         <Balao autor="ia">
             Quer detalhar? Experiência, horas por semana e prazo deixam as fases mais realistas.
-            <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <div ref={botoes} className="mt-3.5 flex scroll-mb-8 flex-wrap gap-2.5">
                 <Button size="md" onClick={aoCriar}>
                     Criar o roadmap agora
                 </Button>

@@ -13,6 +13,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    delete document.documentElement.dataset.interacao;
+    vi.restoreAllMocks();
     vi.useRealTimers();
 });
 
@@ -26,6 +28,19 @@ describe("ProgressoGeracao", () => {
         passar(3_500);
 
         expect(screen.getByRole("status")).toHaveTextContent("Mapeando tópicos de estudo");
+    });
+
+    it.each([
+        ["ponteiro", "smooth"],
+        ["teclado", "instant"],
+    ])("ao começar, rola até o progresso sem tirar o foco (%s)", (interacao, comportamento) => {
+        document.documentElement.dataset.interacao = interacao;
+        const rolar = vi.spyOn(Element.prototype, "scrollIntoView");
+        render(<ProgressoGeracao pronto={false} aoTerminar={vi.fn()} aoCancelar={vi.fn()} />);
+        passar(3_500);
+
+        expect(rolar).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: comportamento });
+        expect(document.body).toHaveFocus();
     });
 
     it("pronto, mostra 100% e só então termina", () => {

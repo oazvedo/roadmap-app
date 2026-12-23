@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
+import { useRolarAte } from "../hooks/use-rolar-ate";
 
 type PropsCampoResposta = {
     rotulo: string;
@@ -13,6 +14,7 @@ type PropsCampoResposta = {
 export function CampoResposta({ rotulo, exemplo, valorInicial, validar, aoResponder }: PropsCampoResposta) {
     const [resposta, setResposta] = useState(valorInicial);
     const [erro, setErro] = useState<string>();
+    const formulario = useRolarAte<HTMLFormElement>();
 
     function aoMudar(valor: string) {
         setResposta(valor);
@@ -30,7 +32,7 @@ export function CampoResposta({ rotulo, exemplo, valorInicial, validar, aoRespon
     }
 
     return (
-        <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-2 border-t border-secondary pt-5">
+        <form ref={formulario} noValidate onSubmit={aoEnviar} className="flex scroll-mb-4 flex-col gap-2 border-t border-secondary pt-5">
             <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 basis-[260px]">
                     <Input autoFocus label={rotulo} placeholder={exemplo} autoComplete="off" value={resposta} onChange={aoMudar} isInvalid={Boolean(erro)} />
