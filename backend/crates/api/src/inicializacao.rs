@@ -5,7 +5,7 @@ use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao
 use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
-use application::bloqueios::casos_de_uso::{ListarBloqueios, ResolverBloqueio};
+use application::bloqueios::casos_de_uso::{ListarBloqueios, ResolverBloqueio, ResumirBloqueios};
 use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
@@ -107,9 +107,9 @@ pub fn montar_estado_app(
         cifrador: Arc::new(CifradorChaveAesGcm::new(chave_mestra)),
     };
     let ia = montar_estado_ia(&portas_ia, clientes.testador);
+    let bloqueios_de_progresso = montar_estado_bloqueios(pool.clone(), portas_ia.configs.clone());
     let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
     let notas = montar_estado_notas(pool.clone());
-    let bloqueios_de_progresso = montar_estado_bloqueios(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -170,12 +170,14 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
     }
 }
 
-fn montar_estado_bloqueios(pool: PgPool) -> EstadoBloqueios {
+fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>) -> EstadoBloqueios {
     let repositorio: Arc<dyn RepositorioBloqueios> = Arc::new(RepositorioBloqueiosPostgres::new(pool));
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
 
     EstadoBloqueios {
         listar: Arc::new(ListarBloqueios::new(repositorio.clone())),
-        resolver: Arc::new(ResolverBloqueio::new(repositorio, Arc::new(RelogioSistema))),
+        resolver: Arc::new(ResolverBloqueio::new(repositorio.clone(), relogio.clone())),
+        resumir: Arc::new(ResumirBloqueios::new(repositorio, configs, relogio)),
     }
 }
 

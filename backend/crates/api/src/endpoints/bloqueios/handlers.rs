@@ -6,7 +6,7 @@ use domain::bloqueios::{BloqueioId, StatusBloqueio};
 use uuid::Uuid;
 
 use super::requisicoes::FiltroBloqueios;
-use super::respostas::RespostaBloqueio;
+use super::respostas::{RespostaBloqueio, RespostaResumo};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::erros::ErroApi;
 use crate::estado_app::EstadoApp;
@@ -27,6 +27,15 @@ pub async fn listar(
         .await?;
 
     Ok(Json(RespostaPaginada::montar(resultado)))
+}
+
+pub async fn resumir(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+) -> Result<Json<RespostaResumo>, ErroApi> {
+    let resumo = estado.bloqueios.resumir.executar(usuario.id).await?;
+
+    Ok(Json(resumo.into()))
 }
 
 pub async fn resolver(

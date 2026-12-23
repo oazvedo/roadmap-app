@@ -1,4 +1,4 @@
-use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, OrigemDoBloqueio};
+use application::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio, Evidencia, OrigemDoBloqueio};
 use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use async_trait::async_trait;
@@ -6,7 +6,7 @@ use domain::bloqueios::{BloqueioId, StatusBloqueio, trecho_da_nota};
 use domain::compartilhado::UsuarioId;
 use sqlx::PgPool;
 use sqlx::types::Json;
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use super::erro::converter_erro;
@@ -90,6 +90,40 @@ impl RepositorioBloqueios for RepositorioBloqueiosPostgres {
         .await
         .map_err(converter_erro)?;
         Ok(())
+    }
+
+    async fn contar(
+        &self,
+        usuario_id: UsuarioId,
+        notas_desde: Date,
+    ) -> Result<ContagensDoResumo, ErroRepositorio> {
+        // A fase atual é a primeira não concluída, e só vale se já foi aceita.
+        let linha = sqlx::query!(
+            r#"SELECT
+                (SELECT count(*) FROM blockers WHERE user_id = $1 AND status = 'open') AS "abertos!",
+                (SELECT count(*) FROM blockers WHERE user_id = $1 AND status = 'resolved')
+                    AS "resolvidos!",
+                (SELECT count(*) FROM notes WHERE user_id = $1 AND note_date >= $2) AS "notas!",
+                (SELECT CASE WHEN p.status IN ('accepted', 'in_progress')
+                        THEN (SELECT count(*) FROM tasks WHERE phase_id = p.id) END
+                 FROM roadmaps r
+                 JOIN phases p ON p.roadmap_id = r.id
+                 WHERE r.user_id = $1 AND r.status = 'active' AND p.status <> 'completed'
+                 ORDER BY p.order_index
+                 LIMIT 1) AS tarefas"#,
+            usuario_id.para_uuid(),
+            notas_desde,
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(converter_erro)?;
+
+        Ok(ContagensDoResumo {
+            abertos: linha.abertos.unsigned_abs(),
+            resolvidos: linha.resolvidos.unsigned_abs(),
+            notas_no_periodo: linha.notas.unsigned_abs(),
+            tarefas_da_fase_atual: linha.tarefas.map(i64::unsigned_abs),
+        })
     }
 }
 
