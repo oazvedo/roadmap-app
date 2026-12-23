@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from "react";
+import { CampoData } from "@/compartilhado/componentes/CampoData";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import type { Detalhes } from "../tipos";
-import { type ErrosDetalhes, validarDetalhes } from "../validacao";
+import { type ErrosDetalhes, primeiroPrazo, validarDetalhes } from "../validacao";
 
 type PropsFormularioDetalhes = {
     detalhes: Detalhes;
@@ -25,6 +26,10 @@ export function FormularioDetalhes({ detalhes, aoMudar, aoCriar, aoPular }: Prop
         };
     }
 
+    function aoMudarPrazo(prazo: string) {
+        aoMudar({ ...detalhes, prazo });
+    }
+
     function aoEnviar(evento: FormEvent) {
         evento.preventDefault();
         const encontrados = validarDetalhes(detalhes, new Date());
@@ -36,10 +41,10 @@ export function FormularioDetalhes({ detalhes, aoMudar, aoCriar, aoPular }: Prop
 
     return (
         <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-4.5 rounded-[22px] bg-secondary px-5.5 py-5">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
                 <Input autoFocus label="Anos de experiência" inputMode="numeric" placeholder="4" {...propsDoCampo("anos")} />
                 <Input label="Horas por semana" inputMode="numeric" placeholder="6" {...propsDoCampo("horas")} />
-                <Input label="Prazo" type="date" {...propsDoCampo("prazo")} />
+                <CampoData rotulo="Prazo" valor={detalhes.prazo} aoMudar={aoMudarPrazo} minimo={primeiroPrazo(new Date())} erro={erros.prazo} podeLimpar />
             </div>
             <Input label="Stack" placeholder="Java, Spring, PostgreSQL" {...propsDoCampo("stack")} />
             <Input label="Objetivos e observações" placeholder="Quero conduzir decisões técnicas do time" {...propsDoCampo("objetivos")} />

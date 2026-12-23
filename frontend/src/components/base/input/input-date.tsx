@@ -82,7 +82,7 @@ export const InputDateBase = ({
             shortcut: "pr-2.5",
         },
         md: {
-            root: cx("px-3 py-2 text-md", hasTrailingIcon && "pr-9", hasLeadingIcon && "pl-10"),
+            root: cx("h-12.5 items-center px-3.5 text-md", hasTrailingIcon && "pr-9", hasLeadingIcon && "pl-10"),
             iconLeading: "left-3 size-5",
             iconTrailing: "right-3",
             shortcut: "pr-2.5",
@@ -101,9 +101,9 @@ export const InputDateBase = ({
             ref={groupRef}
             className={({ isFocusWithin, isDisabled, isInvalid }) =>
                 cx(
-                    "group/input relative flex w-full flex-row place-content-center place-items-center rounded-lg bg-primary shadow-xs ring-1 ring-primary transition-shadow duration-100 ease-linear ring-inset",
+                    "group/input relative flex w-full flex-row place-content-center place-items-center rounded-2xl bg-primary ring-[1.5px] ring-primary ring-inset",
 
-                    isFocusWithin && !isDisabled && "ring-2 ring-brand",
+                    isFocusWithin && !isDisabled && "outline-3 outline-offset-2 outline-focus-ring",
 
                     // Disabled state styles
                     isDisabled && "cursor-not-allowed opacity-50 in-data-input-wrapper:opacity-100",
@@ -114,8 +114,8 @@ export const InputDateBase = ({
                     "group-invalid:ring-error_subtle",
 
                     // Invalid state with focus-within styles
-                    isInvalid && isFocusWithin && "ring-2 ring-error",
-                    isFocusWithin && "group-invalid:ring-2 group-invalid:ring-error",
+                    isInvalid && isFocusWithin && "ring-error",
+                    isFocusWithin && "group-invalid:ring-error",
 
                     context?.wrapperClassName,
                     wrapperClassName,
@@ -135,7 +135,7 @@ export const InputDateBase = ({
                         className={cx(
                             "rounded px-0.5 text-primary tabular-nums caret-transparent focus:bg-brand-solid focus:font-medium focus:text-white focus:outline-hidden",
                             // The placeholder segment.
-                            segment.isPlaceholder && "text-placeholder uppercase",
+                            segment.isPlaceholder && "text-placeholder",
                             // The separator "/" segment.
                             segment.type === "literal" && "text-fg-quaternary",
                         )}

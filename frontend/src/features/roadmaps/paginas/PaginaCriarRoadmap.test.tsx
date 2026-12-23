@@ -122,9 +122,11 @@ describe("PaginaCriarRoadmap", () => {
 
         await userEvent.clear(screen.getByLabelText(/^Horas por semana/));
         await userEvent.type(screen.getByLabelText(/^Horas por semana/), "6");
+        await userEvent.click(screen.getByRole("spinbutton", { name: /^dia/ }));
+        await userEvent.keyboard("31122999");
         await clicar("Criar o roadmap");
         await screen.findByText(/Seu rascunho está pronto/);
-        expect(envios[0].corpo).toEqual({ currentRole: "Dev Pleno", targetRole: "Tech Lead", weeklyHours: 6 });
+        expect(envios[0].corpo).toEqual({ currentRole: "Dev Pleno", targetRole: "Tech Lead", weeklyHours: 6, targetDate: "2999-12-31" });
     });
 
     it("depois de uma falha, tenta de novo com as mesmas respostas e a mesma chave", async () => {

@@ -101,6 +101,7 @@ Texto de interface em pt-BR, com acentos, em frases curtas e na segunda pessoa (
 | Botão destrutivo | Altura 46 px, fundo Alerta, texto branco; só na janela que confirma uma exclusão |
 | Botão desativado | Fundo Chão, texto Grafite, com o motivo escrito ao lado ou abaixo |
 | Campo | Altura 50 px, fundo branco, borda Contorno de 1,5 px, rótulo acima |
+| Campo de data | Mesmo visual do Campo: a data se digita em dia/mês/ano, e o ícone à direita abre o calendário em português. Dia escolhido em círculo Azul-tinta com texto branco, hoje em Azul-tinta com um ponto, dias fora do limite apagados. Escolher um dia fecha o calendário; o rodapé traz "Hoje", quando o dia é permitido, e "Limpar", quando o campo é opcional |
 | Campo com erro | Borda e mensagem em Alerta, com `role="alert"` e `aria-invalid` no campo |
 | Seletor de opções | Trilho `#E2E6EE` em cápsula, opção ativa branca com texto Azul-tinta |
 | Dropdown (celular) | Mesmo visual do Campo, com seta à direita; é o `<select>` nativo, com `<label>` sempre visível acima e dica opcional abaixo ([§7.7](#77-acessibilidade-no-celular-rnf-17)) |
@@ -280,6 +281,7 @@ O movimento mostra de onde a coisa veio ou o que mudou. Quanto mais rara a açã
 | Entrar no app ou sair dele | A tela inteira aparece | 400 ms |
 | Janela | O fundo escurece e a janela vai de 97% a 100% | Abre em 360 ms, fecha em 240 ms |
 | Menu "Mais" no celular | Sobe da borda de baixo e desce por ela | Abre em 480 ms, fecha em 320 ms |
+| Calendário do campo de data | Vai de 97% a 100%, a partir do campo | Abre em 300 ms, fecha em 200 ms |
 | Painel de notificações | Vai de 97% a 100%, a partir do sino | Abre em 300 ms, fecha em 200 ms |
 | Bloco que abre no lugar (tarefa, edição, ajuste de datas) | Desce 6 px a partir do botão | Abre em 320 ms, fecha na hora |
 | Mensagem de erro ou texto que troca no lugar | Só aparece | 240 ms |
