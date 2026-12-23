@@ -10,8 +10,9 @@ export type DadosCriarNota = {
 };
 
 /** Da data mais recente para a mais antiga. */
-export function listarNotas(numeroDaPagina: number): Promise<Pagina<Nota>> {
-    return clienteHttp.get<Pagina<Nota>>(`/notes?page=${numeroDaPagina}&pageSize=${TAMANHO_DA_PAGINA}`);
+export function listarNotas(numeroDaPagina: number, tarefaId?: string): Promise<Pagina<Nota>> {
+    const filtro = tarefaId ? `&taskId=${tarefaId}` : "";
+    return clienteHttp.get<Pagina<Nota>>(`/notes?page=${numeroDaPagina}&pageSize=${TAMANHO_DA_PAGINA}${filtro}`);
 }
 
 export function criarNota({ entrada, chaveIdempotencia }: DadosCriarNota): Promise<Nota> {

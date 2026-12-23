@@ -3,9 +3,22 @@ import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
 import { RoadmapVazio } from "../componentes/RoadmapVazio";
 import { TrilhaDoRoadmap } from "../componentes/TrilhaDoRoadmap";
+import { ContextoDetalheDaTarefa, type DetalheDaTarefa } from "../detalhe-da-tarefa";
 import { useEscolhaRoadmap } from "../hooks/use-roadmap";
 
-export function PaginaRoadmap() {
+type PropsPaginaRoadmap = {
+    detalheDaTarefa: DetalheDaTarefa;
+};
+
+export function PaginaRoadmap({ detalheDaTarefa }: PropsPaginaRoadmap) {
+    return (
+        <ContextoDetalheDaTarefa value={detalheDaTarefa}>
+            <ConteudoDaPagina />
+        </ContextoDetalheDaTarefa>
+    );
+}
+
+function ConteudoDaPagina() {
     const { id } = useParams();
 
     if (id) {

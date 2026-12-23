@@ -6,10 +6,10 @@ import type { Nota } from "../tipos";
 
 export const CHAVE_NOTAS = ["notas"];
 
-export function useNotas(numeroDaPagina: number) {
+export function useNotas(numeroDaPagina: number, tarefaId?: string) {
     return useQuery<Pagina<Nota>, ErroApi>({
-        queryKey: [...CHAVE_NOTAS, numeroDaPagina],
-        queryFn: () => listarNotas(numeroDaPagina),
+        queryKey: [...CHAVE_NOTAS, numeroDaPagina, tarefaId],
+        queryFn: () => listarNotas(numeroDaPagina, tarefaId),
         placeholderData: keepPreviousData,
     });
 }

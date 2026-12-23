@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { cx } from "@/utils/cx";
 import { estaEmCurso, foiAceita } from "../andamento";
 import type { Fase, Skill, StatusFase, StatusTarefa, Tarefa } from "../tipos";
+import { TarefaQueAbre } from "./TarefaQueAbre";
 import { TarefasDaFase } from "./TarefasDaFase";
 
 const NOMES_DOS_STATUS: Record<StatusFase, string> = {
@@ -104,11 +105,18 @@ function TarefasRecolhidas({ fase }: PropsTarefasRecolhidas) {
             <summary className="w-fit cursor-pointer rounded font-semibold text-brand-secondary outline-focus-ring focus-visible:outline-3 focus-visible:outline-offset-2">
                 {rotuloDasTarefas(fase.tasks.length)}
             </summary>
-            <ul data-entrada="bloco" className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-primary">
+            <ul data-entrada="bloco" className="mt-2 flex list-disc flex-col pl-5 text-primary">
                 {fase.tasks.map((tarefa) => (
                     <li key={tarefa.id}>
-                        {tarefa.title}
-                        <span className="text-tertiary">{complementoDaTarefa(tarefa)}</span>
+                        <TarefaQueAbre
+                            tarefaId={tarefa.id}
+                            titulo={
+                                <>
+                                    {tarefa.title}
+                                    <span className="text-tertiary">{complementoDaTarefa(tarefa)}</span>
+                                </>
+                            }
+                        />
                     </li>
                 ))}
             </ul>
