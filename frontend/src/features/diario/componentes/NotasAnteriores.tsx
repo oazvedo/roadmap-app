@@ -1,64 +1,95 @@
-import type { Pagina } from "@/compartilhado/api/pagina";
+import { useEffect, useRef } from "react";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
-import { formatarData } from "../datas";
+import type { EdicaoDeNota } from "../hooks/use-edicao-de-nota";
 import { useNotas } from "../hooks/use-notas";
 import type { Nota } from "../tipos";
 import { DiarioVazio } from "./DiarioVazio";
+import { EdicaoDaNota } from "./EdicaoDaNota";
+import { ItemDaNota } from "./ItemDaNota";
 import { PaginasDasNotas } from "./PaginasDasNotas";
 
 type PropsNotasAnteriores = {
     numeroDaPagina: number;
     aoMudarPagina: (numeroDaPagina: number) => void;
+    controle: EdicaoDeNota;
 };
 
-export function NotasAnteriores({ numeroDaPagina, aoMudarPagina }: PropsNotasAnteriores) {
+export function NotasAnteriores({ numeroDaPagina, aoMudarPagina, controle }: PropsNotasAnteriores) {
     const { data: pagina, isPending, isPlaceholderData, error, refetch } = useNotas(numeroDaPagina);
+    const regiao = useFocoAoFecharEdicao(controle.edicao?.nota.id);
+    function conteudo() {
+        if (isPending) {
+            return <EstadoCarregando mensagem="Carregando as notas..." />;
+        }
+        if (!pagina) {
+            return <EstadoErro titulo="Não foi possível carregar as notas" mensagem={error?.message ?? ""} aoTentarNovamente={() => refetch()} />;
+        }
+        if (pagina.totalItems === 0 && !controle.edicao) {
+            return <DiarioVazio />;
+        }
+        return null;
+    }
 
-    if (isPending) {
-        return <EstadoCarregando mensagem="Carregando as notas..." />;
+    const aviso = conteudo();
+    // A nota em edição aparece mesmo que a lista tenha mudado de página ou falhado.
+    const notas = [...(pagina?.items ?? [])];
+    const emEdicao = controle.edicao?.nota;
+    if (emEdicao && !notas.some((nota) => nota.id === emEdicao.id)) {
+        notas.unshift(emEdicao);
     }
-    if (!pagina) {
-        return <EstadoErro titulo="Não foi possível carregar as notas" mensagem={error?.message ?? ""} aoTentarNovamente={() => refetch()} />;
-    }
-    if (pagina.totalItems === 0) {
-        return <DiarioVazio />;
-    }
-    return <ListaNotas pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={aoMudarPagina} />;
+
+    return (
+        <div ref={regiao} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+            {aviso}
+            {notas.length > 0 && <ListaNotas notas={notas} estaTrocando={isPlaceholderData} controle={controle} />}
+            {pagina && <PaginasDasNotas pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={aoMudarPagina} />}
+        </div>
+    );
+}
+
+/** Ao fechar a edição, o foco volta ao "Editar" da nota; se ela mudou de página, à lista. */
+function useFocoAoFecharEdicao(idEmEdicao: string | undefined) {
+    const regiao = useRef<HTMLDivElement>(null);
+    const anterior = useRef<string>(undefined);
+
+    useEffect(() => {
+        const fechada = anterior.current;
+        anterior.current = idEmEdicao;
+        // Quem já está em outro campo não é interrompido.
+        if (!fechada || idEmEdicao || document.activeElement !== document.body) {
+            return;
+        }
+        const botao = regiao.current?.querySelector<HTMLElement>(`[data-editar="${fechada}"]`);
+        (botao ?? regiao.current)?.focus();
+    }, [idEmEdicao]);
+
+    return regiao;
 }
 
 type PropsListaNotas = {
-    pagina: Pagina<Nota>;
+    notas: Nota[];
     estaTrocando: boolean;
-    aoMudarPagina: (numeroDaPagina: number) => void;
+    controle: EdicaoDeNota;
 };
 
-function ListaNotas({ pagina, estaTrocando, aoMudarPagina }: PropsListaNotas) {
+function ListaNotas({ notas, estaTrocando, controle }: PropsListaNotas) {
     return (
         <section aria-labelledby="notas-anteriores" aria-busy={estaTrocando} className="flex flex-col gap-3">
             <h2 id="notas-anteriores" className="px-2 font-display text-cartao font-bold text-primary">
                 Notas anteriores
             </h2>
             <ul className="flex flex-col gap-3">
-                {pagina.items.map((nota) => (
-                    <li key={nota.id} className="flex flex-col gap-2 rounded-[26px] bg-primary px-7 py-5">
-                        <time dateTime={nota.noteDate} className="text-sm font-semibold text-tertiary">
-                            {formatarData(nota.noteDate)}
-                        </time>
-                        <p className="text-md wrap-anywhere whitespace-pre-wrap text-primary">{nota.content}</p>
-                        {nota.tasks.length > 0 && (
-                            <ul aria-label="Tarefas desta nota" className="flex flex-wrap gap-1.5">
-                                {nota.tasks.map((tarefa) => (
-                                    <li key={tarefa.id} className="rounded-xl bg-secondary px-3 py-1 text-sm wrap-anywhere text-secondary">
-                                        {tarefa.title}
-                                    </li>
-                                ))}
-                            </ul>
+                {notas.map((nota) => (
+                    <li key={nota.id} className="rounded-[26px] bg-primary px-7 py-5">
+                        {controle.edicao?.nota.id === nota.id ? (
+                            <EdicaoDaNota controle={controle} />
+                        ) : (
+                            <ItemDaNota nota={nota} estaBloqueada={controle.temMudancas} aoEditar={controle.abrir} />
                         )}
                     </li>
                 ))}
             </ul>
-            <PaginasDasNotas pagina={pagina} estaTrocando={estaTrocando} aoMudarPagina={aoMudarPagina} />
         </section>
     );
 }
