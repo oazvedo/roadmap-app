@@ -16,6 +16,14 @@ impl RequisicaoPagina {
         Ok(Self { pagina, tamanho })
     }
 
+    /// Para a consulta que só pode achar um item.
+    pub fn primeiro() -> Self {
+        Self {
+            pagina: 1,
+            tamanho: 1,
+        }
+    }
+
     pub fn pagina(self) -> u32 {
         self.pagina
     }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.severity AS severidade, b.status, b.summary AS resumo,\n                b.task_id AS tarefa_id, b.skill_id,\n                COALESCE(t.title, s.name) AS \"nome_da_origem!\",\n                b.suggestions AS \"sugestoes: Json<Vec<String>>\",\n                b.detected_at AS detectado_em, b.resolved_at AS resolvido_em\n             FROM blockers b\n             LEFT JOIN tasks t ON t.id = b.task_id\n             LEFT JOIN skills s ON s.id = b.skill_id\n             WHERE b.user_id = $1 AND b.status = $2\n             ORDER BY\n                CASE WHEN b.status = 'open' THEN\n                    CASE b.severity WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END\n                END DESC,\n                COALESCE(b.resolved_at, b.detected_at) DESC,\n                b.id DESC\n             LIMIT $3 OFFSET $4",
+  "query": "SELECT b.id, b.severity AS severidade, b.status, b.summary AS resumo,\n                b.task_id AS tarefa_id, b.skill_id,\n                COALESCE(t.title, s.name) AS \"nome_da_origem!\",\n                b.suggestions AS \"sugestoes: Json<Vec<String>>\",\n                b.detected_at AS detectado_em, b.resolved_at AS resolvido_em\n             FROM blockers b\n             LEFT JOIN tasks t ON t.id = b.task_id\n             LEFT JOIN skills s ON s.id = b.skill_id\n             WHERE b.user_id = $1\n                AND ($2::text IS NULL OR b.status = $2)\n                AND ($3::uuid IS NULL OR b.id = $3)\n             ORDER BY\n                CASE WHEN b.status = 'open' THEN\n                    CASE b.severity WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END\n                END DESC,\n                COALESCE(b.resolved_at, b.detected_at) DESC,\n                b.id DESC\n             LIMIT $4 OFFSET $5",
   "describe": {
     "columns": [
       {
@@ -113,6 +113,7 @@
       "Left": [
         "Uuid",
         "Text",
+        "Uuid",
         "Int8",
         "Int8"
       ]
@@ -130,5 +131,5 @@
       true
     ]
   },
-  "hash": "543e2880d0622dc7d46631413699dcc54533e0443df3e6ed9f2fd5b41a8b11fd"
+  "hash": "1f74dce381caacceaf999c47d75a55b638c2ecd1f8aef634acb9b3a2bee34e6e"
 }

@@ -90,6 +90,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
         ErroAplicacao::NotaNaoEncontrada => (StatusCode::NOT_FOUND, "note_not_found"),
+        ErroAplicacao::BloqueioNaoEncontrado => (StatusCode::NOT_FOUND, "blocker_not_found"),
         ErroAplicacao::Trilha(erro) => descrever_trilha(erro),
         ErroAplicacao::FaseMudou => (StatusCode::CONFLICT, "phase_changed"),
         ErroAplicacao::OutroRoadmapAtivo => (StatusCode::CONFLICT, "active_roadmap_exists"),

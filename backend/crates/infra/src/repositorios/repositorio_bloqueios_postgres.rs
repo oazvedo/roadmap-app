@@ -2,7 +2,7 @@ use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, OrigemDoBloqu
 use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use async_trait::async_trait;
-use domain::bloqueios::{StatusBloqueio, trecho_da_nota};
+use domain::bloqueios::{BloqueioId, StatusBloqueio, trecho_da_nota};
 use domain::compartilhado::UsuarioId;
 use sqlx::PgPool;
 use sqlx::types::Json;
@@ -51,7 +51,56 @@ impl RepositorioBloqueios for RepositorioBloqueiosPostgres {
         .await
         .map_err(converter_erro)?;
 
-        let linhas = sqlx::query_as!(
+        let linhas = self.consultar(usuario_id, (Some(status), None), pagina).await?;
+
+        Ok(ResultadoPaginado {
+            itens: self.completar_com_evidencias(usuario_id, linhas).await?,
+            requisicao: pagina,
+            total_de_itens: total.unsigned_abs(),
+        })
+    }
+
+    async fn buscar(
+        &self,
+        usuario_id: UsuarioId,
+        bloqueio_id: BloqueioId,
+    ) -> Result<Option<DetalhesBloqueio>, ErroRepositorio> {
+        let primeira = RequisicaoPagina::primeiro();
+        let linhas = self
+            .consultar(usuario_id, (None, Some(bloqueio_id)), primeira)
+            .await?;
+        let mut bloqueios = self.completar_com_evidencias(usuario_id, linhas).await?;
+        Ok(bloqueios.pop())
+    }
+
+    async fn resolver(
+        &self,
+        usuario_id: UsuarioId,
+        bloqueio_id: BloqueioId,
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio> {
+        sqlx::query!(
+            "UPDATE blockers SET status = 'resolved', resolved_at = $3
+             WHERE id = $1 AND user_id = $2 AND status = 'open'",
+            bloqueio_id.para_uuid(),
+            usuario_id.para_uuid(),
+            agora,
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(converter_erro)?;
+        Ok(())
+    }
+}
+
+impl RepositorioBloqueiosPostgres {
+    async fn consultar(
+        &self,
+        usuario_id: UsuarioId,
+        (status, bloqueio_id): (Option<StatusBloqueio>, Option<BloqueioId>),
+        pagina: RequisicaoPagina,
+    ) -> Result<Vec<LinhaBloqueio>, ErroRepositorio> {
+        sqlx::query_as!(
             LinhaBloqueio,
             r#"SELECT b.id, b.severity AS severidade, b.status, b.summary AS resumo,
                 b.task_id AS tarefa_id, b.skill_id,
@@ -61,32 +110,27 @@ impl RepositorioBloqueios for RepositorioBloqueiosPostgres {
              FROM blockers b
              LEFT JOIN tasks t ON t.id = b.task_id
              LEFT JOIN skills s ON s.id = b.skill_id
-             WHERE b.user_id = $1 AND b.status = $2
+             WHERE b.user_id = $1
+                AND ($2::text IS NULL OR b.status = $2)
+                AND ($3::uuid IS NULL OR b.id = $3)
              ORDER BY
                 CASE WHEN b.status = 'open' THEN
                     CASE b.severity WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END
                 END DESC,
                 COALESCE(b.resolved_at, b.detected_at) DESC,
                 b.id DESC
-             LIMIT $3 OFFSET $4"#,
+             LIMIT $4 OFFSET $5"#,
             usuario_id.para_uuid(),
-            status.como_texto(),
+            status.map(StatusBloqueio::como_texto),
+            bloqueio_id.map(BloqueioId::para_uuid),
             i64::from(pagina.tamanho()),
             pagina.deslocamento(),
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(converter_erro)?;
-
-        Ok(ResultadoPaginado {
-            itens: self.completar_com_evidencias(usuario_id, linhas).await?,
-            requisicao: pagina,
-            total_de_itens: total.unsigned_abs(),
-        })
+        .map_err(converter_erro)
     }
-}
 
-impl RepositorioBloqueiosPostgres {
     /// A nota excluída depois da análise some das evidências.
     async fn completar_com_evidencias(
         &self,

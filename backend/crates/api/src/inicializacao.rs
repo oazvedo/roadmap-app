@@ -5,7 +5,7 @@ use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao
 use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
-use application::bloqueios::casos_de_uso::ListarBloqueios;
+use application::bloqueios::casos_de_uso::{ListarBloqueios, ResolverBloqueio};
 use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
@@ -174,7 +174,8 @@ fn montar_estado_bloqueios(pool: PgPool) -> EstadoBloqueios {
     let repositorio: Arc<dyn RepositorioBloqueios> = Arc::new(RepositorioBloqueiosPostgres::new(pool));
 
     EstadoBloqueios {
-        listar: Arc::new(ListarBloqueios::new(repositorio)),
+        listar: Arc::new(ListarBloqueios::new(repositorio.clone())),
+        resolver: Arc::new(ResolverBloqueio::new(repositorio, Arc::new(RelogioSistema))),
     }
 }
 
