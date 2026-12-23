@@ -4,6 +4,9 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import { limparToasts } from "@/compartilhado/toasts/fila-toasts";
 import { servidorMsw } from "./servidor-msw";
 
+// O jsdom nao implementa a rolagem.
+Element.prototype.scrollIntoView = function () {};
+
 beforeAll(() => servidorMsw.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {

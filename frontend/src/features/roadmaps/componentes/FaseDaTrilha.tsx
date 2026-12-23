@@ -102,7 +102,7 @@ function TarefasRecolhidas({ fase }: PropsTarefasRecolhidas) {
     return (
         <details>
             <summary className="w-fit cursor-pointer rounded font-semibold text-brand-secondary outline-focus-ring focus-visible:outline-3 focus-visible:outline-offset-2">
-                Ver as {fase.tasks.length} tarefas
+                {rotuloDasTarefas(fase.tasks.length)}
             </summary>
             <ul data-entrada="bloco" className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-primary">
                 {fase.tasks.map((tarefa) => (
@@ -114,6 +114,10 @@ function TarefasRecolhidas({ fase }: PropsTarefasRecolhidas) {
             </ul>
         </details>
     );
+}
+
+function rotuloDasTarefas(quantidade: number): string {
+    return quantidade === 1 ? "Ver a tarefa" : `Ver as ${quantidade} tarefas`;
 }
 
 function complementoDaTarefa(tarefa: Tarefa): string {

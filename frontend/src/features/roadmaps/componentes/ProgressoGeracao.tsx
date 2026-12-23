@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useMovimentoReduzido } from "@/compartilhado/movimento/use-movimento-reduzido";
 import { Button } from "@/components/base/buttons/button";
+import { useRolarAte } from "../hooks/use-rolar-ate";
 import { useTempoDecorrido } from "../hooks/use-tempo-decorrido";
 import { ETAPAS, calcularProgresso } from "../progresso";
 import { AnelPorcentagem } from "./AnelPorcentagem";
@@ -18,6 +19,7 @@ export function ProgressoGeracao({ pronto, aoTerminar, aoCancelar }: PropsProgre
     const movimentoReduzido = useMovimentoReduzido();
     const decorrido = useTempoDecorrido(pronto);
     const progresso = calcularProgresso(decorrido, { pronto, movimentoReduzido });
+    const cartao = useRolarAte<HTMLDivElement>();
 
     useEffect(() => {
         if (!pronto) {
@@ -28,7 +30,11 @@ export function ProgressoGeracao({ pronto, aoTerminar, aoCancelar }: PropsProgre
     }, [pronto, aoTerminar]);
 
     return (
-        <div data-entrada="resposta" className="flex flex-col items-start gap-3.5 rounded-[22px] bg-secondary px-5.5 py-5 text-md text-primary">
+        <div
+            ref={cartao}
+            data-entrada="resposta"
+            className="flex scroll-mb-4 flex-col items-start gap-3.5 rounded-[22px] bg-secondary px-5.5 py-5 text-md text-primary"
+        >
             <div className="flex w-full items-center justify-between gap-4">
                 <strong className="font-semibold">Montando o seu roadmap</strong>
                 <AnelPorcentagem porcentagem={progresso.porcentagem} />
