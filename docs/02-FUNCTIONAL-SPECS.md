@@ -493,8 +493,8 @@ Funcionalidade: RF-05 Notas diárias vinculadas a tarefas
 **Descrição:** A IA cruza as notas diárias com as tarefas e skills do roadmap para identificar onde o usuário está travado e sugerir próximos passos.
 
 **Regras**
-- Análise disparada manualmente ("Analisar progresso") ou automaticamente 1x por dia se houver notas novas (configurável).
-- Usa notas dos últimos 14 dias (configurável) + tarefas/skills da fase atual.
+- Análise disparada manualmente ("Analisar progresso"). A análise automática, 1x por dia quando há notas novas, fica para quando houver configurações para ligá-la (RF-11/RF-18).
+- Usa notas dos últimos 14 dias (período fixo por enquanto) + tarefas/skills da fase atual.
 - Sinais de bloqueio: menções repetidas de dificuldade na mesma tarefa/skill; tarefa `in_progress` sem avanço há ≥ 7 dias; notas com dúvidas não resolvidas.
 - Saída estruturada: lista de bloqueios com `task_id`/`skill_id`, severidade (`low`|`medium`|`high`), evidências (trechos/IDs de notas) e sugestões.
 - Sem notas suficientes (< 3 notas no período) → informar que faltam dados, sem chamar o LLM.
