@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { ContextoDetalheDaTarefa } from "../detalhe-da-tarefa";
 import type { StatusTarefa } from "../tipos";
 import { TarefasDaFase } from "./TarefasDaFase";
 
@@ -25,5 +26,24 @@ describe("TarefasDaFase (RF-04)", () => {
             ["Ler", "skipped"],
             ["Escrever", "todo"],
         ]);
+    });
+
+    it("o título abre e fecha o detalhe da tarefa pelo teclado, sem marcar (CA-05.2)", async () => {
+        const aoMudar = vi.fn();
+        render(
+            <ContextoDetalheDaTarefa value={(tarefaId) => <p>Notas de {tarefaId}</p>}>
+                <TarefasDaFase tarefas={[tarefa("Ler", "todo")]} aoMudar={aoMudar} />
+            </ContextoDetalheDaTarefa>,
+        );
+        const titulo = screen.getByRole("button", { name: "Ler" });
+
+        titulo.focus();
+        await userEvent.keyboard("{Enter}");
+        expect(screen.getByText("Notas de Ler")).toBeInTheDocument();
+        expect(titulo).toHaveAttribute("aria-expanded", "true");
+
+        await userEvent.keyboard("{Enter}");
+        expect(screen.queryByText("Notas de Ler")).not.toBeInTheDocument();
+        expect(aoMudar).not.toHaveBeenCalled();
     });
 });

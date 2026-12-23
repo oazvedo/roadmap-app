@@ -50,8 +50,8 @@ function renderizar(endereco = "/roadmap") {
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[endereco]}>
                 <Routes>
-                    <Route path="/roadmap" element={<PaginaRoadmap />} />
-                    <Route path="/roadmap/:id" element={<PaginaRoadmap />} />
+                    <Route path="/roadmap" element={<PaginaRoadmap detalheDaTarefa={() => null} />} />
+                    <Route path="/roadmap/:id" element={<PaginaRoadmap detalheDaTarefa={() => null} />} />
                 </Routes>
             </MemoryRouter>
         </QueryClientProvider>,

@@ -2,7 +2,7 @@ import { Outlet, type RouteObject } from "react-router";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaChaveIa } from "@/features/chave-ia";
-import { PaginaDiario } from "@/features/diario";
+import { NotasDaTarefa, PaginaDiario } from "@/features/diario";
 import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
 import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
@@ -14,6 +14,10 @@ import { ContextoMovimento, useMovimentoDaNavegacao } from "./movimento/moviment
 
 const TELA_ENTRAR: DadosTelaPublica = { tituloDaFaixa: "Do cargo de hoje ao cargo que você quer", jaComecou: true };
 const TELA_CADASTRO: DadosTelaPublica = { tituloDaFaixa: "Comece pelo cargo que você quer", jaComecou: false };
+
+function mostrarNotasDaTarefa(tarefaId: string) {
+    return <NotasDaTarefa tarefaId={tarefaId} />;
+}
 
 const rotasDoApp: RouteObject[] = [
     {
@@ -36,9 +40,9 @@ const rotasDoApp: RouteObject[] = [
                 element: <LayoutApp />,
                 children: [
                     { path: "/", element: <PaginaInicialComConvite /> },
-                    { path: "/roadmap", element: <PaginaRoadmap /> },
+                    { path: "/roadmap", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
                     { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
-                    { path: "/roadmap/:id", element: <PaginaRoadmap /> },
+                    { path: "/roadmap/:id", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
                     { path: "/diario", element: <PaginaDiario /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],

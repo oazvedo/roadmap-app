@@ -3,6 +3,7 @@ import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { cx } from "@/utils/cx";
 import { estaAberta, resumirTarefas } from "../andamento";
 import type { StatusTarefa, Tarefa } from "../tipos";
+import { TarefaQueAbre } from "./TarefaQueAbre";
 
 type PropsTarefasDaFase = {
     tarefas: Tarefa[];
@@ -67,34 +68,38 @@ function LinhaDaTarefa({ tarefa, aoMudar }: PropsLinhaDaTarefa) {
         aoMudar(foiDispensada ? "todo" : "skipped");
     }
 
+    const idDoTitulo = `tarefa-${tarefa.id}`;
+    const caixa = (
+        <Checkbox
+            size="md"
+            aria-labelledby={idDoTitulo}
+            className="min-h-11 min-w-11 cursor-pointer items-center justify-center"
+            isSelected={tarefa.status === "done"}
+            onChange={aoMarcar}
+        />
+    );
+    const titulo = (
+        <>
+            <span className={cx("transition-colors duration-[220ms]", foiDispensada ? "text-tertiary line-through" : "text-primary")}>{tarefa.title}</span>
+            {!tarefa.isRequired && <span className="text-tertiary"> (opcional)</span>}
+            {foiDispensada && <span className="text-tertiary"> (dispensada)</span>}
+        </>
+    );
+    const botaoDeDispensa = tarefa.status !== "done" && (
+        <Button
+            color="tertiary"
+            size="md"
+            className="ml-10 sm:-mr-4 sm:ml-0"
+            aria-label={`${foiDispensada ? "Retomar" : "Dispensar"}: ${tarefa.title}`}
+            onClick={aoDispensarOuRetomar}
+        >
+            {foiDispensada ? "Retomar" : "Dispensar"}
+        </Button>
+    );
+
     return (
-        <li className="flex flex-col pb-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-0">
-            <Checkbox
-                size="md"
-                className="min-h-11 flex-1 cursor-pointer py-2.5"
-                isSelected={tarefa.status === "done"}
-                onChange={aoMarcar}
-                label={
-                    <>
-                        <span className={cx("transition-colors duration-[220ms]", foiDispensada ? "text-tertiary line-through" : "text-primary")}>
-                            {tarefa.title}
-                        </span>
-                        {!tarefa.isRequired && <span className="text-tertiary"> (opcional)</span>}
-                        {foiDispensada && <span className="text-tertiary"> (dispensada)</span>}
-                    </>
-                }
-            />
-            {tarefa.status !== "done" && (
-                <Button
-                    color="tertiary"
-                    size="md"
-                    className="-mt-1.5 ml-2.5 self-start sm:mt-0 sm:-mr-4 sm:ml-0 sm:self-auto"
-                    aria-label={`${foiDispensada ? "Retomar" : "Dispensar"}: ${tarefa.title}`}
-                    onClick={aoDispensarOuRetomar}
-                >
-                    {foiDispensada ? "Retomar" : "Dispensar"}
-                </Button>
-            )}
+        <li className="flex flex-col">
+            <TarefaQueAbre tarefaId={tarefa.id} idDoTitulo={idDoTitulo} antes={caixa} titulo={titulo} depois={botaoDeDispensa} />
         </li>
     );
 }

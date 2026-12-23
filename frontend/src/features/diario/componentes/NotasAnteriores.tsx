@@ -1,11 +1,11 @@
 import type { Pagina } from "@/compartilhado/api/pagina";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
-import { Button } from "@/components/base/buttons/button";
 import { formatarData } from "../datas";
 import { useNotas } from "../hooks/use-notas";
 import type { Nota } from "../tipos";
 import { DiarioVazio } from "./DiarioVazio";
+import { PaginasDasNotas } from "./PaginasDasNotas";
 
 type PropsNotasAnteriores = {
     numeroDaPagina: number;
@@ -58,24 +58,7 @@ function ListaNotas({ pagina, estaTrocando, aoMudarPagina }: PropsListaNotas) {
                     </li>
                 ))}
             </ul>
-            {pagina.totalPages > 1 && (
-                <nav aria-label="Páginas das notas" className="flex flex-wrap items-center justify-between gap-2.5">
-                    <Button color="secondary" size="md" isDisabled={estaTrocando || pagina.page <= 1} onClick={() => aoMudarPagina(pagina.page - 1)}>
-                        Anterior
-                    </Button>
-                    <span className="text-sm text-tertiary">
-                        Página {pagina.page} de {pagina.totalPages}
-                    </span>
-                    <Button
-                        color="secondary"
-                        size="md"
-                        isDisabled={estaTrocando || pagina.page >= pagina.totalPages}
-                        onClick={() => aoMudarPagina(pagina.page + 1)}
-                    >
-                        Próxima
-                    </Button>
-                </nav>
-            )}
+            <PaginasDasNotas pagina={pagina} estaTrocando={estaTrocando} aoMudarPagina={aoMudarPagina} />
         </section>
     );
 }
