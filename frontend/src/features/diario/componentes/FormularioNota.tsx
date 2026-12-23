@@ -6,10 +6,12 @@ import { Button } from "@/components/base/buttons/button";
 import { HintText } from "@/components/base/input/hint-text";
 import { InputBase } from "@/components/base/input/input";
 import { Label } from "@/components/base/input/label";
+import { useTarefasEmCurso } from "@/features/roadmaps";
 import { dataLocal } from "../datas";
 import { useCriarNota } from "../hooks/use-criar-nota";
 import type { EntradaNota } from "../tipos";
 import { type ErrosNota, MAXIMO_CONTEUDO_NOTA, validarNota } from "../validacao";
+import { TarefasDaNota } from "./TarefasDaNota";
 
 type PropsFormularioNota = {
     aoSalvar: () => void;
@@ -20,7 +22,9 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
     const [conteudo, setConteudo] = useState("");
     // Sem escolha, vale o dia de hoje, mesmo que ele vire com a tela aberta.
     const [dataEscolhida, setDataEscolhida] = useState<string>();
+    const [selecionadas, setSelecionadas] = useState<string[]>([]);
     const [erros, setErros] = useState<ErrosNota>({});
+    const tarefasEmCurso = useTarefasEmCurso();
     const { salvar, estaSalvando } = useCriarNota(aoCriar);
     const hoje = dataLocal(new Date());
     const data = dataEscolhida ?? hoje;
@@ -29,7 +33,19 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
         // O que foi escrito depois do envio fica na tela.
         setConteudo((atual) => (atual.trim() === salva.content ? "" : atual));
         setDataEscolhida((atual) => (atual === salva.noteDate ? undefined : atual));
+        setSelecionadas((atuais) => (marcadasNaLista(atuais).join() === salva.taskIds.join() ? [] : atuais));
         aoSalvar();
+    }
+
+    // Na ordem da lista, e sem o que deixou de ser oferecido.
+    function marcadasNaLista(marcadas: string[]): string[] {
+        const ids: string[] = [];
+        for (const tarefa of tarefasEmCurso.tarefas ?? []) {
+            if (marcadas.includes(tarefa.id)) {
+                ids.push(tarefa.id);
+            }
+        }
+        return ids;
     }
 
     function aoEnviar(evento: FormEvent) {
@@ -37,7 +53,7 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
         if (estaSalvando) {
             return;
         }
-        const entrada = { content: conteudo.trim(), noteDate: data };
+        const entrada = { content: conteudo.trim(), noteDate: data, taskIds: marcadasNaLista(selecionadas) };
         const encontrados = validarNota(entrada, dataLocal(new Date()));
         flushSync(() => setErros(encontrados));
         if (Object.keys(encontrados).length === 0) {
@@ -61,6 +77,7 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
                 <InputBase type="date" max={hoje} />
                 {erros.data && <HintText isInvalid>{erros.data}</HintText>}
             </TextField>
+            <TarefasDaNota consulta={tarefasEmCurso} selecionadas={selecionadas} aoMudar={setSelecionadas} />
             <Button type="submit" size="md" isLoading={estaSalvando} showTextWhileLoading>
                 Salvar nota
             </Button>

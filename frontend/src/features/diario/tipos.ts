@@ -8,4 +8,4 @@ export type Nota = {
     updatedAt: string;
 };
 
-export type EntradaNota = Pick<Nota, "content" | "noteDate">;
+export type EntradaNota = Pick<Nota, "content" | "noteDate"> & { taskIds: string[] };

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
 import { fecharToast, mostrarToast } from "@/compartilhado/toasts/fila-toasts";
+import { CHAVE_ROADMAPS } from "@/features/roadmaps";
 import { type DadosCriarNota, criarNota } from "../api/notas-api";
 import type { EntradaNota, Nota } from "../tipos";
 import { CHAVE_NOTAS } from "./use-notas";
@@ -22,7 +23,12 @@ export function useCriarNota(aoCriar: (entrada: EntradaNota) => void) {
     }
 
     function aoFalhar(erro: ErroApi, dados: DadosCriarNota) {
-        const acao = { texto: "Tentar de novo", aoAcionar: () => mutacao.mutate(dados) };
+        let acao: { texto: string; aoAcionar: () => void } | undefined = { texto: "Tentar de novo", aoAcionar: () => mutacao.mutate(dados) };
+        // A tarefa saiu do roadmap: repetir falharia de novo, e a lista precisa se atualizar.
+        if (erro.codigo === "task_not_found") {
+            queryClient.invalidateQueries({ queryKey: CHAVE_ROADMAPS });
+            acao = undefined;
+        }
         avisoDaFalha.current = mostrarToast({ tipo: "erro", titulo: "A nota não foi salva", detalhe: erro.message, acao });
     }
 
@@ -41,5 +47,5 @@ export function useCriarNota(aoCriar: (entrada: EntradaNota) => void) {
 }
 
 function saoIguais(uma: EntradaNota, outra: EntradaNota): boolean {
-    return uma.content === outra.content && uma.noteDate === outra.noteDate;
+    return uma.content === outra.content && uma.noteDate === outra.noteDate && uma.taskIds.join() === outra.taskIds.join();
 }

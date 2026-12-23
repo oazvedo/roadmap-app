@@ -14,7 +14,18 @@ const NOTA = { id: "n1", content: "Fiz a primeira 1:1", noteDate: "2026-03-05", 
 
 type Envio = { chave: string | null; corpo: unknown };
 
+const TAREFA = { id: "t1", title: "Conduzir 1:1 com o time", type: "practice", isRequired: true, status: "todo" };
+
+function comRoadmap(...tasks: object[]) {
+    const fase = { id: "f1", status: "accepted", tasks };
+    servidorMsw.use(
+        http.get(`${API}/roadmaps`, () => HttpResponse.json({ items: [{ id: "r1", status: "active" }], totalPages: 1 })),
+        http.get(`${API}/roadmaps/r1`, () => HttpResponse.json({ id: "r1", status: "active", phases: [fase] })),
+    );
+}
+
 function comNotas(items: object[], totalPages = 1) {
+    comRoadmap();
     servidorMsw.use(
         http.get(`${API}/notes`, ({ request }) => {
             const page = Number(new URL(request.url).searchParams.get("page"));
@@ -114,7 +125,7 @@ describe("página do diário", () => {
 
         expect(await screen.findByText("Nota salva")).toBeInTheDocument();
         expect(campoNota()).toHaveValue("");
-        expect(envios[0].corpo).toEqual({ content: "Estudei filas", noteDate: dataLocal(new Date()) });
+        expect(envios[0].corpo).toEqual({ content: "Estudei filas", noteDate: dataLocal(new Date()), taskIds: [] });
         expect(envios[0].chave).toMatch(/^[0-9a-f-]{36}$/);
     });
 
@@ -150,5 +161,53 @@ describe("página do diário", () => {
         expect(await screen.findByText("Nota salva")).toBeInTheDocument();
         expect(campoNota()).toHaveValue("Primeira e mais");
         expect(envios[1]).toEqual(envios[0]);
+    });
+
+    it("liga a nota a tarefas em andamento e as mostra nas notas anteriores (CA-05.2)", async () => {
+        comNotas([{ ...NOTA, tasks: [{ id: "t9", title: "Ler sobre feedback" }] }]);
+        comRoadmap(TAREFA, { ...TAREFA, id: "t2", title: "Tarefa pronta", status: "done" });
+        const envios = receberNotas();
+        renderizar();
+        expect(await screen.findByText("Ler sobre feedback")).toBeInTheDocument();
+        const caixa = await screen.findByRole("checkbox", { name: TAREFA.title });
+        expect(screen.queryByRole("checkbox", { name: "Tarefa pronta" })).not.toBeInTheDocument();
+
+        await userEvent.type(campoNota(), "Fiz a 1:1");
+        await userEvent.click(caixa);
+        await salvar();
+
+        expect(await screen.findByText("Nota salva")).toBeInTheDocument();
+        expect(envios[0].corpo).toMatchObject({ taskIds: ["t1"] });
+        expect(caixa).not.toBeChecked();
+    });
+
+    it("deixa salvar sem tarefas quando elas não carregam", async () => {
+        comNotas([]);
+        servidorMsw.use(http.get(`${API}/roadmaps`, () => HttpResponse.json(null, { status: 500 }), { once: true }));
+        renderizar();
+        const tentar = await screen.findByRole("button", { name: "Carregar as tarefas" });
+        await userEvent.click(tentar);
+
+        expect(await screen.findByText(/Sem tarefas em andamento/)).toBeInTheDocument();
+    });
+
+    it("quando a tarefa não existe mais, atualiza a lista sem oferecer repetir", async () => {
+        comNotas([]);
+        comRoadmap(TAREFA);
+        servidorMsw.use(
+            http.post(`${API}/notes`, () => {
+                comRoadmap();
+                return HttpResponse.json({ error: { code: "task_not_found", message: "Tarefa não encontrada." } }, { status: 404 });
+            }),
+        );
+        renderizar();
+        await userEvent.click(await screen.findByRole("checkbox", { name: TAREFA.title }));
+        await userEvent.type(campoNota(), "Fiz a 1:1");
+        await salvar();
+
+        expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
+        expect(await screen.findByText(/Sem tarefas em andamento/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+        expect(campoNota()).toHaveValue("Fiz a 1:1");
     });
 });
