@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM note_tasks WHERE note_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8e09171ecfa6b1e3f0d0f4036916c40fab2b6c9be5a9842cd1cbc47648d41bd"
+}

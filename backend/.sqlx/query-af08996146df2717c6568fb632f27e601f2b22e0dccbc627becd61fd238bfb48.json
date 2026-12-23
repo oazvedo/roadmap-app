@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notes SET content = $3, note_date = $4, updated_at = $5,\n            roadmap_id = COALESCE(\n                (SELECT r.id FROM tasks t\n                 JOIN phases p ON p.id = t.phase_id\n                 JOIN roadmaps r ON r.id = p.roadmap_id\n                 WHERE t.id = ANY($6) AND r.user_id = $2\n                 ORDER BY (r.status = 'active') DESC, r.created_at DESC, r.id\n                 LIMIT 1),\n                roadmap_id\n            )\n         WHERE id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Timestamptz",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "af08996146df2717c6568fb632f27e601f2b22e0dccbc627becd61fd238bfb48"
+}

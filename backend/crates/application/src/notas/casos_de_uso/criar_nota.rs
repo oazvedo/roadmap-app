@@ -9,7 +9,7 @@ use crate::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio, RequisicaoIdem
 use crate::notas::leitura::DetalhesNota;
 use crate::notas::portas::RepositorioNotas;
 
-pub struct EntradaCriarNota {
+pub struct EntradaNota {
     pub conteudo: String,
     pub data: Date,
     pub tarefas: Vec<TarefaId>,
@@ -37,7 +37,7 @@ impl CriarNota {
     pub async fn executar(
         &self,
         requisicao: RequisicaoIdempotente,
-        entrada: EntradaCriarNota,
+        entrada: EntradaNota,
     ) -> Result<DetalhesNota, ErroAplicacao> {
         let usuario_id = requisicao.usuario_id;
         let salvar = self.salvar_nova(&requisicao, entrada);
@@ -52,7 +52,7 @@ impl CriarNota {
     async fn salvar_nova(
         &self,
         requisicao: &RequisicaoIdempotente,
-        entrada: EntradaCriarNota,
+        entrada: EntradaNota,
     ) -> Result<Uuid, ErroAplicacao> {
         let conteudo = ConteudoNota::new(&entrada.conteudo)?;
         let agora = self.relogio.agora();

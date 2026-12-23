@@ -1,11 +1,13 @@
 use application::compartilhado::{ErroAplicacao, RequisicaoIdempotente};
 use axum::Json;
-use axum::extract::rejection::{JsonRejection, QueryRejection};
-use axum::extract::{Query, State};
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
+use axum::extract::{Path, Query, State};
 use axum::http::{Method, StatusCode, Uri};
+use domain::notas::NotaId;
 use domain::roadmaps::TarefaId;
+use uuid::Uuid;
 
-use super::requisicoes::{FiltroNotas, RequisicaoCriarNota};
+use super::requisicoes::{FiltroNotas, RequisicaoCriarNota, RequisicaoEditarNota};
 use super::respostas::RespostaNota;
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
@@ -53,4 +55,25 @@ pub async fn listar(
         .await?;
 
     Ok(Json(RespostaPaginada::montar(resultado)))
+}
+
+pub async fn editar(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    id: Result<Path<Uuid>, PathRejection>,
+    corpo: Result<Json<RequisicaoEditarNota>, JsonRejection>,
+) -> Result<Json<RespostaNota>, ErroApi> {
+    let id = ler_id(id)?;
+    let Json(requisicao) = corpo?;
+    let entrada = requisicao.para_entrada()?;
+    let nota = estado.notas.editar.executar(usuario.id, id, entrada).await?;
+
+    Ok(Json(nota.into()))
+}
+
+fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<NotaId, ErroApi> {
+    let Ok(Path(id)) = id else {
+        return Err(ErroAplicacao::NotaNaoEncontrada.into());
+    };
+    Ok(NotaId::from(id))
 }

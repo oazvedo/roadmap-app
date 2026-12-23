@@ -41,6 +41,18 @@ impl RepositorioNotas for RepositorioNotasPostgres {
         Ok(())
     }
 
+    async fn atualizar(&self, nota: &Nota) -> Result<(), ErroAoSalvarNota> {
+        let mut transacao = self.pool.begin().await.map_err(converter_erro)?;
+        atualizar_nota(&mut transacao, nota).await?;
+        sqlx::query!("DELETE FROM note_tasks WHERE note_id = $1", nota.id().para_uuid())
+            .execute(&mut *transacao)
+            .await
+            .map_err(converter_erro)?;
+        ligar_tarefas(&mut transacao, nota).await?;
+        transacao.commit().await.map_err(converter_erro)?;
+        Ok(())
+    }
+
     async fn listar(
         &self,
         usuario_id: UsuarioId,
@@ -206,6 +218,36 @@ async fn inserir_nota(transacao: &mut Transacao<'_>, nota: &Nota) -> Result<(), 
     .execute(&mut **transacao)
     .await
     .map_err(converter_erro)?;
+    Ok(())
+}
+
+/// Sem tarefa ligada, a nota fica no roadmap em que estava.
+async fn atualizar_nota(transacao: &mut Transacao<'_>, nota: &Nota) -> Result<(), ErroAoSalvarNota> {
+    let resultado = sqlx::query!(
+        "UPDATE notes SET content = $3, note_date = $4, updated_at = $5,
+            roadmap_id = COALESCE(
+                (SELECT r.id FROM tasks t
+                 JOIN phases p ON p.id = t.phase_id
+                 JOIN roadmaps r ON r.id = p.roadmap_id
+                 WHERE t.id = ANY($6) AND r.user_id = $2
+                 ORDER BY (r.status = 'active') DESC, r.created_at DESC, r.id
+                 LIMIT 1),
+                roadmap_id
+            )
+         WHERE id = $1 AND user_id = $2",
+        nota.id().para_uuid(),
+        nota.usuario_id().para_uuid(),
+        nota.conteudo(),
+        nota.data(),
+        nota.atualizada_em(),
+        &ids_das_tarefas(nota),
+    )
+    .execute(&mut **transacao)
+    .await
+    .map_err(converter_erro)?;
+    if resultado.rows_affected() == 0 {
+        return Err(ErroAoSalvarNota::NotaNaoEncontrada);
+    }
     Ok(())
 }
 

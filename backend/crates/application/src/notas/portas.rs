@@ -10,6 +10,8 @@ use crate::notas::leitura::DetalhesNota;
 pub enum ErroAoSalvarNota {
     #[error("tarefa que não é desta pessoa")]
     TarefaNaoEncontrada,
+    #[error("nota que não existe para esta pessoa")]
+    NotaNaoEncontrada,
     #[error(transparent)]
     Repositorio(#[from] ErroRepositorio),
 }
@@ -18,6 +20,7 @@ impl From<ErroAoSalvarNota> for ErroAplicacao {
     fn from(erro: ErroAoSalvarNota) -> Self {
         match erro {
             ErroAoSalvarNota::TarefaNaoEncontrada => ErroTrilha::TarefaNaoEncontrada.into(),
+            ErroAoSalvarNota::NotaNaoEncontrada => ErroAplicacao::NotaNaoEncontrada,
             ErroAoSalvarNota::Repositorio(erro) => erro.into(),
         }
     }
@@ -27,6 +30,8 @@ impl From<ErroAoSalvarNota> for ErroAplicacao {
 pub trait RepositorioNotas: Send + Sync {
     /// Grava a nota, liga as tarefas e conclui a chave na mesma transação.
     async fn salvar(&self, nota: &Nota, chave: ChaveIdempotencia) -> Result<(), ErroAoSalvarNota>;
+    /// Grava a edição e troca as tarefas ligadas na mesma transação.
+    async fn atualizar(&self, nota: &Nota) -> Result<(), ErroAoSalvarNota>;
     async fn listar(
         &self,
         usuario_id: UsuarioId,

@@ -221,3 +221,90 @@ async fn ca_05_3_recusa_tarefa_inexistente_ou_de_outra_pessoa(pool: PgPool) {
     }
     assert_eq!(listar(&cenario, &ana, "").await.1["totalItems"], 0);
 }
+
+async fn editar(cenario: &Cenario, cookie: &str, id: &str, corpo: Value) -> (StatusCode, Value) {
+    let rota = format!("/notes/{id}");
+    let (status, _, corpo) = cenario.chamar(Method::PUT, &rota, cookie, corpo).await;
+    (status, corpo)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn edita_o_texto_a_data_e_as_tarefas(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let [ler, praticar] = criar_tarefas(&pool, "ana@example.com").await;
+    let (_, criada) = criar(&cenario, &ana, &chave_nova(), nota_ligada(&[&ler])).await;
+    let id = criada["id"].as_str().unwrap();
+    // Tarefa dispensada depois de ligada continua aceita na edição.
+    sqlx::query("UPDATE tasks SET status = 'skipped'")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let corpo = json!({ "content": " y ", "noteDate": "2026-12-19", "taskIds": [ler, praticar] });
+    let (status, editada) = editar(&cenario, &ana, id, corpo.clone()).await;
+    let (repetido, outra_vez) = editar(&cenario, &ana, id, corpo).await;
+
+    assert_eq!((status, repetido), (StatusCode::OK, StatusCode::OK), "{editada}");
+    assert_eq!(editada["content"], "y");
+    assert_eq!(editada["noteDate"], "2026-12-19");
+    assert_eq!(editada["createdAt"], criada["createdAt"]);
+    assert_ne!(editada["updatedAt"], criada["updatedAt"]);
+    assert_eq!(editada["tasks"].as_array().unwrap().len(), 2);
+    assert_eq!(outra_vez["tasks"], editada["tasks"]);
+    let (_, sem_tarefa) = editar(&cenario, &ana, id, nota_ligada(&[])).await;
+    assert_eq!(sem_tarefa["tasks"], json!([]));
+    assert_eq!(listar(&cenario, &ana, "").await.1["items"], json!([sem_tarefa]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn edicao_recusada_nao_muda_a_nota(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    cenario.pessoa("bia@example.com").await;
+    let [ler, _] = criar_tarefas(&pool, "ana@example.com").await;
+    let [da_bia, _] = criar_tarefas(&pool, "bia@example.com").await;
+    let (_, criada) = criar(&cenario, &ana, &chave_nova(), nota_ligada(&[&ler])).await;
+    let id = criada["id"].as_str().unwrap();
+    let futura = (OffsetDateTime::now_utc().date() + Duration::days(2)).to_string();
+
+    for corpo in [
+        json!({ "content": " ", "noteDate": "2026-12-20", "taskIds": [] }),
+        json!({ "content": "a".repeat(5001), "noteDate": "2026-12-20", "taskIds": [] }),
+        json!({ "content": "y", "noteDate": futura, "taskIds": [] }),
+        json!({ "content": "y", "noteDate": "20/12/2026", "taskIds": [] }),
+        nota("y", "2026-12-20"),
+    ] {
+        let (status, erro) = editar(&cenario, &ana, id, corpo.clone()).await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{corpo}");
+        assert_eq!(erro["error"]["code"], "validation_error");
+    }
+    for alheia in [da_bia, chave_nova()] {
+        let (status, erro) = editar(&cenario, &ana, id, nota_ligada(&[&alheia])).await;
+
+        assert_eq!(status, StatusCode::NOT_FOUND, "{erro}");
+        assert_eq!(erro["error"]["code"], "task_not_found");
+    }
+    assert_eq!(listar(&cenario, &ana, "").await.1["items"], json!([criada]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rnf_09_nao_edita_a_nota_de_outra_pessoa(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let bia = cenario.pessoa("bia@example.com").await;
+    let (_, criada) = criar(&cenario, &ana, &chave_nova(), nota("x", "2026-12-20")).await;
+    let id = criada["id"].as_str().unwrap();
+
+    let edicao = editar(&cenario, &bia, id, nota_ligada(&[])).await;
+    let id_invalido = editar(&cenario, &bia, "abc", nota_ligada(&[])).await;
+
+    for (status, erro) in [edicao, id_invalido] {
+        assert_eq!(status, StatusCode::NOT_FOUND, "{erro}");
+        assert_eq!(erro["error"]["code"], "note_not_found");
+    }
+    let sem_sessao = editar(&cenario, "", id, nota_ligada(&[])).await;
+    assert_eq!(sem_sessao.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(listar(&cenario, &ana, "").await.1["items"], json!([criada]));
+}

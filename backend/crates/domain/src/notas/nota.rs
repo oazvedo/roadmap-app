@@ -27,6 +27,7 @@ pub struct Nota {
     conteudo: ConteudoNota,
     data: Date,
     criada_em: OffsetDateTime,
+    atualizada_em: OffsetDateTime,
     tarefas: Vec<TarefaId>,
 }
 
@@ -37,19 +38,44 @@ impl Nota {
         data: Date,
         agora: OffsetDateTime,
     ) -> Result<Self, ErroNota> {
-        // O cliente pode estar até 14 h à frente de UTC: o "hoje" dele pode ser o nosso amanhã.
-        let amanha_em_utc = agora.to_offset(UtcOffset::UTC).date().next_day();
-        if amanha_em_utc.is_some_and(|amanha| data > amanha) {
-            return Err(ErroNota::DataNoFuturo);
-        }
-        Ok(Self {
-            id: NotaId(Uuid::new_v4()),
+        recusar_data_no_futuro(data, agora)?;
+        let id = NotaId(Uuid::new_v4());
+        Ok(Self::restaurar(id, usuario_id, conteudo, data, agora))
+    }
+
+    /// Nota já gravada, sem as tarefas e sem repetir a validação da data.
+    pub fn restaurar(
+        id: NotaId,
+        usuario_id: UsuarioId,
+        conteudo: ConteudoNota,
+        data: Date,
+        criada_em: OffsetDateTime,
+    ) -> Self {
+        Self {
+            id,
             usuario_id,
             conteudo,
             data,
-            criada_em: agora,
+            criada_em,
+            atualizada_em: criada_em,
             tarefas: Vec::new(),
-        })
+        }
+    }
+
+    pub fn editar(
+        &mut self,
+        conteudo: ConteudoNota,
+        data: Date,
+        tarefas: &[TarefaId],
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroNota> {
+        recusar_data_no_futuro(data, agora)?;
+        self.conteudo = conteudo;
+        self.data = data;
+        self.atualizada_em = agora;
+        self.tarefas.clear();
+        self.ligar_tarefas(tarefas);
+        Ok(())
     }
 
     pub fn ligar_tarefas(&mut self, tarefas: &[TarefaId]) {
@@ -83,6 +109,19 @@ impl Nota {
     pub fn criada_em(&self) -> OffsetDateTime {
         self.criada_em
     }
+
+    pub fn atualizada_em(&self) -> OffsetDateTime {
+        self.atualizada_em
+    }
+}
+
+fn recusar_data_no_futuro(data: Date, agora: OffsetDateTime) -> Result<(), ErroNota> {
+    // O cliente pode estar até 14 h à frente de UTC: o "hoje" dele pode ser o nosso amanhã.
+    let amanha_em_utc = agora.to_offset(UtcOffset::UTC).date().next_day();
+    if amanha_em_utc.is_some_and(|amanha| data > amanha) {
+        return Err(ErroNota::DataNoFuturo);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -128,5 +167,46 @@ mod testes {
         let data = agora.date() + time::Duration::days(1);
 
         assert_eq!(criar(data, agora).unwrap_err(), ErroNota::DataNoFuturo);
+    }
+
+    fn antiga(tarefa: TarefaId) -> Nota {
+        let criada_em = datetime!(2026-12-10 12:00 UTC);
+        let conteudo = ConteudoNota::new("antes").unwrap();
+        let id = NotaId::from(Uuid::new_v4());
+        let mut nota = Nota::restaurar(id, UsuarioId::new(), conteudo, criada_em.date(), criada_em);
+        nota.ligar_tarefas(&[tarefa]);
+        nota
+    }
+
+    #[test]
+    fn editar_troca_o_texto_a_data_e_as_tarefas_e_marca_a_edicao() {
+        let mut nota = antiga(TarefaId::from(Uuid::new_v4()));
+        let (id, criada_em) = (nota.id(), nota.criada_em());
+        let nova = TarefaId::from(Uuid::new_v4());
+        let agora = datetime!(2026-12-22 12:00 UTC);
+        let conteudo = ConteudoNota::new("depois").unwrap();
+
+        nota.editar(conteudo, agora.date(), &[nova, nova], agora).unwrap();
+
+        assert_eq!((nota.conteudo(), nota.data()), ("depois", agora.date()));
+        assert_eq!(nota.tarefas(), [nova]);
+        assert_eq!((nota.id(), nota.criada_em()), (id, criada_em));
+        assert_eq!(nota.atualizada_em(), agora);
+    }
+
+    #[test]
+    fn editar_para_o_futuro_e_recusado_sem_mudar_a_nota() {
+        let tarefa = TarefaId::from(Uuid::new_v4());
+        let mut nota = antiga(tarefa);
+        let agora = datetime!(2026-12-22 12:00 UTC);
+        let depois_de_amanha = agora.date() + time::Duration::days(2);
+        let conteudo = ConteudoNota::new("depois").unwrap();
+
+        let resultado = nota.editar(conteudo, depois_de_amanha, &[], agora);
+
+        assert_eq!(resultado, Err(ErroNota::DataNoFuturo));
+        assert_eq!(nota.conteudo(), "antes");
+        assert_eq!(nota.tarefas(), [tarefa]);
+        assert_eq!(nota.atualizada_em(), nota.criada_em());
     }
 }

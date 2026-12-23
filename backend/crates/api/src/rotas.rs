@@ -47,6 +47,7 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
             "/notes",
             get(notas::handlers::listar).post(notas::handlers::criar),
         )
+        .route("/notes/{id}", put(notas::handlers::editar))
         .merge(rotas_da_trilha())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 

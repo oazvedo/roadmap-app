@@ -1,4 +1,4 @@
-use application::notas::casos_de_uso::EntradaCriarNota;
+use application::notas::casos_de_uso::EntradaNota;
 use domain::roadmaps::TarefaId;
 use serde::{Deserialize, Serialize};
 use time::Date;
@@ -16,6 +16,15 @@ pub struct RequisicaoCriarNota {
     task_ids: Vec<Uuid>,
 }
 
+/// O `taskIds` é obrigatório: a falta dele não pode desfazer os vínculos.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequisicaoEditarNota {
+    content: String,
+    note_date: String,
+    task_ids: Vec<Uuid>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FiltroNotas {
@@ -23,22 +32,32 @@ pub struct FiltroNotas {
 }
 
 impl RequisicaoCriarNota {
-    pub fn para_entrada(self) -> Result<EntradaCriarNota, ErroApi> {
-        let Ok(data) = Date::parse(&self.note_date, &Iso8601::DATE) else {
-            return Err(ErroApi::CorpoInvalido);
-        };
-        // O ISO 8601 também aceita semana e dia do ano; o contrato é só YYYY-MM-DD.
-        if data.to_string() != self.note_date {
-            return Err(ErroApi::CorpoInvalido);
-        }
-        let mut tarefas = Vec::new();
-        for id in self.task_ids {
-            tarefas.push(TarefaId::from(id));
-        }
-        Ok(EntradaCriarNota {
-            conteudo: self.content,
-            data,
-            tarefas,
-        })
+    pub fn para_entrada(self) -> Result<EntradaNota, ErroApi> {
+        montar_entrada(self.content, &self.note_date, self.task_ids)
     }
+}
+
+impl RequisicaoEditarNota {
+    pub fn para_entrada(self) -> Result<EntradaNota, ErroApi> {
+        montar_entrada(self.content, &self.note_date, self.task_ids)
+    }
+}
+
+fn montar_entrada(conteudo: String, note_date: &str, task_ids: Vec<Uuid>) -> Result<EntradaNota, ErroApi> {
+    let Ok(data) = Date::parse(note_date, &Iso8601::DATE) else {
+        return Err(ErroApi::CorpoInvalido);
+    };
+    // O ISO 8601 também aceita semana e dia do ano; o contrato é só YYYY-MM-DD.
+    if data.to_string() != note_date {
+        return Err(ErroApi::CorpoInvalido);
+    }
+    let mut tarefas = Vec::new();
+    for id in task_ids {
+        tarefas.push(TarefaId::from(id));
+    }
+    Ok(EntradaNota {
+        conteudo,
+        data,
+        tarefas,
+    })
 }
