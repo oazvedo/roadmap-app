@@ -27,13 +27,25 @@ export function TarefasDaNota({ consulta, selecionadas, aoMudar }: PropsTarefasD
         );
     }
     if (tarefas.length === 0) {
-        return <p className="text-sm text-tertiary">Sem tarefas em andamento no roadmap ativo para ligar a esta nota.</p>;
+        return <p className="text-sm text-tertiary">Sem tarefas nas fases em andamento do roadmap ativo para ligar a esta nota.</p>;
     }
     return (
         <CheckboxGroup value={selecionadas} onChange={aoMudar} className="flex w-full flex-col">
             <Label>Tarefas desta nota</Label>
             {tarefas.map((tarefa) => (
-                <Checkbox key={tarefa.id} value={tarefa.id} size="md" className="min-h-11 cursor-pointer py-2.5 wrap-anywhere" label={tarefa.title} />
+                <Checkbox
+                    key={tarefa.id}
+                    value={tarefa.id}
+                    size="md"
+                    className="min-h-11 cursor-pointer py-2.5 wrap-anywhere"
+                    label={
+                        <>
+                            {tarefa.title}
+                            {tarefa.status === "done" && " "}
+                            {tarefa.status === "done" && <span className="text-tertiary">(concluída)</span>}
+                        </>
+                    }
+                />
             ))}
         </CheckboxGroup>
     );
