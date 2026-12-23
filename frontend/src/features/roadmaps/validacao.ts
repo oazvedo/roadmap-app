@@ -44,7 +44,7 @@ export function validarDetalhes(detalhes: Detalhes, hoje: Date): ErrosDetalhes {
     if (!ehInteiroEntre(detalhes.horas, 1, MAXIMO_HORAS)) {
         erros.horas = `Use um número de 1 a ${MAXIMO_HORAS}.`;
     }
-    if (detalhes.prazo !== "" && detalhes.prazo <= formatarData(hoje)) {
+    if (detalhes.prazo !== "" && detalhes.prazo < primeiroPrazo(hoje)) {
         erros.prazo = "Escolha uma data futura.";
     }
     if (stack.length > MAXIMO_ITENS_STACK || stack.some((item) => contarCaracteres(item) > MAXIMO_ITEM_STACK)) {
@@ -54,6 +54,11 @@ export function validarDetalhes(detalhes: Detalhes, hoje: Date): ErrosDetalhes {
         erros.objetivos = "Use até 2.000 caracteres.";
     }
     return erros;
+}
+
+/** O prazo precisa ser depois de hoje. */
+export function primeiroPrazo(hoje: Date): string {
+    return formatarData(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
 }
 
 export function montarPedido(cargoAtual: string, cargoAlvo: string, detalhes: Detalhes): PedidoRoadmap {

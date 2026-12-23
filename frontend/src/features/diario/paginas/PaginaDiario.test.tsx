@@ -76,7 +76,7 @@ describe("página do diário", () => {
 
         expect(screen.getByRole("status")).toHaveTextContent("Carregando as notas...");
         expect(await screen.findByText("Onde eu travei?")).toBeInTheDocument();
-        expect(screen.getByLabelText(/^Data/)).toHaveValue(dataLocal(new Date()));
+        expect(screen.getByRole("group", { name: /^Data/ })).toHaveTextContent(new Date().toLocaleDateString("pt-BR"));
     });
 
     it("mostra o erro e tenta carregar de novo", async () => {
@@ -106,14 +106,25 @@ describe("página do diário", () => {
         const envios = receberNotas();
         renderizar();
         await userEvent.type(campoNota(), "   ");
-        await userEvent.clear(screen.getByLabelText(/^Data/));
-        await userEvent.type(screen.getByLabelText(/^Data/), "2999-01-01");
+        await userEvent.click(screen.getByRole("spinbutton", { name: /^ano/ }));
+        await userEvent.keyboard("2999");
         await salvar();
 
         expect(screen.getByText("Escreva algo na nota")).toBeInTheDocument();
         expect(screen.getByText("A data não pode ser no futuro")).toBeInTheDocument();
         expect(campoNota()).toHaveFocus();
         expect(envios).toHaveLength(0);
+    });
+
+    it("leva o foco para a data quando só ela está errada", async () => {
+        comNotas([]);
+        renderizar();
+        await userEvent.type(campoNota(), "Estudei filas");
+        await userEvent.click(screen.getByRole("spinbutton", { name: /^ano/ }));
+        await userEvent.keyboard("2999");
+        await salvar();
+
+        expect(screen.getByRole("spinbutton", { name: /^dia/ })).toHaveFocus();
     });
 
     it("salva, avisa e limpa o texto", async () => {

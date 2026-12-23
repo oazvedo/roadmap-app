@@ -1,11 +1,8 @@
 import { type FormEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { TextField } from "react-aria-components";
+import { CampoData } from "@/compartilhado/componentes/CampoData";
 import { CampoTextoLongo } from "@/compartilhado/componentes/CampoTextoLongo";
 import { Button } from "@/components/base/buttons/button";
-import { HintText } from "@/components/base/input/hint-text";
-import { InputBase } from "@/components/base/input/input";
-import { Label } from "@/components/base/input/label";
 import { useTarefasEmCurso } from "@/features/roadmaps";
 import { dataLocal } from "../datas";
 import { useCriarNota } from "../hooks/use-criar-nota";
@@ -72,11 +69,7 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
             className="flex flex-col items-start gap-5 rounded-[26px] bg-primary px-7 py-6.5 [&_textarea]:min-h-40"
         >
             <CampoTextoLongo rotulo="Sua nota" maxLength={MAXIMO_CONTEUDO_NOTA} value={conteudo} onChange={setConteudo} erro={erros.conteudo} />
-            <TextField value={data} onChange={setDataEscolhida} isInvalid={Boolean(erros.data)} className="flex w-full flex-col gap-1.5 sm:max-w-60">
-                <Label>Data</Label>
-                <InputBase type="date" max={hoje} />
-                {erros.data && <HintText isInvalid>{erros.data}</HintText>}
-            </TextField>
+            <CampoData rotulo="Data" valor={data} aoMudar={setDataEscolhida} maximo={hoje} erro={erros.data} className="sm:max-w-60" />
             <TarefasDaNota consulta={tarefasEmCurso} selecionadas={selecionadas} aoMudar={setSelecionadas} />
             <Button type="submit" size="md" isLoading={estaSalvando} showTextWhileLoading>
                 Salvar nota
