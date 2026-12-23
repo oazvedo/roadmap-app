@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id AS bloqueio_id, n.id, n.note_date, n.content\n             FROM blockers b\n             JOIN notes n ON n.user_id = b.user_id AND b.evidence_note_ids ? n.id::text\n             WHERE b.id = ANY($1) AND b.user_id = $2\n             ORDER BY n.note_date DESC, n.created_at DESC, n.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bloqueio_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "blockers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "note_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "note_date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "content",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f85e8ad6dcfb47d5a120e84638f580b18d3abd65ead15c1e30a8c767993f4601"
+}
