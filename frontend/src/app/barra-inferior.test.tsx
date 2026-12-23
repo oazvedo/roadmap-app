@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -48,7 +48,8 @@ describe("barra inferior no celular", () => {
         await userEvent.keyboard("{Escape}");
 
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        expect(mais).toHaveFocus();
+        // O foco volta um quadro depois de a folha fechar.
+        await waitFor(() => expect(mais).toHaveFocus());
     });
 
     it("destaca o Mais nas telas que ficam dentro dele", async () => {
