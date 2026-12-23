@@ -9,7 +9,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
 
-use crate::endpoints::{autenticacao, ia, notas, roadmaps, saude};
+use crate::endpoints::{autenticacao, bloqueios, ia, notas, roadmaps, saude};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
 use crate::middlewares::autenticar::autenticar;
@@ -43,15 +43,8 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
             get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
         )
         .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
-        .route(
-            "/notes",
-            get(notas::handlers::listar).post(notas::handlers::criar),
-        )
-        .route(
-            "/notes/{id}",
-            put(notas::handlers::editar).delete(notas::handlers::excluir),
-        )
         .merge(rotas_da_trilha())
+        .merge(rotas_do_diario())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     Router::new()
@@ -92,6 +85,19 @@ fn rotas_da_trilha() -> Router<EstadoApp> {
             "/roadmaps/{id}/tasks/{tarefa_id}/status",
             put(roadmaps::tarefas::mudar_status),
         )
+}
+
+fn rotas_do_diario() -> Router<EstadoApp> {
+    Router::new()
+        .route(
+            "/notes",
+            get(notas::handlers::listar).post(notas::handlers::criar),
+        )
+        .route(
+            "/notes/{id}",
+            put(notas::handlers::editar).delete(notas::handlers::excluir),
+        )
+        .route("/blockers", get(bloqueios::handlers::listar))
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

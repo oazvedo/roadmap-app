@@ -1,4 +1,5 @@
 pub mod autenticacao;
+pub mod bloqueios;
 pub mod ia;
 pub mod notas;
 pub mod resposta_paginada;
