@@ -28,6 +28,15 @@ function comDiario() {
             notas = [{ ...NOTA, content: corpo.content }];
             return HttpResponse.json(notas[0]);
         }),
+        http.delete(`${API}/notes/n1`, () => {
+            notas = [];
+            return new HttpResponse(null, { status: 204 });
+        }),
+        http.post(`${API}/notes`, async ({ request }) => {
+            envios.push(await request.json());
+            notas = [{ ...NOTA, id: "n2" }];
+            return HttpResponse.json(notas[0], { status: 201 });
+        }),
     );
     return envios;
 }
@@ -50,7 +59,7 @@ function clicar(nome: string) {
     return userEvent.click(screen.getByRole("button", { name: nome }));
 }
 
-describe("editar notas", () => {
+describe("editar e excluir notas", () => {
     it("edita no lugar, mantém a tarefa antiga e devolve o foco", async () => {
         const envios = comDiario();
         const edicao = await abrirEdicao();
@@ -89,5 +98,22 @@ describe("editar notas", () => {
         await clicar("Tentar de novo");
 
         expect(await screen.findByText("Nota salva")).toBeInTheDocument();
+    });
+
+    it("pede confirmação para excluir e desfaz com texto, data e vínculos (CA-17.2)", async () => {
+        const envios = comDiario();
+        await abrirEdicao();
+        await clicar("Excluir");
+        expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+        await clicar("Cancelar");
+        expect(screen.getByRole("button", { name: "Excluir" })).toHaveFocus();
+        await clicar("Excluir");
+        await clicar("Excluir nota");
+        expect(await screen.findByText("Nota excluída")).toBeInTheDocument();
+        expect(screen.getByText("Onde eu travei?")).toBeInTheDocument();
+        await clicar("Desfazer");
+
+        expect(await screen.findByText(NOTA.content)).toBeInTheDocument();
+        expect(envios[0]).toEqual({ content: NOTA.content, noteDate: NOTA.noteDate, taskIds: ["t9"] });
     });
 });

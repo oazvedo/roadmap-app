@@ -19,6 +19,10 @@ export function atualizarNota(id: string, entrada: EntradaNota): Promise<Nota> {
     return clienteHttp.put<Nota>(`/notes/${id}`, entrada);
 }
 
+export function excluirNota(id: string): Promise<void> {
+    return clienteHttp.delete(`/notes/${id}`);
+}
+
 export function criarNota({ entrada, chaveIdempotencia }: DadosCriarNota): Promise<Nota> {
     return clienteHttp.post<Nota>("/notes", entrada, { chaveIdempotencia });
 }
