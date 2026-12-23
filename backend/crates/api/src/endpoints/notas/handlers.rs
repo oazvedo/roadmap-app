@@ -71,6 +71,17 @@ pub async fn editar(
     Ok(Json(nota.into()))
 }
 
+pub async fn excluir(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<StatusCode, ErroApi> {
+    let id = ler_id(id)?;
+    estado.notas.excluir.executar(usuario.id, id).await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
 fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<NotaId, ErroApi> {
     let Ok(Path(id)) = id else {
         return Err(ErroAplicacao::NotaNaoEncontrada.into());

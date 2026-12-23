@@ -8,7 +8,7 @@ use application::autenticacao::portas::{
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
-use application::notas::casos_de_uso::{CriarNota, EditarNota, ListarNotas};
+use application::notas::casos_de_uso::{CriarNota, EditarNota, ExcluirNota, ListarNotas};
 use application::notas::portas::RepositorioNotas;
 use application::roadmaps::casos_de_uso::{
     AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarFase, GerarRoadmap, ListarRoadmaps,
@@ -161,7 +161,8 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
     EstadoNotas {
         criar: Arc::new(CriarNota::new(notas.clone(), operacao_unica, relogio.clone())),
         listar: Arc::new(ListarNotas::new(notas.clone())),
-        editar: Arc::new(EditarNota::new(notas, relogio)),
+        editar: Arc::new(EditarNota::new(notas.clone(), relogio)),
+        excluir: Arc::new(ExcluirNota::new(notas)),
     }
 }
 

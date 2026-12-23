@@ -228,6 +228,12 @@ async fn editar(cenario: &Cenario, cookie: &str, id: &str, corpo: Value) -> (Sta
     (status, corpo)
 }
 
+async fn excluir(cenario: &Cenario, cookie: &str, id: &str) -> (StatusCode, Value) {
+    let rota = format!("/notes/{id}");
+    let (status, _, corpo) = cenario.chamar(Method::DELETE, &rota, cookie, Value::Null).await;
+    (status, corpo)
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn edita_o_texto_a_data_e_as_tarefas(pool: PgPool) {
     let cenario = Cenario::new(&pool).await;
@@ -290,7 +296,25 @@ async fn edicao_recusada_nao_muda_a_nota(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn rnf_09_nao_edita_a_nota_de_outra_pessoa(pool: PgPool) {
+async fn exclui_a_nota_e_aceita_a_repeticao(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let [ler, _] = criar_tarefas(&pool, "ana@example.com").await;
+    let (_, criada) = criar(&cenario, &ana, &chave_nova(), nota_ligada(&[&ler])).await;
+    let id = criada["id"].as_str().unwrap();
+
+    for _ in 0..2 {
+        assert_eq!(excluir(&cenario, &ana, id).await.0, StatusCode::NO_CONTENT);
+    }
+
+    assert_eq!(listar(&cenario, &ana, "").await.1["totalItems"], 0);
+    let (status, erro) = editar(&cenario, &ana, id, nota_ligada(&[])).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(erro["error"]["code"], "note_not_found");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rnf_09_nao_edita_nem_exclui_a_nota_de_outra_pessoa(pool: PgPool) {
     let cenario = Cenario::new(&pool).await;
     let ana = cenario.pessoa("ana@example.com").await;
     let bia = cenario.pessoa("bia@example.com").await;
@@ -298,13 +322,13 @@ async fn rnf_09_nao_edita_a_nota_de_outra_pessoa(pool: PgPool) {
     let id = criada["id"].as_str().unwrap();
 
     let edicao = editar(&cenario, &bia, id, nota_ligada(&[])).await;
-    let id_invalido = editar(&cenario, &bia, "abc", nota_ligada(&[])).await;
+    let exclusao = excluir(&cenario, &bia, id).await;
+    let id_invalido = excluir(&cenario, &bia, "abc").await;
 
-    for (status, erro) in [edicao, id_invalido] {
+    for (status, erro) in [edicao, exclusao, id_invalido] {
         assert_eq!(status, StatusCode::NOT_FOUND, "{erro}");
         assert_eq!(erro["error"]["code"], "note_not_found");
     }
-    let sem_sessao = editar(&cenario, "", id, nota_ligada(&[])).await;
-    assert_eq!(sem_sessao.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(excluir(&cenario, "", id).await.0, StatusCode::UNAUTHORIZED);
     assert_eq!(listar(&cenario, &ana, "").await.1["items"], json!([criada]));
 }

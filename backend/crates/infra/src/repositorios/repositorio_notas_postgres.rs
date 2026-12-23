@@ -53,6 +53,33 @@ impl RepositorioNotas for RepositorioNotasPostgres {
         Ok(())
     }
 
+    async fn excluir(&self, usuario_id: UsuarioId, nota_id: NotaId) -> Result<bool, ErroRepositorio> {
+        let resultado = sqlx::query!(
+            "DELETE FROM notes WHERE id = $1 AND user_id = $2",
+            nota_id.para_uuid(),
+            usuario_id.para_uuid(),
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(converter_erro)?;
+        Ok(resultado.rows_affected() > 0)
+    }
+
+    async fn nota_e_de_outra_pessoa(
+        &self,
+        usuario_id: UsuarioId,
+        nota_id: NotaId,
+    ) -> Result<bool, ErroRepositorio> {
+        sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM notes WHERE id = $1 AND user_id <> $2) AS "existe!""#,
+            nota_id.para_uuid(),
+            usuario_id.para_uuid(),
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(converter_erro)
+    }
+
     async fn listar(
         &self,
         usuario_id: UsuarioId,
