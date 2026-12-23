@@ -2,7 +2,7 @@ use application::compartilhado::ErroRepositorio;
 use application::roadmaps::portas::RepositorioRoadmaps;
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
-use domain::roadmaps::{Fase, Roadmap, RoadmapId, Skill, StatusFase, Tarefa};
+use domain::roadmaps::{Fase, Roadmap, Skill, StatusFase, Tarefa};
 use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
@@ -35,7 +35,8 @@ impl RepositorioRoadmaps for RepositorioRoadmapsPostgres {
             inserir_fase(&mut transacao, roadmap, fase).await?;
         }
         if let Some(chave) = chave {
-            concluir_chave(&mut transacao, roadmap.usuario_id(), roadmap.id(), chave).await?;
+            let id = roadmap.id().para_uuid();
+            concluir_chave(&mut transacao, roadmap.usuario_id(), id, chave).await?;
         }
         transacao.commit().await.map_err(converter_erro)
     }
@@ -186,7 +187,7 @@ pub(super) async fn ligar_tarefas(
 pub(super) async fn concluir_chave(
     transacao: &mut Transacao<'_>,
     usuario_id: UsuarioId,
-    roadmap_id: RoadmapId,
+    id_criado: Uuid,
     chave: ChaveIdempotencia,
 ) -> Result<(), ErroRepositorio> {
     let resultado = sqlx::query!(
@@ -195,7 +196,7 @@ pub(super) async fn concluir_chave(
          WHERE user_id = $1 AND key = $2 AND status = 'processing'",
         usuario_id.para_uuid(),
         chave.para_uuid(),
-        roadmap_id.para_uuid(),
+        id_criado,
     )
     .execute(&mut **transacao)
     .await

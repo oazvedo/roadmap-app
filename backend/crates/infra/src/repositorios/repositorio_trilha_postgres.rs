@@ -123,7 +123,8 @@ impl TrilhaAberta for TrilhaAbertaPostgres {
     }
 
     async fn concluir_chave(&mut self, chave: ChaveIdempotencia) -> Result<(), ErroRepositorio> {
-        concluir_chave(&mut self.transacao, self.usuario_id, self.roadmap_id, chave).await
+        let id = self.roadmap_id.para_uuid();
+        concluir_chave(&mut self.transacao, self.usuario_id, id, chave).await
     }
 
     async fn salvar(
