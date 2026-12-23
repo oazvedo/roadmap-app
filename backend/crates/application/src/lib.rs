@@ -3,5 +3,6 @@
 pub mod autenticacao;
 pub mod compartilhado;
 pub mod ia;
+pub mod notas;
 pub mod roadmaps;
 pub mod saude;
