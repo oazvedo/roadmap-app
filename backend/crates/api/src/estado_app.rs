@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use application::autenticacao::casos_de_uso::{BuscarUsuarioDaSessao, Cadastrar, Entrar, Sair};
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
-use application::notas::casos_de_uso::{CriarNota, ListarNotas};
+use application::notas::casos_de_uso::{CriarNota, EditarNota, ListarNotas};
 use application::roadmaps::casos_de_uso::{
     AceitarFase, ConcluirFase, EditarFase, EscreverFase, ListarRoadmaps, MudarStatusTarefa, ObterRoadmap,
     RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
@@ -25,6 +25,7 @@ pub struct EstadoApp {
 pub struct EstadoNotas {
     pub criar: Arc<CriarNota>,
     pub listar: Arc<ListarNotas>,
+    pub editar: Arc<EditarNota>,
 }
 
 #[derive(Clone)]

@@ -199,3 +199,27 @@ async fn ca_05_1_no_mesmo_dia_a_mais_recente_vem_primeiro(pool: PgPool) {
     }
     assert_eq!(ids, [1, 3, 2, 4, 5]);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_edicao_so_troca_o_roadmap_quando_liga_uma_tarefa(pool: PgPool) {
+    let usuario_id = criar_usuario(&pool).await;
+    let repositorio = RepositorioNotasPostgres::new(pool.clone());
+    let ativo = criar_roadmap(&pool, usuario_id, "active").await;
+    let rascunho = criar_roadmap(&pool, usuario_id, "draft").await;
+    let tarefa = criar_tarefa(&pool, rascunho).await;
+    let mut nota = nova_nota(usuario_id);
+    let chave = reservar(&pool, usuario_id).await;
+    repositorio.salvar(&nota, chave).await.unwrap();
+
+    for (tarefas, esperado) in [(vec![], ativo), (vec![tarefa], rascunho), (vec![], rascunho)] {
+        let conteudo = ConteudoNota::new("editada").unwrap();
+        nota.editar(conteudo, AGORA.date(), &tarefas, AGORA).unwrap();
+        repositorio.atualizar(&nota).await.unwrap();
+
+        let roadmap_id: Option<Uuid> = sqlx::query_scalar("SELECT roadmap_id FROM notes")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(roadmap_id, Some(esperado));
+    }
+}
