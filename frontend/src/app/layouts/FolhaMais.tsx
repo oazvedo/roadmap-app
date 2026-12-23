@@ -3,7 +3,8 @@ import { LogOut01, XClose } from "@untitledui/icons";
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { NavLink } from "react-router";
 import { cx } from "@/utils/cx";
-import { ITENS_DA_CONTA } from "./itens-do-menu";
+import { NumeroDeBloqueios } from "./NumeroDeBloqueios";
+import { ITENS_DE_MAIS } from "./itens-do-menu";
 
 const CLASSES_DO_ITEM =
     "flex min-h-12.5 w-full cursor-pointer items-center gap-3 rounded-full px-3.5 text-md text-primary outline-focus-ring focus-visible:outline-3";
@@ -11,11 +12,12 @@ const CLASSES_DO_ITEM =
 export type PropsFolhaMais = {
     gatilho: ReactNode;
     email?: string;
+    bloqueiosAbertos?: number;
     aoSair: () => void;
     estaSaindo: boolean;
 };
 
-export function FolhaMais({ gatilho, email, aoSair, estaSaindo }: PropsFolhaMais) {
+export function FolhaMais({ gatilho, email, bloqueiosAbertos, aoSair, estaSaindo }: PropsFolhaMais) {
     const [estaAberta, setEstaAberta] = useState(false);
 
     return (
@@ -38,7 +40,7 @@ export function FolhaMais({ gatilho, email, aoSair, estaSaindo }: PropsFolhaMais
                         </div>
                         <nav aria-label="Mais">
                             <ul>
-                                {ITENS_DA_CONTA.map(({ para, nome, Icone }) => (
+                                {ITENS_DE_MAIS.map(({ para, nome, Icone, mostraBloqueiosAbertos }) => (
                                     <li key={para}>
                                         <NavLink
                                             to={para}
@@ -47,6 +49,7 @@ export function FolhaMais({ gatilho, email, aoSair, estaSaindo }: PropsFolhaMais
                                         >
                                             <Icone aria-hidden="true" className="size-5 shrink-0" />
                                             {nome}
+                                            {mostraBloqueiosAbertos && <NumeroDeBloqueios total={bloqueiosAbertos} />}
                                         </NavLink>
                                     </li>
                                 ))}
