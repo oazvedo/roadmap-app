@@ -5,6 +5,8 @@ use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao
 use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
+use application::bloqueios::casos_de_uso::ListarBloqueios;
+use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
@@ -27,9 +29,9 @@ use infra::pausa::PausaTokio;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
     ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
-    RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioNotasPostgres,
-    RepositorioRoadmapsPostgres, RepositorioSessoesPostgres, RepositorioTrilhaPostgres,
-    RepositorioUsuariosPostgres,
+    RepositorioBloqueiosPostgres, RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres,
+    RepositorioNotasPostgres, RepositorioRoadmapsPostgres, RepositorioSessoesPostgres,
+    RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -38,7 +40,7 @@ use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::{EstadoApp, EstadoIa, EstadoNotas, EstadoRoadmaps, EstadoTrilha};
+use crate::estado_app::{EstadoApp, EstadoBloqueios, EstadoIa, EstadoNotas, EstadoRoadmaps, EstadoTrilha};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -107,6 +109,7 @@ pub fn montar_estado_app(
     let ia = montar_estado_ia(&portas_ia, clientes.testador);
     let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
     let notas = montar_estado_notas(pool.clone());
+    let bloqueios_de_progresso = montar_estado_bloqueios(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -137,6 +140,7 @@ pub fn montar_estado_app(
         ia,
         roadmaps,
         notas,
+        bloqueios: bloqueios_de_progresso,
     })
 }
 
@@ -163,6 +167,14 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
         listar: Arc::new(ListarNotas::new(notas.clone())),
         editar: Arc::new(EditarNota::new(notas.clone(), relogio)),
         excluir: Arc::new(ExcluirNota::new(notas)),
+    }
+}
+
+fn montar_estado_bloqueios(pool: PgPool) -> EstadoBloqueios {
+    let repositorio: Arc<dyn RepositorioBloqueios> = Arc::new(RepositorioBloqueiosPostgres::new(pool));
+
+    EstadoBloqueios {
+        listar: Arc::new(ListarBloqueios::new(repositorio)),
     }
 }
 
