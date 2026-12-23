@@ -75,6 +75,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::Validacao(_)
         | ErroAplicacao::ValidacaoIa(_)
         | ErroAplicacao::PedidoRoadmap(_)
+        | ErroAplicacao::Nota(_)
         | ErroAplicacao::ConteudoFase(_)
         | ErroAplicacao::ItemDeOutraFase
         | ErroAplicacao::InstrucaoLonga
@@ -87,6 +88,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::GeracaoFalhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
+        ErroAplicacao::NotaNaoEncontrada => (StatusCode::NOT_FOUND, "note_not_found"),
         ErroAplicacao::Trilha(erro) => descrever_trilha(erro),
         ErroAplicacao::FaseMudou => (StatusCode::CONFLICT, "phase_changed"),
         ErroAplicacao::OutroRoadmapAtivo => (StatusCode::CONFLICT, "active_roadmap_exists"),
@@ -100,17 +102,19 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::CredenciaisInvalidas => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
         ErroAplicacao::LoginBloqueado => (StatusCode::TOO_MANY_REQUESTS, "login_blocked"),
         ErroAplicacao::NaoAutenticado => (StatusCode::UNAUTHORIZED, "unauthenticated"),
-        ErroAplicacao::Inesperado(detalhe) => {
-            tracing::error!(erro = %detalhe, "erro inesperado");
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal_error",
-                "Algo deu errado. Tente de novo.".to_string(),
-            );
-        }
+        ErroAplicacao::Inesperado(detalhe) => return descrever_inesperado(&detalhe),
     };
 
     (status, codigo, mensagem)
+}
+
+fn descrever_inesperado(detalhe: &str) -> (StatusCode, &'static str, String) {
+    tracing::error!(erro = %detalhe, "erro inesperado");
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "internal_error",
+        "Algo deu errado. Tente de novo.".to_string(),
+    )
 }
 
 fn descrever_trilha(erro: ErroTrilha) -> (StatusCode, &'static str) {

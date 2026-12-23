@@ -5,9 +5,11 @@ use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao
 use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
-use application::compartilhado::{ErroAplicacao, Relogio};
+use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
+use application::notas::casos_de_uso::{CriarNota, ListarNotas};
+use application::notas::portas::RepositorioNotas;
 use application::roadmaps::casos_de_uso::{
     AceitarFase, ConcluirFase, EditarFase, EscreverFase, GerarFase, GerarRoadmap, ListarRoadmaps,
     MudarStatusTarefa, ObterRoadmap, RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
@@ -25,8 +27,9 @@ use infra::pausa::PausaTokio;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
     ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
-    RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioRoadmapsPostgres,
-    RepositorioSessoesPostgres, RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
+    RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres, RepositorioNotasPostgres,
+    RepositorioRoadmapsPostgres, RepositorioSessoesPostgres, RepositorioTrilhaPostgres,
+    RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -35,7 +38,7 @@ use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::{EstadoApp, EstadoIa, EstadoRoadmaps, EstadoTrilha};
+use crate::estado_app::{EstadoApp, EstadoIa, EstadoNotas, EstadoRoadmaps, EstadoTrilha};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -103,6 +106,7 @@ pub fn montar_estado_app(
     };
     let ia = montar_estado_ia(&portas_ia, clientes.testador);
     let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
+    let notas = montar_estado_notas(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -132,6 +136,7 @@ pub fn montar_estado_app(
         buscar_usuario_da_sessao: Arc::new(buscar_usuario_da_sessao),
         ia,
         roadmaps,
+        notas,
     })
 }
 
@@ -144,6 +149,18 @@ fn montar_estado_ia(portas: &PortasIa, testador: TestadorChaveHttp) -> EstadoIa 
         salvar: Arc::new(salvar),
         obter: Arc::new(ObterConfigLlm::new(portas.configs.clone())),
         remover: Arc::new(RemoverConfigLlm::new(portas.configs.clone())),
+    }
+}
+
+fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
+    let operacao_unica = OperacaoUnica::new(idempotencia, relogio.clone());
+    let notas: Arc<dyn RepositorioNotas> = Arc::new(RepositorioNotasPostgres::new(pool));
+
+    EstadoNotas {
+        criar: Arc::new(CriarNota::new(notas.clone(), operacao_unica, relogio)),
+        listar: Arc::new(ListarNotas::new(notas)),
     }
 }
 

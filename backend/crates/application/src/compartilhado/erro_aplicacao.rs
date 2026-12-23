@@ -1,4 +1,5 @@
 use domain::ia::ErroIa;
+use domain::notas::ErroNota;
 use domain::roadmaps::{ErroConteudoRoadmap, ErroPedidoRoadmap, ErroTrilha};
 use domain::usuarios::ErroUsuario;
 
@@ -20,6 +21,10 @@ pub enum ErroAplicacao {
     IaNaoConfigurada,
     #[error(transparent)]
     PedidoRoadmap(#[from] ErroPedidoRoadmap),
+    #[error(transparent)]
+    Nota(#[from] ErroNota),
+    #[error("Nota não encontrada.")]
+    NotaNaoEncontrada,
     #[error(transparent)]
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]

@@ -72,6 +72,24 @@ impl Cenario {
         )
     }
 
+    #[allow(dead_code)]
+    pub async fn postar(&self, rota: &str, cookie: &str, chave: &str, corpo: Value) -> (StatusCode, Value) {
+        let requisicao = Request::builder()
+            .method(Method::POST)
+            .uri(rota)
+            .header(header::ORIGIN, ORIGEM)
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, cookie)
+            .header("idempotency-key", chave)
+            .body(Body::from(corpo.to_string()))
+            .unwrap();
+        let resposta = self.app.clone().oneshot(requisicao).await.unwrap();
+        let status = resposta.status();
+        let bytes = resposta.into_body().collect().await.unwrap().to_bytes();
+
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
     pub async fn pessoa(&self, email: &str) -> String {
         let corpo = json!({ "email": email, "password": "senha-bem-longa", "acceptPrivacy": true });
         self.chamar(Method::POST, "/auth/signup", "", corpo).await.1
