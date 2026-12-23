@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, content AS conteudo, note_date AS data, created_at AS criada_em,\n                updated_at AS atualizada_em\n             FROM notes\n             WHERE user_id = $1 AND ($2::uuid IS NULL\n                OR EXISTS (SELECT 1 FROM note_tasks WHERE note_id = notes.id AND task_id = $2))\n             ORDER BY note_date DESC, id DESC\n             LIMIT $3 OFFSET $4",
+  "query": "SELECT id, content AS conteudo, note_date AS data, created_at AS criada_em,\n                updated_at AS atualizada_em\n             FROM notes\n             WHERE user_id = $1 AND ($2::uuid IS NULL\n                OR EXISTS (SELECT 1 FROM note_tasks WHERE note_id = notes.id AND task_id = $2))\n             ORDER BY note_date DESC, created_at DESC, id DESC\n             LIMIT $3 OFFSET $4",
   "describe": {
     "columns": [
       {
@@ -75,5 +75,5 @@
       false
     ]
   },
-  "hash": "cd0733b601c381604a7d229934f53798e92919ed9f1d2e19262476cfefa84109"
+  "hash": "05955f55d341767a398d0c29fd15ffdad97f5a35b8013046feaf30bb22ca98c3"
 }

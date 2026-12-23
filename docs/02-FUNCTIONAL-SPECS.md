@@ -442,7 +442,7 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
 - **Nota não salva:** ao sair do diário por um link do app com texto não salvo, numa nota nova ou em edição, a pessoa vê "Sua nota não foi salva" com "Salvar e sair", "Sair sem salvar" e "Continuar escrevendo". Ao recarregar ou fechar a aba, vale o aviso do próprio navegador.
 
 **Critérios de aceite**
-- CA-05.1: Nota salva aparece no diário ordenada por data decrescente.
+- CA-05.1: Nota salva aparece no diário ordenada por data decrescente; no mesmo dia, a mais recente vem primeiro.
 - CA-05.2: Nota vinculada a tarefa aparece também no detalhe da tarefa, que abre no roadmap (RF-04).
 - CA-05.3: Não é possível vincular nota a tarefa de outro usuário.
 - CA-05.4: Progresso da fase = tarefas concluídas / tarefas não dispensadas.
