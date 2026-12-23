@@ -6,6 +6,7 @@ import { Button } from "@/components/base/buttons/button";
 import { useTarefasEmCurso } from "@/features/roadmaps";
 import { dataLocal } from "../datas";
 import { useCriarNota } from "../hooks/use-criar-nota";
+import { marcadasNaLista } from "../tarefas";
 import type { EntradaNota } from "../tipos";
 import { type ErrosNota, MAXIMO_CONTEUDO_NOTA, validarNota } from "../validacao";
 import { TarefasDaNota } from "./TarefasDaNota";
@@ -30,19 +31,8 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
         // O que foi escrito depois do envio fica na tela.
         setConteudo((atual) => (atual.trim() === salva.content ? "" : atual));
         setDataEscolhida((atual) => (atual === salva.noteDate ? undefined : atual));
-        setSelecionadas((atuais) => (marcadasNaLista(atuais).join() === salva.taskIds.join() ? [] : atuais));
+        setSelecionadas((atuais) => (marcadasNaLista(tarefasEmCurso.tarefas ?? [], atuais).join() === salva.taskIds.join() ? [] : atuais));
         aoSalvar();
-    }
-
-    // Na ordem da lista, e sem o que deixou de ser oferecido.
-    function marcadasNaLista(marcadas: string[]): string[] {
-        const ids: string[] = [];
-        for (const tarefa of tarefasEmCurso.tarefas ?? []) {
-            if (marcadas.includes(tarefa.id)) {
-                ids.push(tarefa.id);
-            }
-        }
-        return ids;
     }
 
     function aoEnviar(evento: FormEvent) {
@@ -50,7 +40,7 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
         if (estaSalvando) {
             return;
         }
-        const entrada = { content: conteudo.trim(), noteDate: data, taskIds: marcadasNaLista(selecionadas) };
+        const entrada = { content: conteudo.trim(), noteDate: data, taskIds: marcadasNaLista(tarefasEmCurso.tarefas ?? [], selecionadas) };
         const encontrados = validarNota(entrada, dataLocal(new Date()));
         flushSync(() => setErros(encontrados));
         if (Object.keys(encontrados).length === 0) {
