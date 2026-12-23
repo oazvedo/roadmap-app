@@ -46,6 +46,15 @@ function ListaNotas({ pagina, estaTrocando, aoMudarPagina }: PropsListaNotas) {
                             {formatarData(nota.noteDate)}
                         </time>
                         <p className="text-md wrap-anywhere whitespace-pre-wrap text-primary">{nota.content}</p>
+                        {nota.tasks.length > 0 && (
+                            <ul aria-label="Tarefas desta nota" className="flex flex-wrap gap-1.5">
+                                {nota.tasks.map((tarefa) => (
+                                    <li key={tarefa.id} className="rounded-xl bg-secondary px-3 py-1 text-sm wrap-anywhere text-secondary">
+                                        {tarefa.title}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </li>
                 ))}
             </ul>
