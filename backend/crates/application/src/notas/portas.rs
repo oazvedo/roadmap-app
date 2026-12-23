@@ -32,6 +32,13 @@ pub trait RepositorioNotas: Send + Sync {
     async fn salvar(&self, nota: &Nota, chave: ChaveIdempotencia) -> Result<(), ErroAoSalvarNota>;
     /// Grava a edição e troca as tarefas ligadas na mesma transação.
     async fn atualizar(&self, nota: &Nota) -> Result<(), ErroAoSalvarNota>;
+    /// Devolve `false` quando não havia nota desta pessoa para excluir.
+    async fn excluir(&self, usuario_id: UsuarioId, nota_id: NotaId) -> Result<bool, ErroRepositorio>;
+    async fn nota_e_de_outra_pessoa(
+        &self,
+        usuario_id: UsuarioId,
+        nota_id: NotaId,
+    ) -> Result<bool, ErroRepositorio>;
     async fn listar(
         &self,
         usuario_id: UsuarioId,
