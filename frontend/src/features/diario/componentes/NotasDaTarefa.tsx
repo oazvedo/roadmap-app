@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
+import { Paginas } from "@/compartilhado/componentes/Paginas";
 import { formatarData } from "../datas";
 import { useNotas } from "../hooks/use-notas";
-import { PaginasDasNotas } from "./PaginasDasNotas";
 
 type PropsNotasDaTarefa = {
     tarefaId: string;
@@ -45,7 +45,7 @@ export function NotasDaTarefa({ tarefaId }: PropsNotasDaTarefa) {
                     </li>
                 ))}
             </ul>
-            <PaginasDasNotas pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={setNumeroDaPagina} />
+            <Paginas rotulo="Páginas das notas" pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={setNumeroDaPagina} />
         </div>
     );
 }
