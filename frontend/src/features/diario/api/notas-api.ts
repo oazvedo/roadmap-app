@@ -15,6 +15,10 @@ export function listarNotas(numeroDaPagina: number, tarefaId?: string): Promise<
     return clienteHttp.get<Pagina<Nota>>(`/notes?page=${numeroDaPagina}&pageSize=${TAMANHO_DA_PAGINA}${filtro}`);
 }
 
+export function atualizarNota(id: string, entrada: EntradaNota): Promise<Nota> {
+    return clienteHttp.put<Nota>(`/notes/${id}`, entrada);
+}
+
 export function criarNota({ entrada, chaveIdempotencia }: DadosCriarNota): Promise<Nota> {
     return clienteHttp.post<Nota>("/notes", entrada, { chaveIdempotencia });
 }
