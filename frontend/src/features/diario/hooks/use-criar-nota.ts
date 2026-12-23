@@ -33,14 +33,18 @@ export function useCriarNota(aoCriar: (entrada: EntradaNota) => void) {
     }
 
     // A mesma nota repete a chave: se só a resposta se perdeu, o servidor devolve a que já criou.
-    function salvar(entrada: EntradaNota) {
+    function salvar(entrada: EntradaNota): Promise<boolean> {
         // O "Tentar de novo" antigo gravaria a versão anterior como uma segunda nota.
         if (avisoDaFalha.current !== null) {
             fecharToast(avisoDaFalha.current);
         }
         const anterior = mutacao.variables;
         const repetida = mutacao.isError && anterior !== undefined && saoIguais(anterior.entrada, entrada);
-        mutacao.mutate({ entrada, chaveIdempotencia: repetida ? anterior.chaveIdempotencia : crypto.randomUUID() });
+        const dados = { entrada, chaveIdempotencia: repetida ? anterior.chaveIdempotencia : crypto.randomUUID() };
+        return mutacao.mutateAsync(dados).then(
+            () => true,
+            () => false,
+        );
     }
 
     return { salvar, estaSalvando: mutacao.isPending };

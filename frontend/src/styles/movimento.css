@@ -136,6 +136,32 @@
     }
 }
 
+/* Janela: o fundo escurece e ela vai de 97% a 100%. */
+@keyframes janela-abre {
+    from {
+        opacity: 0;
+        scale: 0.97;
+    }
+}
+
+[data-interacao="ponteiro"] {
+    .janela[data-entering] {
+        animation: janela-abre 360ms var(--curva-entrada);
+    }
+
+    .janela[data-exiting] {
+        animation: janela-abre 240ms var(--curva-entrada) reverse forwards;
+    }
+
+    .janela-veu[data-entering] {
+        animation: veu-escurece 360ms var(--curva-entrada);
+    }
+
+    .janela-veu[data-exiting] {
+        animation: veu-escurece 240ms var(--curva-entrada) reverse forwards;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     [data-movimento],
     [data-interacao] [data-entrada],
@@ -144,7 +170,11 @@
     [data-interacao] .folha-veu[data-entering],
     [data-interacao] .folha-veu[data-exiting],
     [data-interacao] .calendario[data-entering],
-    [data-interacao] .calendario[data-exiting] {
+    [data-interacao] .calendario[data-exiting],
+    [data-interacao] .janela[data-entering],
+    [data-interacao] .janela[data-exiting],
+    [data-interacao] .janela-veu[data-entering],
+    [data-interacao] .janela-veu[data-exiting] {
         animation-name: tela-troca;
         animation-duration: 240ms;
     }
