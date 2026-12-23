@@ -55,6 +55,8 @@ pub enum ErroAplicacao {
     RoadmapNaoEncontrado,
     #[error("Página inválida: comece em 1 e peça até 100 itens.")]
     PaginacaoInvalida,
+    #[error("Filtro inválido.")]
+    FiltroInvalido,
     #[error("É preciso aceitar a Política de Privacidade.")]
     AceitePrivacidadeObrigatorio,
     #[error("Este e-mail já está em uso")]

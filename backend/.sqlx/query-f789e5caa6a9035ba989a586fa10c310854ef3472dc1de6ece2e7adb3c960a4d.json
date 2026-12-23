@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notes (id, user_id, roadmap_id, content, note_date, created_at, updated_at)\n         VALUES (\n            $1, $2,\n            COALESCE(\n                (SELECT r.id FROM tasks t\n                 JOIN phases p ON p.id = t.phase_id\n                 JOIN roadmaps r ON r.id = p.roadmap_id\n                 WHERE t.id = ANY($6) AND r.user_id = $2\n                 ORDER BY (r.status = 'active') DESC, r.created_at DESC, r.id\n                 LIMIT 1),\n                (SELECT id FROM roadmaps WHERE user_id = $2 AND status = 'active')\n            ),\n            $3, $4, $5, $5\n         )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Timestamptz",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f789e5caa6a9035ba989a586fa10c310854ef3472dc1de6ece2e7adb3c960a4d"
+}

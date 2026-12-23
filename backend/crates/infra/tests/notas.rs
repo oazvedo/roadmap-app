@@ -7,6 +7,7 @@ use application::compartilhado::{
 use application::notas::portas::RepositorioNotas;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::notas::{ConteudoNota, Nota};
+use domain::roadmaps::TarefaId;
 use domain::usuarios::{Email, HashSenha, Usuario};
 use infra::repositorios::{
     RepositorioIdempotenciaPostgres, RepositorioNotasPostgres, RepositorioUsuariosPostgres,
@@ -89,7 +90,7 @@ async fn a_nota_fica_ligada_ao_roadmap_ativo_e_sobrevive_a_ele(pool: PgPool) {
     }
     sqlx::query("DELETE FROM roadmaps").execute(&pool).await.unwrap();
     let pagina = RequisicaoPagina::new(1, 10).unwrap();
-    let notas = repositorio.listar(usuario_id, pagina).await.unwrap();
+    let notas = repositorio.listar(usuario_id, None, pagina).await.unwrap();
     assert_eq!(notas.total_de_itens, 2);
 }
 
@@ -101,8 +102,64 @@ async fn sem_chave_em_processamento_a_nota_nao_e_gravada(pool: PgPool) {
 
     let resultado = repositorio.salvar(&nova_nota(usuario_id), chave).await;
 
-    assert_eq!(resultado, Err(ErroRepositorio::Conflito));
+    assert_eq!(resultado, Err(ErroRepositorio::Conflito.into()));
     let pagina = RequisicaoPagina::new(1, 10).unwrap();
-    let notas = repositorio.listar(usuario_id, pagina).await.unwrap();
+    let notas = repositorio.listar(usuario_id, None, pagina).await.unwrap();
     assert_eq!(notas.total_de_itens, 0);
+}
+
+async fn criar_tarefa(pool: &PgPool, roadmap_id: Uuid) -> TarefaId {
+    let id: Uuid = sqlx::query_scalar(
+        "WITH fase AS (
+            INSERT INTO phases (id, roadmap_id, order_index, title, objective, generated_by,
+                created_at, updated_at)
+            VALUES (gen_random_uuid(), $1, 1, 'Fase', 'Objetivo', 'ai', now(), now())
+            RETURNING id
+         )
+         INSERT INTO tasks (id, phase_id, order_index, title, type, created_at, updated_at)
+         SELECT gen_random_uuid(), id, 1, 'Tarefa', 'study', now(), now() FROM fase
+         RETURNING id",
+    )
+    .bind(roadmap_id)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    TarefaId::from(id)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn o_roadmap_da_nota_e_o_das_tarefas_ligadas(pool: PgPool) {
+    let usuario_id = criar_usuario(&pool).await;
+    let repositorio = RepositorioNotasPostgres::new(pool.clone());
+    criar_roadmap(&pool, usuario_id, "active").await;
+    let rascunho = criar_roadmap(&pool, usuario_id, "draft").await;
+    let tarefa = criar_tarefa(&pool, rascunho).await;
+    let mut nota = nova_nota(usuario_id);
+    nota.ligar_tarefas(&[tarefa]);
+    let chave = reservar(&pool, usuario_id).await;
+
+    repositorio.salvar(&nota, chave).await.unwrap();
+
+    let roadmap_id: Option<Uuid> = sqlx::query_scalar("SELECT roadmap_id FROM notes WHERE id = $1")
+        .bind(nota.id().para_uuid())
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(roadmap_id, Some(rascunho));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn excluir_a_tarefa_desfaz_o_vinculo_e_mantem_a_nota(pool: PgPool) {
+    let usuario_id = criar_usuario(&pool).await;
+    let repositorio = RepositorioNotasPostgres::new(pool.clone());
+    let roadmap_id = criar_roadmap(&pool, usuario_id, "active").await;
+    let mut nota = nova_nota(usuario_id);
+    nota.ligar_tarefas(&[criar_tarefa(&pool, roadmap_id).await]);
+    let chave = reservar(&pool, usuario_id).await;
+    repositorio.salvar(&nota, chave).await.unwrap();
+
+    sqlx::query("DELETE FROM tasks").execute(&pool).await.unwrap();
+
+    let lida = repositorio.buscar(usuario_id, nota.id()).await.unwrap().unwrap();
+    assert!(lida.tarefas.is_empty());
 }

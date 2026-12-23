@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nt.note_id, t.id, t.title\n             FROM note_tasks nt\n             JOIN tasks t ON t.id = nt.task_id\n             JOIN phases p ON p.id = t.phase_id\n             JOIN roadmaps r ON r.id = p.roadmap_id\n             WHERE nt.note_id = ANY($1) AND r.user_id = $2\n             ORDER BY r.created_at, p.order_index, t.order_index, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "note_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "note_tasks",
+            "name": "note_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e24f61e6a4ba081faeea51f85eec61ce1cc049ab4db1dee2bb4bd1e981967af0"
+}

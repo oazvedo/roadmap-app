@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use super::{ConteudoNota, ErroNota};
 use crate::compartilhado::UsuarioId;
+use crate::roadmaps::TarefaId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NotaId(Uuid);
@@ -26,6 +27,7 @@ pub struct Nota {
     conteudo: ConteudoNota,
     data: Date,
     criada_em: OffsetDateTime,
+    tarefas: Vec<TarefaId>,
 }
 
 impl Nota {
@@ -46,7 +48,20 @@ impl Nota {
             conteudo,
             data,
             criada_em: agora,
+            tarefas: Vec::new(),
         })
+    }
+
+    pub fn ligar_tarefas(&mut self, tarefas: &[TarefaId]) {
+        for tarefa in tarefas {
+            if !self.tarefas.contains(tarefa) {
+                self.tarefas.push(*tarefa);
+            }
+        }
+    }
+
+    pub fn tarefas(&self) -> &[TarefaId] {
+        &self.tarefas
     }
 
     pub fn id(&self) -> NotaId {
@@ -92,6 +107,18 @@ mod testes {
             criar(depois_de_amanha, agora).unwrap_err(),
             ErroNota::DataNoFuturo
         );
+    }
+
+    #[test]
+    fn ca_05_2_liga_cada_tarefa_uma_vez_na_ordem_pedida() {
+        let agora = datetime!(2026-12-22 12:00 UTC);
+        let mut nota = criar(agora.date(), agora).unwrap();
+        let primeira = TarefaId::from(Uuid::new_v4());
+        let segunda = TarefaId::from(Uuid::new_v4());
+
+        nota.ligar_tarefas(&[segunda, primeira, segunda]);
+
+        assert_eq!(nota.tarefas(), [segunda, primeira]);
     }
 
     #[test]

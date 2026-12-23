@@ -81,6 +81,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         | ErroAplicacao::InstrucaoLonga
         | ErroAplicacao::ModeloNaoInformado
         | ErroAplicacao::PaginacaoInvalida
+        | ErroAplicacao::FiltroInvalido
         | ErroAplicacao::ChaveIdempotenciaInvalida
         | ErroAplicacao::AceitePrivacidadeObrigatorio => (StatusCode::BAD_REQUEST, "validation_error"),
         ErroAplicacao::TesteChaveFalhou(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
