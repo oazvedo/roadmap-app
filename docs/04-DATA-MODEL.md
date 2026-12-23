@@ -398,8 +398,8 @@ erDiagram
 | detected_at | TIMESTAMPTZ | NOT NULL |
 | resolved_at | TIMESTAMPTZ | NULL |
 
-**Restrições:** CHECK (`task_id IS NOT NULL OR skill_id IS NOT NULL`).
-**Índices:** `INDEX(user_id, status)`; `INDEX(roadmap_id, status)`.
+**Restrições:** CHECK de exatamente um entre `task_id` e `skill_id`.
+**Índices:** `INDEX(user_id, status)`; `INDEX(roadmap_id, status)`; `UNIQUE(task_id) WHERE status = 'open'`; `UNIQUE(skill_id) WHERE status = 'open'`.
 
 ### 2.12 InterviewSession
 
