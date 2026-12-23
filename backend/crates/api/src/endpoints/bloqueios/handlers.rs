@@ -1,8 +1,9 @@
 use application::compartilhado::ErroAplicacao;
 use axum::Json;
-use axum::extract::rejection::QueryRejection;
-use axum::extract::{Query, State};
-use domain::bloqueios::StatusBloqueio;
+use axum::extract::rejection::{PathRejection, QueryRejection};
+use axum::extract::{Path, Query, State};
+use domain::bloqueios::{BloqueioId, StatusBloqueio};
+use uuid::Uuid;
 
 use super::requisicoes::FiltroBloqueios;
 use super::respostas::RespostaBloqueio;
@@ -26,6 +27,24 @@ pub async fn listar(
         .await?;
 
     Ok(Json(RespostaPaginada::montar(resultado)))
+}
+
+pub async fn resolver(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<RespostaBloqueio>, ErroApi> {
+    let id = ler_id(id)?;
+    let bloqueio = estado.bloqueios.resolver.executar(usuario.id, id).await?;
+
+    Ok(Json(bloqueio.into()))
+}
+
+fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<BloqueioId, ErroApi> {
+    let Ok(Path(id)) = id else {
+        return Err(ErroAplicacao::BloqueioNaoEncontrado.into());
+    };
+    Ok(BloqueioId::from(id))
 }
 
 fn ler_status(filtro: Result<Query<FiltroBloqueios>, QueryRejection>) -> Result<StatusBloqueio, ErroApi> {

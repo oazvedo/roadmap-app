@@ -1,6 +1,7 @@
 use async_trait::async_trait;
-use domain::bloqueios::StatusBloqueio;
+use domain::bloqueios::{BloqueioId, StatusBloqueio};
 use domain::compartilhado::UsuarioId;
+use time::OffsetDateTime;
 
 use crate::bloqueios::leitura::DetalhesBloqueio;
 use crate::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
@@ -14,4 +15,16 @@ pub trait RepositorioBloqueios: Send + Sync {
         status: StatusBloqueio,
         pagina: RequisicaoPagina,
     ) -> Result<ResultadoPaginado<DetalhesBloqueio>, ErroRepositorio>;
+    async fn buscar(
+        &self,
+        usuario_id: UsuarioId,
+        bloqueio_id: BloqueioId,
+    ) -> Result<Option<DetalhesBloqueio>, ErroRepositorio>;
+    /// Só muda o bloqueio aberto desta pessoa; repetir não muda a data.
+    async fn resolver(
+        &self,
+        usuario_id: UsuarioId,
+        bloqueio_id: BloqueioId,
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio>;
 }

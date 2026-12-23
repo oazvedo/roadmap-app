@@ -297,6 +297,26 @@ async fn gravar_tarefa(
     .execute(&mut **transacao)
     .await
     .map_err(converter_erro)?;
+    if tarefa.status == StatusTarefa::Done {
+        resolver_bloqueio_da_tarefa(transacao, tarefa.id, agora).await?;
+    }
+    Ok(())
+}
+
+async fn resolver_bloqueio_da_tarefa(
+    transacao: &mut Transacao,
+    tarefa_id: TarefaId,
+    agora: OffsetDateTime,
+) -> Result<(), ErroRepositorio> {
+    sqlx::query!(
+        "UPDATE blockers SET status = 'resolved', resolved_at = $2
+         WHERE task_id = $1 AND status = 'open'",
+        tarefa_id.para_uuid(),
+        agora,
+    )
+    .execute(&mut **transacao)
+    .await
+    .map_err(converter_erro)?;
     Ok(())
 }
 

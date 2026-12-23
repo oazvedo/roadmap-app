@@ -25,6 +25,8 @@ pub enum ErroAplicacao {
     Nota(#[from] ErroNota),
     #[error("Nota não encontrada.")]
     NotaNaoEncontrada,
+    #[error("Bloqueio não encontrado.")]
+    BloqueioNaoEncontrado,
     #[error(transparent)]
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]
