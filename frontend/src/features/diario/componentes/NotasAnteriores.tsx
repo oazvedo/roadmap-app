@@ -49,22 +49,24 @@ function ListaNotas({ pagina, estaTrocando, aoMudarPagina }: PropsListaNotas) {
                     </li>
                 ))}
             </ul>
-            <nav aria-label="Páginas das notas" className="flex flex-wrap items-center justify-between gap-2.5">
-                <Button color="secondary" size="md" isDisabled={estaTrocando || pagina.page <= 1} onClick={() => aoMudarPagina(pagina.page - 1)}>
-                    Anterior
-                </Button>
-                <span className="text-sm text-tertiary">
-                    Página {pagina.page} de {pagina.totalPages}
-                </span>
-                <Button
-                    color="secondary"
-                    size="md"
-                    isDisabled={estaTrocando || pagina.page >= pagina.totalPages}
-                    onClick={() => aoMudarPagina(pagina.page + 1)}
-                >
-                    Próxima
-                </Button>
-            </nav>
+            {pagina.totalPages > 1 && (
+                <nav aria-label="Páginas das notas" className="flex flex-wrap items-center justify-between gap-2.5">
+                    <Button color="secondary" size="md" isDisabled={estaTrocando || pagina.page <= 1} onClick={() => aoMudarPagina(pagina.page - 1)}>
+                        Anterior
+                    </Button>
+                    <span className="text-sm text-tertiary">
+                        Página {pagina.page} de {pagina.totalPages}
+                    </span>
+                    <Button
+                        color="secondary"
+                        size="md"
+                        isDisabled={estaTrocando || pagina.page >= pagina.totalPages}
+                        onClick={() => aoMudarPagina(pagina.page + 1)}
+                    >
+                        Próxima
+                    </Button>
+                </nav>
+            )}
         </section>
     );
 }
