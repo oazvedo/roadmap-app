@@ -9,7 +9,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
 
-use crate::endpoints::{autenticacao, ia, roadmaps, saude};
+use crate::endpoints::{autenticacao, ia, notas, roadmaps, saude};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
 use crate::middlewares::autenticar::autenticar;
@@ -43,6 +43,10 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
             get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
         )
         .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
+        .route(
+            "/notes",
+            get(notas::handlers::listar).post(notas::handlers::criar),
+        )
         .merge(rotas_da_trilha())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
