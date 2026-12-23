@@ -163,21 +163,27 @@ describe("página do diário", () => {
         expect(envios[1]).toEqual(envios[0]);
     });
 
-    it("liga a nota a tarefas em andamento e as mostra nas notas anteriores (CA-05.2)", async () => {
+    it("liga a nota a tarefas abertas e concluídas e as mostra nas notas anteriores (CA-05.2)", async () => {
         comNotas([{ ...NOTA, tasks: [{ id: "t9", title: "Ler sobre feedback" }] }]);
-        comRoadmap(TAREFA, { ...TAREFA, id: "t2", title: "Tarefa pronta", status: "done" });
+        comRoadmap(
+            TAREFA,
+            { ...TAREFA, id: "t2", title: "Tarefa pronta", status: "done" },
+            { ...TAREFA, id: "t3", title: "Tarefa deixada", status: "skipped" },
+        );
         const envios = receberNotas();
         renderizar();
         expect(await screen.findByText("Ler sobre feedback")).toBeInTheDocument();
         const caixa = await screen.findByRole("checkbox", { name: TAREFA.title });
-        expect(screen.queryByRole("checkbox", { name: "Tarefa pronta" })).not.toBeInTheDocument();
+        const concluida = screen.getByRole("checkbox", { name: "Tarefa pronta (concluída)" });
+        expect(screen.queryByRole("checkbox", { name: /Tarefa deixada/ })).not.toBeInTheDocument();
 
         await userEvent.type(campoNota(), "Fiz a 1:1");
         await userEvent.click(caixa);
+        await userEvent.click(concluida);
         await salvar();
 
         expect(await screen.findByText("Nota salva")).toBeInTheDocument();
-        expect(envios[0].corpo).toMatchObject({ taskIds: ["t1"] });
+        expect(envios[0].corpo).toMatchObject({ taskIds: ["t1", "t2"] });
         expect(caixa).not.toBeChecked();
     });
 
@@ -188,7 +194,7 @@ describe("página do diário", () => {
         const tentar = await screen.findByRole("button", { name: "Carregar as tarefas" });
         await userEvent.click(tentar);
 
-        expect(await screen.findByText(/Sem tarefas em andamento/)).toBeInTheDocument();
+        expect(await screen.findByText(/Sem tarefas nas fases em andamento/)).toBeInTheDocument();
     });
 
     it("quando a tarefa não existe mais, atualiza a lista sem oferecer repetir", async () => {
@@ -206,7 +212,7 @@ describe("página do diário", () => {
         await salvar();
 
         expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
-        expect(await screen.findByText(/Sem tarefas em andamento/)).toBeInTheDocument();
+        expect(await screen.findByText(/Sem tarefas nas fases em andamento/)).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
         expect(campoNota()).toHaveValue("Fiz a 1:1");
     });
