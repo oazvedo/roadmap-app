@@ -146,3 +146,80 @@ async fn rnf_09_cada_pessoa_so_ve_as_proprias_notas(pool: PgPool) {
     assert_eq!(listar(&cenario, &ana, "").await.1["totalItems"], 1);
     assert_eq!(listar(&cenario, "", "").await.0, StatusCode::UNAUTHORIZED);
 }
+
+/// Roadmap em rascunho com as tarefas "Ler" e "Praticar".
+async fn criar_tarefas(pool: &PgPool, email: &str) -> [String; 2] {
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "WITH roadmap AS (
+            INSERT INTO roadmaps (id, user_id, target_role, current_job_role, prompt_version,
+                provider, model, created_at, updated_at)
+            SELECT gen_random_uuid(), id, 'Tech Lead', 'Dev', 'v2', 'xai', 'm', now(), now()
+            FROM users WHERE email = $1
+            RETURNING id
+         ), fase AS (
+            INSERT INTO phases (id, roadmap_id, order_index, title, objective, generated_by,
+                created_at, updated_at)
+            SELECT gen_random_uuid(), id, 1, 'Fase', 'Objetivo', 'ai', now(), now() FROM roadmap
+            RETURNING id
+         )
+         INSERT INTO tasks (id, phase_id, order_index, title, type, created_at, updated_at)
+         SELECT gen_random_uuid(), fase.id, t.ordem, t.titulo, 'study', now(), now()
+         FROM fase, (VALUES (1, 'Ler'), (2, 'Praticar')) AS t (ordem, titulo)
+         RETURNING id",
+    )
+    .bind(email)
+    .fetch_all(pool)
+    .await
+    .unwrap();
+    [ids[0].to_string(), ids[1].to_string()]
+}
+
+fn nota_ligada(tarefas: &[&str]) -> Value {
+    json!({ "content": "x", "noteDate": "2026-12-20", "taskIds": tarefas })
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_05_2_liga_a_nota_as_tarefas_e_filtra_por_tarefa(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let [ler, praticar] = criar_tarefas(&pool, "ana@example.com").await;
+    let chave = chave_nova();
+    let corpo = nota_ligada(&[&praticar, &ler, &praticar]);
+
+    let (status, criada) = criar(&cenario, &ana, &chave, corpo.clone()).await;
+    let (_, repetida) = criar(&cenario, &ana, &chave, corpo).await;
+    criar(&cenario, &ana, &chave_nova(), nota("solta", "2026-12-20")).await;
+    let (_, da_tarefa) = listar(&cenario, &ana, &format!("?taskId={ler}&pageSize=1")).await;
+
+    assert_eq!(status, StatusCode::CREATED, "{criada}");
+    let esperadas = json!([{ "id": ler, "title": "Ler" }, { "id": praticar, "title": "Praticar" }]);
+    assert_eq!(criada["tasks"], esperadas);
+    assert_eq!(repetida, criada);
+    assert_eq!(da_tarefa["items"], json!([criada]));
+    assert_eq!(da_tarefa["totalItems"], 1);
+    assert_eq!(listar(&cenario, &ana, "").await.1["totalItems"], 2);
+    let (status, erro) = listar(&cenario, &ana, "?taskId=abc").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(erro["error"]["code"], "validation_error");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_05_3_recusa_tarefa_inexistente_ou_de_outra_pessoa(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    cenario.pessoa("bia@example.com").await;
+    let [da_ana, _] = criar_tarefas(&pool, "ana@example.com").await;
+    let [da_bia, _] = criar_tarefas(&pool, "bia@example.com").await;
+
+    for alheia in [da_bia, chave_nova()] {
+        let corpo = nota_ligada(&[&da_ana, &alheia]);
+        let criacao = criar(&cenario, &ana, &chave_nova(), corpo).await;
+        let filtro = listar(&cenario, &ana, &format!("?taskId={alheia}")).await;
+
+        for (status, erro) in [criacao, filtro] {
+            assert_eq!(status, StatusCode::NOT_FOUND, "{erro}");
+            assert_eq!(erro["error"]["code"], "task_not_found");
+        }
+    }
+    assert_eq!(listar(&cenario, &ana, "").await.1["totalItems"], 0);
+}

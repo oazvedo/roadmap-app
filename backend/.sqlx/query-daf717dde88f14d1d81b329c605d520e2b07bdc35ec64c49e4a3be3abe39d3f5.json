@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"total!\" FROM notes WHERE user_id = $1",
+  "query": "SELECT count(*) AS \"total!\" FROM notes\n             WHERE user_id = $1 AND ($2::uuid IS NULL\n                OR EXISTS (SELECT 1 FROM note_tasks WHERE note_id = notes.id AND task_id = $2))",
   "describe": {
     "columns": [
       {
@@ -12,6 +12,7 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -19,5 +20,5 @@
       null
     ]
   },
-  "hash": "83242b2667e495fed0a45ddad50ddef58d7c37071ed8b929dc2131bf5122e073"
+  "hash": "daf717dde88f14d1d81b329c605d520e2b07bdc35ec64c49e4a3be3abe39d3f5"
 }

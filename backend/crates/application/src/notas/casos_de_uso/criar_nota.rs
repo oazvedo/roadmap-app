@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use domain::notas::{ConteudoNota, Nota, NotaId};
+use domain::roadmaps::TarefaId;
 use time::Date;
 use uuid::Uuid;
 
@@ -11,6 +12,7 @@ use crate::notas::portas::RepositorioNotas;
 pub struct EntradaCriarNota {
     pub conteudo: String,
     pub data: Date,
+    pub tarefas: Vec<TarefaId>,
 }
 
 pub struct CriarNota {
@@ -54,7 +56,8 @@ impl CriarNota {
     ) -> Result<Uuid, ErroAplicacao> {
         let conteudo = ConteudoNota::new(&entrada.conteudo)?;
         let agora = self.relogio.agora();
-        let nota = Nota::nova(requisicao.usuario_id, conteudo, entrada.data, agora)?;
+        let mut nota = Nota::nova(requisicao.usuario_id, conteudo, entrada.data, agora)?;
+        nota.ligar_tarefas(&entrada.tarefas);
         self.notas.salvar(&nota, requisicao.chave).await?;
         Ok(nota.id().para_uuid())
     }

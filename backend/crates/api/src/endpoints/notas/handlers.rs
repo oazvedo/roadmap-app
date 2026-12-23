@@ -1,10 +1,11 @@
-use application::compartilhado::RequisicaoIdempotente;
+use application::compartilhado::{ErroAplicacao, RequisicaoIdempotente};
 use axum::Json;
-use axum::extract::State;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Query, State};
 use axum::http::{Method, StatusCode, Uri};
+use domain::roadmaps::TarefaId;
 
-use super::requisicoes::RequisicaoCriarNota;
+use super::requisicoes::{FiltroNotas, RequisicaoCriarNota};
 use super::respostas::RespostaNota;
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
@@ -39,8 +40,17 @@ pub async fn listar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
     Paginacao(pagina): Paginacao,
+    filtro: Result<Query<FiltroNotas>, QueryRejection>,
 ) -> Result<Json<RespostaPaginada<RespostaNota>>, ErroApi> {
-    let resultado = estado.notas.listar.executar(usuario.id, pagina).await?;
+    let Ok(Query(filtro)) = filtro else {
+        return Err(ErroAplicacao::FiltroInvalido.into());
+    };
+    let tarefa_id = filtro.task_id.map(TarefaId::from);
+    let resultado = estado
+        .notas
+        .listar
+        .executar(usuario.id, tarefa_id, pagina)
+        .await?;
 
     Ok(Json(RespostaPaginada::montar(resultado)))
 }

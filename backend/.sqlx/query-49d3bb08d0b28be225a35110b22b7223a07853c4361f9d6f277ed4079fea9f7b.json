@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                SELECT 1 FROM tasks t\n                JOIN phases p ON p.id = t.phase_id\n                JOIN roadmaps r ON r.id = p.roadmap_id\n                WHERE t.id = $1 AND r.user_id = $2\n             ) AS \"existe!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "existe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "49d3bb08d0b28be225a35110b22b7223a07853c4361f9d6f277ed4079fea9f7b"
+}

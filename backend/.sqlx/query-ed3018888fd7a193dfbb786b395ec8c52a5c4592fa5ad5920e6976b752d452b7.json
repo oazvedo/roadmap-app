@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO note_tasks (note_id, task_id)\n         SELECT $1, t.id FROM tasks t\n         JOIN phases p ON p.id = t.phase_id\n         JOIN roadmaps r ON r.id = p.roadmap_id\n         WHERE t.id = ANY($3) AND r.user_id = $2\n         FOR KEY SHARE OF t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed3018888fd7a193dfbb786b395ec8c52a5c4592fa5ad5920e6976b752d452b7"
+}
