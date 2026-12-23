@@ -5,7 +5,4 @@ export function dataLocal(momento: Date): string {
     return `${momento.getFullYear()}-${mes}-${dia}`;
 }
 
-export function formatarData(data: string): string {
-    const [ano, mes, dia] = data.split("-").map(Number);
-    return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
-}
+export { formatarData } from "@/compartilhado/utils/datas";

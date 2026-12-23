@@ -1,6 +1,7 @@
 import { Outlet, type RouteObject } from "react-router";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
+import { PaginaBloqueios } from "@/features/bloqueios";
 import { PaginaChaveIa } from "@/features/chave-ia";
 import { NotasDaTarefa, PaginaDiario } from "@/features/diario";
 import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
@@ -44,6 +45,7 @@ const rotasDoApp: RouteObject[] = [
                     { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
                     { path: "/roadmap/:id", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
                     { path: "/diario", element: <PaginaDiario /> },
+                    { path: "/bloqueios", element: <PaginaBloqueios /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
             },

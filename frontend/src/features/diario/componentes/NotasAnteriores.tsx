@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
+import { Paginas } from "@/compartilhado/componentes/Paginas";
 import type { EdicaoDeNota } from "../hooks/use-edicao-de-nota";
 import { useNotas } from "../hooks/use-notas";
 import type { Nota } from "../tipos";
 import { DiarioVazio } from "./DiarioVazio";
 import { EdicaoDaNota } from "./EdicaoDaNota";
 import { ItemDaNota } from "./ItemDaNota";
-import { PaginasDasNotas } from "./PaginasDasNotas";
 
 type PropsNotasAnteriores = {
     numeroDaPagina: number;
@@ -52,7 +52,7 @@ export function NotasAnteriores({ numeroDaPagina, aoMudarPagina, controle }: Pro
         <div ref={regiao} tabIndex={-1} className="flex flex-col gap-3 outline-none">
             {aviso}
             {notas.length > 0 && <ListaNotas notas={notas} estaTrocando={isPlaceholderData} controle={controle} />}
-            {pagina && <PaginasDasNotas pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={aoMudarPagina} />}
+            {pagina && <Paginas rotulo="Páginas das notas" pagina={pagina} estaTrocando={isPlaceholderData} aoMudarPagina={aoMudarPagina} />}
         </div>
     );
 }
