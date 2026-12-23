@@ -66,7 +66,7 @@ impl RepositorioNotas for RepositorioNotasPostgres {
              FROM notes
              WHERE user_id = $1 AND ($2::uuid IS NULL
                 OR EXISTS (SELECT 1 FROM note_tasks WHERE note_id = notes.id AND task_id = $2))
-             ORDER BY note_date DESC, id DESC
+             ORDER BY note_date DESC, created_at DESC, id DESC
              LIMIT $3 OFFSET $4",
             usuario_id.para_uuid(),
             tarefa_id,

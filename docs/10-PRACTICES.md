@@ -51,7 +51,7 @@
 ```
 
 - Tipos compartilhados `RequisicaoPagina` e `ResultadoPaginado<T>` em `application/src/compartilhado/paginacao.rs`; o extrator `Paginacao` na `api` faz a validação. Os nomes dos parâmetros e campos JSON acima são o contrato da API e não mudam.
-- Ordenação sempre explícita e estável (ex.: `note_date DESC, id DESC`).
+- Ordenação sempre explícita e estável (ex.: `note_date DESC, created_at DESC, id DESC`).
 - Paginação no banco (`LIMIT`/`OFFSET` no SQL), nunca em memória.
 - Paginação por cursor só com ADR aprovada.
 - Frontend: componentes de lista sempre tratam paginação.

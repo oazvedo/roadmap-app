@@ -163,3 +163,39 @@ async fn excluir_a_tarefa_desfaz_o_vinculo_e_mantem_a_nota(pool: PgPool) {
     let lida = repositorio.buscar(usuario_id, nota.id()).await.unwrap().unwrap();
     assert!(lida.tarefas.is_empty());
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_05_1_no_mesmo_dia_a_mais_recente_vem_primeiro(pool: PgPool) {
+    let usuario_id = criar_usuario(&pool).await;
+    // Os ids vão na ordem contrária à de criação, e as duas últimas empatam no horário.
+    let notas = [
+        (4_u128, "2026-12-20", "08:00"),
+        (1, "2026-12-20", "10:00"),
+        (2, "2026-12-20", "09:00"),
+        (3, "2026-12-20", "09:00"),
+        (5, "2026-12-19", "23:00"),
+    ];
+    for (id, data, hora) in notas {
+        sqlx::query(
+            "INSERT INTO notes (id, user_id, content, note_date, created_at, updated_at)
+             VALUES ($1, $2, 'nota', $3::date, $4::timestamptz, $4::timestamptz)",
+        )
+        .bind(Uuid::from_u128(id))
+        .bind(usuario_id.para_uuid())
+        .bind(data)
+        .bind(format!("2026-12-20 {hora}:00+00"))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let repositorio = RepositorioNotasPostgres::new(pool);
+
+    let pagina = RequisicaoPagina::new(1, 10).unwrap();
+    let listadas = repositorio.listar(usuario_id, None, pagina).await.unwrap();
+
+    let mut ids = Vec::new();
+    for nota in listadas.itens {
+        ids.push(nota.id.as_u128());
+    }
+    assert_eq!(ids, [1, 3, 2, 4, 5]);
+}

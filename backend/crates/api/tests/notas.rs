@@ -101,24 +101,22 @@ async fn depois_de_uma_falha_a_chave_fica_livre(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn lista_por_data_e_id_decrescentes_em_paginas(pool: PgPool) {
+async fn lista_por_data_e_criacao_decrescentes_em_paginas(pool: PgPool) {
     let cenario = Cenario::new(&pool).await;
     let ana = cenario.pessoa("ana@example.com").await;
     let mut esperadas = Vec::new();
     for data in ["2026-12-20", "2026-12-18", "2026-12-20"] {
         let (_, criada) = criar(&cenario, &ana, &chave_nova(), nota("x", data)).await;
-        esperadas.push((data, criada["id"].as_str().unwrap().to_string()));
+        esperadas.push(criada["id"].clone());
     }
-    esperadas.sort();
-    esperadas.reverse();
 
     let (status, primeira) = listar(&cenario, &ana, "?pageSize=2").await;
     let (_, segunda) = listar(&cenario, &ana, "?page=2&pageSize=2").await;
 
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(primeira["items"][0]["id"], esperadas[0].1);
-    assert_eq!(primeira["items"][1]["id"], esperadas[1].1);
-    assert_eq!(segunda["items"][0]["id"], esperadas[2].1);
+    assert_eq!(primeira["items"][0]["id"], esperadas[2]);
+    assert_eq!(primeira["items"][1]["id"], esperadas[0]);
+    assert_eq!(segunda["items"][0]["id"], esperadas[1]);
     assert_eq!(
         (&segunda["totalItems"], &segunda["totalPages"]),
         (&json!(3), &json!(2))
