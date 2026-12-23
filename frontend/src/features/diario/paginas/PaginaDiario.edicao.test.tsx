@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { servidorMsw } from "../../../../tests/servidor-msw";
@@ -45,10 +46,8 @@ async function abrirEdicao() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter>
-                <PaginaDiario />
-                <RegiaoToasts />
-            </MemoryRouter>
+            <RouterProvider router={createMemoryRouter([{ path: "/", element: <PaginaDiario /> }])} />
+            <RegiaoToasts />
         </QueryClientProvider>,
     );
     await userEvent.click(await screen.findByRole("button", { name: "Editar" }));

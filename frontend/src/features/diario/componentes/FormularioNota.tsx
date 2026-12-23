@@ -1,53 +1,28 @@
-import { type FormEvent, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { type FormEvent, useRef } from "react";
 import { CampoData } from "@/compartilhado/componentes/CampoData";
 import { CampoTextoLongo } from "@/compartilhado/componentes/CampoTextoLongo";
 import { Button } from "@/components/base/buttons/button";
-import { useTarefasEmCurso } from "@/features/roadmaps";
 import { dataLocal } from "../datas";
-import { useCriarNota } from "../hooks/use-criar-nota";
-import { marcadasNaLista } from "../tarefas";
-import type { EntradaNota } from "../tipos";
-import { type ErrosNota, MAXIMO_CONTEUDO_NOTA, validarNota } from "../validacao";
+import type { NovaNota } from "../hooks/use-nova-nota";
+import { MAXIMO_CONTEUDO_NOTA } from "../validacao";
 import { TarefasDaNota } from "./TarefasDaNota";
 
 type PropsFormularioNota = {
-    aoSalvar: () => void;
+    controle: NovaNota;
 };
 
-export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
+export function FormularioNota({ controle }: PropsFormularioNota) {
     const formulario = useRef<HTMLFormElement>(null);
-    const [conteudo, setConteudo] = useState("");
-    // Sem escolha, vale o dia de hoje, mesmo que ele vire com a tela aberta.
-    const [dataEscolhida, setDataEscolhida] = useState<string>();
-    const [selecionadas, setSelecionadas] = useState<string[]>([]);
-    const [erros, setErros] = useState<ErrosNota>({});
-    const tarefasEmCurso = useTarefasEmCurso();
-    const { salvar, estaSalvando } = useCriarNota(aoCriar);
-    const hoje = dataLocal(new Date());
-    const data = dataEscolhida ?? hoje;
+    const { conteudo, data, selecionadas, erros, tarefasEmCurso, estaSalvando } = controle;
 
-    function aoCriar(salva: EntradaNota) {
-        // O que foi escrito depois do envio fica na tela.
-        setConteudo((atual) => (atual.trim() === salva.content ? "" : atual));
-        setDataEscolhida((atual) => (atual === salva.noteDate ? undefined : atual));
-        setSelecionadas((atuais) => (marcadasNaLista(tarefasEmCurso.tarefas ?? [], atuais).join() === salva.taskIds.join() ? [] : atuais));
-        aoSalvar();
-    }
-
-    function aoEnviar(evento: FormEvent) {
+    async function aoEnviar(evento: FormEvent) {
         evento.preventDefault();
         if (estaSalvando) {
             return;
         }
-        const entrada = { content: conteudo.trim(), noteDate: data, taskIds: marcadasNaLista(tarefasEmCurso.tarefas ?? [], selecionadas) };
-        const encontrados = validarNota(entrada, dataLocal(new Date()));
-        flushSync(() => setErros(encontrados));
-        if (Object.keys(encontrados).length === 0) {
-            salvar(entrada);
-            return;
+        if (!(await controle.salvar())) {
+            formulario.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
         }
-        formulario.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
     }
 
     return (
@@ -58,9 +33,9 @@ export function FormularioNota({ aoSalvar }: PropsFormularioNota) {
             onSubmit={aoEnviar}
             className="flex flex-col items-start gap-5 rounded-[26px] bg-primary px-7 py-6.5 [&_textarea]:min-h-40"
         >
-            <CampoTextoLongo rotulo="Sua nota" maxLength={MAXIMO_CONTEUDO_NOTA} value={conteudo} onChange={setConteudo} erro={erros.conteudo} />
-            <CampoData rotulo="Data" valor={data} aoMudar={setDataEscolhida} maximo={hoje} erro={erros.data} className="sm:max-w-60" />
-            <TarefasDaNota consulta={tarefasEmCurso} selecionadas={selecionadas} aoMudar={setSelecionadas} />
+            <CampoTextoLongo rotulo="Sua nota" maxLength={MAXIMO_CONTEUDO_NOTA} value={conteudo} onChange={controle.mudarConteudo} erro={erros.conteudo} />
+            <CampoData rotulo="Data" valor={data} aoMudar={controle.mudarData} maximo={dataLocal(new Date())} erro={erros.data} className="sm:max-w-60" />
+            <TarefasDaNota consulta={tarefasEmCurso} selecionadas={selecionadas} aoMudar={controle.mudarTarefas} />
             <Button type="submit" size="md" isLoading={estaSalvando} showTextWhileLoading>
                 Salvar nota
             </Button>
