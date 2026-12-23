@@ -1,4 +1,5 @@
-use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia};
+use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, ResumoDosBloqueios};
+use domain::bloqueios::{MotivoSemAnalise, PERIODO_DA_ANALISE_EM_DIAS};
 use serde::Serialize;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -76,6 +77,30 @@ impl From<Evidencia> for RespostaEvidencia {
             note_id: evidencia.nota_id,
             note_date: evidencia.data.to_string(),
             excerpt: evidencia.trecho,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RespostaResumo {
+    open_total: u64,
+    resolved_total: u64,
+    period_days: i64,
+    notes_in_period: u64,
+    current_phase_tasks: u64,
+    unavailable_reason: Option<&'static str>,
+}
+
+impl From<ResumoDosBloqueios> for RespostaResumo {
+    fn from(resumo: ResumoDosBloqueios) -> Self {
+        Self {
+            open_total: resumo.contagens.abertos,
+            resolved_total: resumo.contagens.resolvidos,
+            period_days: PERIODO_DA_ANALISE_EM_DIAS,
+            notes_in_period: resumo.contagens.notas_no_periodo,
+            current_phase_tasks: resumo.contagens.tarefas_da_fase_atual.unwrap_or(0),
+            unavailable_reason: resumo.motivo_para_nao_analisar.map(MotivoSemAnalise::codigo),
         }
     }
 }

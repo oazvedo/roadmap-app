@@ -13,6 +13,7 @@ use cenario_bloqueios::*;
 use cenario_ia::Cenario;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use wiremock::ResponseTemplate;
 
 async fn listar(cenario: &Cenario, cookie: &str, consulta: &str) -> (StatusCode, Value) {
     let rota = format!("/blockers{consulta}");
@@ -169,4 +170,82 @@ async fn concluir_a_tarefa_resolve_o_bloqueio_dela(pool: PgPool) {
     let (_, resolvidos) = listar(&cenario, &ana, "?status=resolved").await;
     assert_eq!(ids(&abertos), [&de_praticar]);
     assert_eq!(ids(&resolvidos), [&de_ler]);
+}
+
+async fn resumir(cenario: &Cenario, cookie: &str) -> Value {
+    let (status, _, resumo) = cenario
+        .chamar(Method::GET, "/blockers/summary", cookie, Value::Null)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{resumo}");
+    resumo
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_06_9_o_resumo_diz_o_que_falta_para_analisar(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let trilha = criar_trilha(&pool, "ana@example.com").await;
+    criar_tarefa(&pool, &trilha, 1, "Ler").await;
+    for dias_atras in [0, 13, 14] {
+        criar_nota(&pool, &trilha, "x", dias_atras).await;
+    }
+
+    let poucas_notas = resumir(&cenario, &ana).await;
+    criar_nota(&pool, &trilha, "x", 1).await;
+    let sem_chave = resumir(&cenario, &ana).await;
+    cenario.provedor_responde(ResponseTemplate::new(200)).await;
+    cenario
+        .salvar(&ana, cenario_ia::anthropic(cenario_ia::CHAVE))
+        .await;
+    let pronto = resumir(&cenario, &ana).await;
+    sqlx::query("UPDATE llm_provider_configs SET status = 'invalid'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let chave_recusada = resumir(&cenario, &ana).await;
+    sqlx::query("UPDATE phases SET status = 'proposed'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let sem_fase_atual = resumir(&cenario, &ana).await;
+
+    assert_eq!(poucas_notas["unavailableReason"], "not_enough_notes");
+    assert_eq!(poucas_notas["notesInPeriod"], 2);
+    assert_eq!(sem_chave["unavailableReason"], "ai_key_required");
+    assert_eq!(
+        pronto,
+        json!({
+            "openTotal": 0, "resolvedTotal": 0, "periodDays": 14, "notesInPeriod": 3,
+            "currentPhaseTasks": 1, "unavailableReason": null
+        })
+    );
+    assert_eq!(chave_recusada["unavailableReason"], "ai_key_required");
+    assert_eq!(sem_fase_atual["unavailableReason"], "no_active_roadmap");
+    assert_eq!(sem_fase_atual["currentPhaseTasks"], 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rnf_09_o_resumo_so_conta_o_que_e_da_pessoa(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let bia = cenario.pessoa("bia@example.com").await;
+    let trilha = criar_trilha(&pool, "ana@example.com").await;
+    let ler = criar_tarefa(&pool, &trilha, 1, "Ler").await;
+    let praticar = criar_tarefa(&pool, &trilha, 2, "Praticar").await;
+    criar_nota(&pool, &trilha, "x", 0).await;
+    criar_bloqueio(&pool, &trilha, NovoBloqueio::na_tarefa(ler, "low")).await;
+    let id = criar_bloqueio(&pool, &trilha, NovoBloqueio::na_tarefa(praticar, "low")).await;
+    resolver(&cenario, &ana, &id).await;
+
+    let da_ana = resumir(&cenario, &ana).await;
+    let da_bia = resumir(&cenario, &bia).await;
+
+    assert_eq!(
+        (&da_ana["openTotal"], &da_ana["resolvedTotal"]),
+        (&json!(1), &json!(1))
+    );
+    for campo in ["openTotal", "resolvedTotal", "notesInPeriod", "currentPhaseTasks"] {
+        assert_eq!(da_bia[campo], 0, "{campo}");
+    }
+    assert_eq!(da_bia["unavailableReason"], "not_enough_notes");
 }

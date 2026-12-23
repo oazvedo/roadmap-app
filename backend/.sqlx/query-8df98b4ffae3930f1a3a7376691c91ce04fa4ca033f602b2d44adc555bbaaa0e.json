@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                (SELECT count(*) FROM blockers WHERE user_id = $1 AND status = 'open') AS \"abertos!\",\n                (SELECT count(*) FROM blockers WHERE user_id = $1 AND status = 'resolved')\n                    AS \"resolvidos!\",\n                (SELECT count(*) FROM notes WHERE user_id = $1 AND note_date >= $2) AS \"notas!\",\n                (SELECT CASE WHEN p.status IN ('accepted', 'in_progress')\n                        THEN (SELECT count(*) FROM tasks WHERE phase_id = p.id) END\n                 FROM roadmaps r\n                 JOIN phases p ON p.roadmap_id = r.id\n                 WHERE r.user_id = $1 AND r.status = 'active' AND p.status <> 'completed'\n                 ORDER BY p.order_index\n                 LIMIT 1) AS tarefas",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "abertos!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "resolvidos!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "notas!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "tarefas",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8df98b4ffae3930f1a3a7376691c91ce04fa4ca033f602b2d44adc555bbaaa0e"
+}

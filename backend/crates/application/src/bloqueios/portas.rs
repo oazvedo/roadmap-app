@@ -1,9 +1,9 @@
 use async_trait::async_trait;
 use domain::bloqueios::{BloqueioId, StatusBloqueio};
 use domain::compartilhado::UsuarioId;
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 
-use crate::bloqueios::leitura::DetalhesBloqueio;
+use crate::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio};
 use crate::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 
 #[async_trait]
@@ -27,4 +27,9 @@ pub trait RepositorioBloqueios: Send + Sync {
         bloqueio_id: BloqueioId,
         agora: OffsetDateTime,
     ) -> Result<(), ErroRepositorio>;
+    async fn contar(
+        &self,
+        usuario_id: UsuarioId,
+        notas_desde: Date,
+    ) -> Result<ContagensDoResumo, ErroRepositorio>;
 }
