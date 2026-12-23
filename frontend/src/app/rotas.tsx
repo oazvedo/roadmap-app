@@ -2,6 +2,7 @@ import { Outlet, type RouteObject } from "react-router";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaChaveIa } from "@/features/chave-ia";
+import { PaginaDiario } from "@/features/diario";
 import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
 import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
@@ -38,6 +39,7 @@ const rotasDoApp: RouteObject[] = [
                     { path: "/roadmap", element: <PaginaRoadmap /> },
                     { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
                     { path: "/roadmap/:id", element: <PaginaRoadmap /> },
+                    { path: "/diario", element: <PaginaDiario /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
             },

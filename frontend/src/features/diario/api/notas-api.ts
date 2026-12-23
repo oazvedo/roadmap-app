@@ -1,0 +1,19 @@
+import { clienteHttp } from "@/compartilhado/api/cliente-http";
+import type { Pagina } from "@/compartilhado/api/pagina";
+import type { EntradaNota, Nota } from "../tipos";
+
+const TAMANHO_DA_PAGINA = 20;
+
+export type DadosCriarNota = {
+    entrada: EntradaNota;
+    chaveIdempotencia: string;
+};
+
+/** Da data mais recente para a mais antiga. */
+export function listarNotas(numeroDaPagina: number): Promise<Pagina<Nota>> {
+    return clienteHttp.get<Pagina<Nota>>(`/notes?page=${numeroDaPagina}&pageSize=${TAMANHO_DA_PAGINA}`);
+}
+
+export function criarNota({ entrada, chaveIdempotencia }: DadosCriarNota): Promise<Nota> {
+    return clienteHttp.post<Nota>("/notes", entrada, { chaveIdempotencia });
+}
