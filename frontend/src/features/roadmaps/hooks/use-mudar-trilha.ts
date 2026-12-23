@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ErroApi } from "@/compartilhado/api/erro-api";
 import { mostrarToast } from "@/compartilhado/toasts/fila-toasts";
+import { CHAVE_BLOQUEIOS } from "@/features/bloqueios";
 import { comTarefaMudada } from "../andamento";
 import { aceitarFase, concluirFase, mudarStatusTarefa, rejeitarFase, reordenarFases } from "../api/roadmaps-api";
 import type { Roadmap, StatusTarefa } from "../tipos";
@@ -49,7 +50,10 @@ export function useMudarTrilha(roadmapId: string) {
         if (queryClient.isMutating({ mutationKey: chaveDaMudanca }) === 1) {
             queryClient.setQueryData(chave, roadmap);
         }
-        if (mudanca.tipo !== "tarefa") {
+        // Concluir uma tarefa resolve o bloqueio dela (RF-06).
+        if (mudanca.tipo === "tarefa") {
+            queryClient.invalidateQueries({ queryKey: CHAVE_BLOQUEIOS });
+        } else {
             queryClient.invalidateQueries({ queryKey: CHAVE_ESCOLHA });
         }
     }

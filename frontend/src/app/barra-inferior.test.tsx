@@ -59,6 +59,20 @@ describe("barra inferior no celular", () => {
         expect(screen.getByRole("link", { name: "Roadmap" })).not.toHaveAttribute("aria-current");
     });
 
+    it("leva os bloqueios para o Mais, com o número", async () => {
+        const pagina = { items: [], page: 1, pageSize: 20, totalItems: 2, totalPages: 1 };
+        servidorMsw.use(http.get(`${API}/blockers`, () => HttpResponse.json(pagina)));
+        abrir("/bloqueios");
+        const mais = await screen.findByRole("button", { name: /^Mais\s*2 bloqueios abertos$/ });
+
+        expect(mais).toHaveAttribute("aria-current", "page");
+        expect(screen.queryByRole("link", { name: /^Bloqueios/ })).not.toBeInTheDocument();
+        await userEvent.click(mais);
+
+        const folha = screen.getByRole("dialog", { name: "Mais" });
+        expect(within(folha).getByRole("link", { name: /^Bloqueios\s*2 bloqueios abertos$/ })).toBeInTheDocument();
+    });
+
     it("some na conversa, que ganha o Voltar", async () => {
         abrir("/roadmap/novo");
 

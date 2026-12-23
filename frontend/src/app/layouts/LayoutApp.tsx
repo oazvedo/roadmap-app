@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useConsultaDeMidia } from "@/compartilhado/hooks/use-consulta-de-midia";
 import { MarcaCareerRoadmap, useSair, useUsuarioAtual } from "@/features/autenticacao";
+import { useBloqueiosAbertos } from "@/features/bloqueios";
 import { RouteProvider } from "@/providers/router-provider";
 import { cx } from "@/utils/cx";
 import { useMovimento } from "../movimento/movimento-de-tela";
@@ -13,6 +14,8 @@ const ID_DO_CONTEUDO = "conteudo";
 export function LayoutApp() {
     const sair = useSair();
     const usuario = useUsuarioAtual();
+    // A página não encontrada usa este layout também sem sessão.
+    const bloqueiosAbertos = useBloqueiosAbertos(usuario.data !== undefined && usuario.data !== null);
     const navegar = useNavigate();
     const { pathname } = useLocation();
     const movimento = useMovimento();
@@ -49,7 +52,9 @@ export function LayoutApp() {
                     <Link to="/" className="self-start rounded-full px-3 outline-focus-ring focus-visible:outline-3">
                         <MarcaCareerRoadmap />
                     </Link>
-                    {!telaEstreita && <MenuPrincipal email={usuario.data?.email} aoSair={aoSair} estaSaindo={sair.isPending} />}
+                    {!telaEstreita && (
+                        <MenuPrincipal email={usuario.data?.email} bloqueiosAbertos={bloqueiosAbertos} aoSair={aoSair} estaSaindo={sair.isPending} />
+                    )}
                 </header>
                 <main
                     id={ID_DO_CONTEUDO}
@@ -60,7 +65,7 @@ export function LayoutApp() {
                         <Outlet />
                     </div>
                 </main>
-                {mostraBarra && <BarraInferior email={usuario.data?.email} aoSair={aoSair} estaSaindo={sair.isPending} />}
+                {mostraBarra && <BarraInferior email={usuario.data?.email} bloqueiosAbertos={bloqueiosAbertos} aoSair={aoSair} estaSaindo={sair.isPending} />}
             </div>
         </RouteProvider>
     );
