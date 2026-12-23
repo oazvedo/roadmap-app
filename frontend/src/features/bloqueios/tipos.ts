@@ -14,3 +14,15 @@ export type Bloqueio = {
     detectedAt: string;
     resolvedAt: string | null;
 };
+
+/** Por que não dá para analisar: os mesmos códigos do 422 da análise. */
+export type MotivoSemAnalise = "not_enough_notes" | "no_active_roadmap" | "ai_key_required";
+
+export type ResumoBloqueios = {
+    openTotal: number;
+    resolvedTotal: number;
+    periodDays: number;
+    notesInPeriod: number;
+    currentPhaseTasks: number;
+    unavailableReason: MotivoSemAnalise | null;
+};
