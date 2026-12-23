@@ -343,7 +343,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - **Título:** o topo do roadmap mostra só o cargo atual e o cargo-alvo ("Dev pleno para Tech Lead"). O que a pessoa escreveu a mais nessas respostas fica guardado e vai para a IA, mas não aparece no título. Se não der para separar o cargo, aparece o texto como veio.
 - **Antes do aceite:** a próxima fase a aceitar mostra também suas tarefas, com as opcionais identificadas.
 - **Fase atual:** a primeira fase aceita que ainda não foi concluída.
-- **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com a descrição e as notas vinculadas (RF-05).
+- **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com as notas vinculadas (RF-05). A descrição entra quando a IA passar a gerá-la; hoje a tarefa não tem descrição.
 - **Fim da fase:** "Concluir fase" aparece quando não resta tarefa obrigatória em aberto. Tarefa opcional em aberto não impede. Concluir não pode ser desfeito. Depois, a tela oferece gerar o texto do portfólio (RF-10) e ir para a próxima fase, para revisar ou começar.
 
 **Prazo da fase**
