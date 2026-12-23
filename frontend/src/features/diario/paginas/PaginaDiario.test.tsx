@@ -1,0 +1,154 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
+import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
+import { servidorMsw } from "../../../../tests/servidor-msw";
+import { dataLocal } from "../datas";
+import { PaginaDiario } from "./PaginaDiario";
+
+const API = "http://api.teste";
+const NOTA = { id: "n1", content: "Fiz a primeira 1:1", noteDate: "2026-03-05", tasks: [], createdAt: "", updatedAt: "" };
+
+type Envio = { chave: string | null; corpo: unknown };
+
+function comNotas(items: object[], totalPages = 1) {
+    servidorMsw.use(
+        http.get(`${API}/notes`, ({ request }) => {
+            const page = Number(new URL(request.url).searchParams.get("page"));
+            return HttpResponse.json({ items, page, pageSize: 20, totalItems: items.length, totalPages });
+        }),
+    );
+}
+
+/** Guarda cada envio e falha nas primeiras `falhas` vezes. */
+function receberNotas(falhas = 0) {
+    const envios: Envio[] = [];
+    servidorMsw.use(
+        http.post(`${API}/notes`, async ({ request }) => {
+            envios.push({ chave: request.headers.get("Idempotency-Key"), corpo: await request.json() });
+            if (envios.length <= falhas) {
+                return HttpResponse.json({ error: { code: "internal_error", message: "Falhou aqui." } }, { status: 500 });
+            }
+            return HttpResponse.json(NOTA, { status: 201 });
+        }),
+    );
+    return envios;
+}
+
+function renderizar() {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+                <PaginaDiario />
+                <RegiaoToasts />
+            </MemoryRouter>
+        </QueryClientProvider>,
+    );
+}
+
+function campoNota() {
+    return screen.getByRole("textbox", { name: /^Sua nota/ });
+}
+
+async function salvar() {
+    await userEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
+}
+
+describe("página do diário", () => {
+    it("carrega e, sem notas, mostra as perguntas com o formulário aberto", async () => {
+        comNotas([]);
+        renderizar();
+
+        expect(screen.getByRole("status")).toHaveTextContent("Carregando as notas...");
+        expect(await screen.findByText("Onde eu travei?")).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Data/)).toHaveValue(dataLocal(new Date()));
+    });
+
+    it("mostra o erro e tenta carregar de novo", async () => {
+        servidorMsw.use(http.get(`${API}/notes`, () => HttpResponse.json(null, { status: 500 }), { once: true }));
+        renderizar();
+        await screen.findByText("Não foi possível carregar as notas");
+        comNotas([NOTA]);
+        await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+        expect(await screen.findByText(NOTA.content)).toBeInTheDocument();
+        expect(screen.getByText("5 de março de 2026")).toBeInTheDocument();
+    });
+
+    it("troca de página", async () => {
+        comNotas([NOTA], 2);
+        renderizar();
+
+        expect(await screen.findByRole("button", { name: "Anterior" })).toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+
+        expect(await screen.findByText("Página 2 de 2")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Próxima" })).toBeDisabled();
+    });
+
+    it("não envia nota vazia nem com data no futuro", async () => {
+        comNotas([]);
+        const envios = receberNotas();
+        renderizar();
+        await userEvent.type(campoNota(), "   ");
+        await userEvent.clear(screen.getByLabelText(/^Data/));
+        await userEvent.type(screen.getByLabelText(/^Data/), "2999-01-01");
+        await salvar();
+
+        expect(screen.getByText("Escreva algo na nota")).toBeInTheDocument();
+        expect(screen.getByText("A data não pode ser no futuro")).toBeInTheDocument();
+        expect(campoNota()).toHaveFocus();
+        expect(envios).toHaveLength(0);
+    });
+
+    it("salva, avisa e limpa o texto", async () => {
+        comNotas([]);
+        const envios = receberNotas();
+        renderizar();
+        await userEvent.type(campoNota(), "  Estudei filas  ");
+        await salvar();
+
+        expect(await screen.findByText("Nota salva")).toBeInTheDocument();
+        expect(campoNota()).toHaveValue("");
+        expect(envios[0].corpo).toEqual({ content: "Estudei filas", noteDate: dataLocal(new Date()) });
+        expect(envios[0].chave).toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it("na falha mantém o texto e repete a chave só para a mesma nota", async () => {
+        comNotas([]);
+        const envios = receberNotas(2);
+        renderizar();
+        await userEvent.type(campoNota(), "Travei no deploy");
+        await salvar();
+        expect(await screen.findByText("A nota não foi salva")).toBeInTheDocument();
+        expect(campoNota()).toHaveValue("Travei no deploy");
+
+        await salvar();
+        await waitFor(() => expect(envios).toHaveLength(2));
+        expect(envios[1].chave).toBe(envios[0].chave);
+
+        await userEvent.type(campoNota(), " de novo");
+        await salvar();
+        await waitFor(() => expect(campoNota()).toHaveValue(""));
+        expect(envios[2].chave).not.toBe(envios[0].chave);
+    });
+
+    it("o Tentar de novo do aviso não apaga o que foi escrito depois", async () => {
+        comNotas([]);
+        const envios = receberNotas(1);
+        renderizar();
+        await userEvent.type(campoNota(), "Primeira");
+        await salvar();
+        await screen.findByText("A nota não foi salva");
+        await userEvent.type(campoNota(), " e mais");
+        await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+        expect(await screen.findByText("Nota salva")).toBeInTheDocument();
+        expect(campoNota()).toHaveValue("Primeira e mais");
+        expect(envios[1]).toEqual(envios[0]);
+    });
+});
