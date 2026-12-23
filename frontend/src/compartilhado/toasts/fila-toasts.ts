@@ -19,7 +19,7 @@ let toasts: DadosToast[] = [];
 let proximoId = 1;
 const ouvintes = new Set<() => void>();
 
-export function mostrarToast(novo: NovoToast) {
+export function mostrarToast(novo: NovoToast): number {
     const id = proximoId;
     proximoId += 1;
     atualizar([...toasts, { ...novo, id, estaSaindo: false }]);
@@ -29,6 +29,7 @@ export function mostrarToast(novo: NovoToast) {
         const maisAntigoSemErro = visiveis.find((toast) => toast.tipo !== "erro");
         fecharToast((maisAntigoSemErro ?? visiveis[0]).id);
     }
+    return id;
 }
 
 export function fecharToast(id: number) {
