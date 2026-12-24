@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { servidorMsw } from "../../tests/servidor-msw";
 import { rotas } from "./rotas";
 
@@ -29,6 +29,18 @@ beforeEach(() => {
 });
 
 describe("menu", () => {
+    it("abre a tela escolhida no topo", async () => {
+        const rolar = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+        abrir("/");
+        const menu = await screen.findByRole("navigation", { name: "Principal" });
+        rolar.mockClear();
+
+        await userEvent.click(within(menu).getByRole("link", { name: "Diário" }));
+
+        await waitFor(() => expect(rolar).toHaveBeenCalledWith(0, 0));
+        rolar.mockRestore();
+    });
+
     it("destaca só o item da tela atual e mostra o e-mail da conta", async () => {
         abrir("/endereco-inexistente/abaixo");
         const menu = await screen.findByRole("navigation", { name: "Principal" });

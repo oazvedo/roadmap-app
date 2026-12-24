@@ -1,4 +1,4 @@
-import { Outlet, type RouteObject } from "react-router";
+import { Outlet, type RouteObject, ScrollRestoration } from "react-router";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
 import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
 import { PaginaBloqueios } from "@/features/bloqueios";
@@ -64,6 +64,7 @@ function AppComToasts() {
         <ContextoMovimento value={movimento}>
             <Outlet />
             <RegiaoToasts />
+            <ScrollRestoration />
         </ContextoMovimento>
     );
 }

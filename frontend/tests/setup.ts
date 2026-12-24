@@ -6,6 +6,7 @@ import { servidorMsw } from "./servidor-msw";
 
 // O jsdom nao implementa a rolagem.
 Element.prototype.scrollIntoView = function () {};
+window.scrollTo = function () {};
 
 beforeAll(() => servidorMsw.listen({ onUnhandledFrame: "error" }));
 
