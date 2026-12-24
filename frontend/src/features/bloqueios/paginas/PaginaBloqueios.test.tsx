@@ -152,6 +152,7 @@ describe("página de bloqueios", () => {
         renderizar();
 
         expect(await screen.findByText(texto)).toBeInTheDocument();
+        expect(botao("Analisar progresso")).toBeDisabled();
         expect(screen.getByRole("link", { name: acao })).toHaveAttribute("href", destino);
         expect(screen.queryByText("Nenhum bloqueio aberto")).not.toBeInTheDocument();
     });
