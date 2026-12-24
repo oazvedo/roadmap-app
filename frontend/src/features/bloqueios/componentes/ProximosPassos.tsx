@@ -63,7 +63,8 @@ type PropsLinhaDaSugestao = {
 function LinhaDaSugestao({ bloqueioId, sugestao, estaAberto, idDoImpedimento }: PropsLinhaDaSugestao) {
     const { adicionar, desfazer, estaEnviando } = useTarefaDaSugestao(bloqueioId);
     const idDoTexto = useId();
-    const { text, taskId } = sugestao;
+    const { text, taskId, removable } = sugestao;
+    const temAcao = estaAberto && (taskId === null || removable);
     const impedimento = taskId === null ? idDoImpedimento : null;
 
     function aoClicar() {
@@ -83,7 +84,7 @@ function LinhaDaSugestao({ bloqueioId, sugestao, estaAberto, idDoImpedimento }: 
                 <span role="status" className="text-sm font-semibold text-tertiary empty:hidden">
                     {taskId !== null && "Está nas tarefas"}
                 </span>
-                {estaAberto && (
+                {temAcao && (
                     // O mesmo botão nos dois estados, para o foco do teclado não se perder.
                     <Button
                         color={taskId === null ? "secondary" : "tertiary"}
