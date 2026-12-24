@@ -59,6 +59,7 @@ type PropsLinhaDaTarefa = {
 
 function LinhaDaTarefa({ tarefa, aoMudar }: PropsLinhaDaTarefa) {
     const foiDispensada = tarefa.status === "skipped";
+    const veioDaIa = tarefa.origin === "blocker" || tarefa.origin === "interview";
 
     function aoMarcar(marcada: boolean) {
         aoMudar(marcada ? "done" : "todo");
@@ -81,7 +82,7 @@ function LinhaDaTarefa({ tarefa, aoMudar }: PropsLinhaDaTarefa) {
     const titulo = (
         <>
             <span className={cx("transition-colors duration-[220ms]", foiDispensada ? "text-tertiary line-through" : "text-primary")}>{tarefa.title}</span>
-            {!tarefa.isRequired && <span className="text-tertiary"> (opcional)</span>}
+            {!tarefa.isRequired && <span className="text-tertiary">{veioDaIa ? " (Sugestão da IA, opcional)" : " (opcional)"}</span>}
             {foiDispensada && <span className="text-tertiary"> (dispensada)</span>}
         </>
     );

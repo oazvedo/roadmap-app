@@ -18,7 +18,7 @@ const BLOQUEIO: Bloqueio = {
     summary: "O feedback difícil vem sendo adiado.",
     origin: { type: "task", id: "t1", name: "Dar feedback difícil" },
     evidences: [{ noteId: "n1", noteDate: "2026-03-05", excerpt: "Adiei a conversa de novo" }],
-    suggestions: [{ text: "Ensaiar a conversa com alguém", taskId: null }],
+    suggestions: [{ text: "Ensaiar a conversa com alguém", taskId: null, removable: false }],
     detectedAt: "2026-03-06T12:00:00Z",
     resolvedAt: null,
 };

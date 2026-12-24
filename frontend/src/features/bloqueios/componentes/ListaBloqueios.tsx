@@ -11,9 +11,10 @@ type PropsListaBloqueios = {
     numeroDaPagina: number;
     aoMudarPagina: (numeroDaPagina: number) => void;
     vazio: ReactNode;
+    tarefasDaFase?: number;
 };
 
-export function ListaBloqueios({ status, numeroDaPagina, aoMudarPagina, vazio }: PropsListaBloqueios) {
+export function ListaBloqueios({ status, numeroDaPagina, aoMudarPagina, vazio, tarefasDaFase }: PropsListaBloqueios) {
     const { data: pagina, isPending, isPlaceholderData, error, refetch } = useBloqueios(status, numeroDaPagina);
     const regiao = useFocoQuandoSomeUm(pagina?.totalItems);
     // Resolver o último de uma página a deixa além do fim.
@@ -41,7 +42,7 @@ export function ListaBloqueios({ status, numeroDaPagina, aoMudarPagina, vazio }:
                 <ul className="flex flex-col gap-3" aria-busy={isPlaceholderData}>
                     {pagina.items.map((bloqueio) => (
                         <li key={bloqueio.id}>
-                            <CartaoBloqueio bloqueio={bloqueio} />
+                            <CartaoBloqueio bloqueio={bloqueio} tarefasDaFase={tarefasDaFase} />
                         </li>
                     ))}
                 </ul>

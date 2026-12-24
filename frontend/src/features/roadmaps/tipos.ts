@@ -44,6 +44,8 @@ export type Tarefa = {
     type: string;
     isRequired: boolean;
     status: StatusTarefa;
+    /** `blocker` e `interview` são conselhos da IA (RF-04). */
+    origin?: "roadmap" | "blocker" | "interview";
 };
 
 export type Skill = {

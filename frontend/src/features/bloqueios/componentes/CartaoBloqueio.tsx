@@ -3,15 +3,17 @@ import { Button } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
 import { useResolverBloqueio } from "../hooks/use-resolver-bloqueio";
 import type { Bloqueio, Severidade } from "../tipos";
+import { ProximosPassos } from "./ProximosPassos";
 
 const NOMES_DA_SEVERIDADE: Record<Severidade, string> = { high: "alta", medium: "média", low: "baixa" };
 const NOMES_DA_ORIGEM: Record<Bloqueio["origin"]["type"], string> = { task: "Tarefa", skill: "Skill" };
 
 type PropsCartaoBloqueio = {
     bloqueio: Bloqueio;
+    tarefasDaFase?: number;
 };
 
-export function CartaoBloqueio({ bloqueio }: PropsCartaoBloqueio) {
+export function CartaoBloqueio({ bloqueio, tarefasDaFase }: PropsCartaoBloqueio) {
     const { id, severity, status, summary, origin, evidences, suggestions, resolvedAt } = bloqueio;
     const idDoTitulo = `bloqueio-${id}`;
 
@@ -26,7 +28,7 @@ export function CartaoBloqueio({ bloqueio }: PropsCartaoBloqueio) {
             <div className="flex flex-col gap-4 px-7 py-5">
                 <p className="text-md wrap-anywhere text-primary">{summary}</p>
                 {evidences.length > 0 && <Evidencias evidencias={evidences} />}
-                {suggestions.length > 0 && <ProximosPassos sugestoes={suggestions} />}
+                {suggestions.length > 0 && <ProximosPassos bloqueio={bloqueio} tarefasDaFase={tarefasDaFase} />}
                 {resolvedAt && <p className="text-sm text-tertiary">Resolvido em {new Date(resolvedAt).toLocaleDateString("pt-BR")}</p>}
                 {status === "open" && <AcoesDoBloqueio id={id} idDoTitulo={idDoTitulo} />}
             </div>
@@ -46,19 +48,6 @@ function Evidencias({ evidencias }: { evidencias: Bloqueio["evidences"] }) {
                         </time>
                         <blockquote className="text-md wrap-anywhere whitespace-pre-wrap text-primary">{evidencia.excerpt}</blockquote>
                     </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
-
-function ProximosPassos({ sugestoes }: { sugestoes: Bloqueio["suggestions"] }) {
-    return (
-        <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold text-tertiary">O que fazer agora</h3>
-            <ul className="list-disc pl-5 text-md wrap-anywhere text-primary">
-                {sugestoes.map((sugestao) => (
-                    <li key={sugestao.text}>{sugestao.text}</li>
                 ))}
             </ul>
         </section>
