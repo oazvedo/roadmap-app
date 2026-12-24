@@ -2,13 +2,13 @@ use application::compartilhado::{ErroAplicacao, RequisicaoIdempotente};
 use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use axum::http::{Method, StatusCode};
+use axum::http::{Method, StatusCode, Uri};
 use domain::bloqueios::{BloqueioId, StatusBloqueio};
 use domain::roadmaps::{ErroTrilha, TarefaId};
 use uuid::Uuid;
 
 use super::requisicoes::{FiltroBloqueios, RequisicaoAdicionarSugestao};
-use super::respostas::{RespostaBloqueio, RespostaResumo};
+use super::respostas::{RespostaAnalise, RespostaBloqueio, RespostaResumo};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
 use crate::endpoints::roadmaps::respostas::RespostaTarefa;
@@ -41,6 +41,24 @@ pub async fn resumir(
     let resumo = estado.bloqueios.resumir.executar(usuario.id).await?;
 
     Ok(Json(resumo.into()))
+}
+
+pub async fn analisar(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    ChaveDaRequisicao(chave): ChaveDaRequisicao,
+    uri: Uri,
+) -> Result<(StatusCode, Json<RespostaAnalise>), ErroApi> {
+    let idempotente = RequisicaoIdempotente {
+        usuario_id: usuario.id,
+        chave,
+        metodo: Method::POST.to_string(),
+        caminho: uri.path().to_string(),
+        hash_do_corpo: hash_do_corpo(&())?,
+    };
+    let saldo = estado.bloqueios.analisar.executar(idempotente).await?;
+
+    Ok((StatusCode::CREATED, Json(saldo.into())))
 }
 
 pub async fn resolver(
