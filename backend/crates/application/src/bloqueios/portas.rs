@@ -1,11 +1,11 @@
 use async_trait::async_trait;
-use domain::bloqueios::{BloqueioId, StatusBloqueio};
+use domain::bloqueios::{BloqueioDetectado, BloqueioId, StatusBloqueio};
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::roadmaps::{TarefaDeConselho, TarefaId};
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
-use crate::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio};
+use crate::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio, MaterialDaAnalise, SaldoDaAnalise};
 use crate::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use crate::roadmaps::leitura::DetalhesTarefa;
 
@@ -74,4 +74,23 @@ pub trait RepositorioTarefasDeConselho: Send + Sync {
         tarefa_id: TarefaId,
         agora: OffsetDateTime,
     ) -> Result<RemocaoDeTarefa, ErroRepositorio>;
+}
+
+#[async_trait]
+pub trait RepositorioAnalises: Send + Sync {
+    /// As notas do período e o que há em aberto na fase atual, só desta pessoa.
+    async fn reunir_material(
+        &self,
+        usuario_id: UsuarioId,
+        hoje: Date,
+    ) -> Result<MaterialDaAnalise, ErroRepositorio>;
+    /// Grava tudo e conclui a chave juntos. Atualiza o bloqueio aberto da mesma origem e ignora a
+    /// origem que foi concluída ou excluída enquanto a IA respondia.
+    async fn salvar(
+        &self,
+        usuario_id: UsuarioId,
+        bloqueios: &[BloqueioDetectado],
+        agora: OffsetDateTime,
+        chave: ChaveIdempotencia,
+    ) -> Result<SaldoDaAnalise, ErroRepositorio>;
 }

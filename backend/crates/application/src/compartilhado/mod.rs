@@ -5,7 +5,7 @@ mod operacao_unica;
 mod paginacao;
 mod relogio;
 
-pub use erro_aplicacao::ErroAplicacao;
+pub use erro_aplicacao::{ErroAnalise, ErroAplicacao};
 pub use erro_repositorio::ErroRepositorio;
 pub use idempotencia::{
     LIMITE_DO_PROCESSAMENTO, RepositorioIdempotencia, RequisicaoIdempotente, Reserva, VALIDADE_DA_CHAVE,

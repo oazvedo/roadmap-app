@@ -1,3 +1,4 @@
+use domain::bloqueios::MotivoSemAnalise;
 use domain::ia::ErroIa;
 use domain::notas::ErroNota;
 use domain::roadmaps::{ErroConteudoRoadmap, ErroPedidoRoadmap, ErroTrilha};
@@ -35,6 +36,8 @@ pub enum ErroAplicacao {
     SemFaseAtual,
     #[error("A tarefa já foi começada ou tem notas, então fica no roadmap.")]
     TarefaEmUso,
+    #[error(transparent)]
+    Analise(#[from] ErroAnalise),
     #[error(transparent)]
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]
@@ -79,6 +82,24 @@ pub enum ErroAplicacao {
     NaoAutenticado,
     #[error("Erro inesperado: {0}")]
     Inesperado(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ErroAnalise {
+    #[error("{}", mensagem_sem_analise(*.0))]
+    SemCondicoes(MotivoSemAnalise),
+    #[error("Já existe uma análise em andamento. Espere terminar para pedir outra.")]
+    EmAndamento,
+    #[error("Não foi possível analisar seu progresso. Tente novamente.")]
+    Falhou,
+}
+
+fn mensagem_sem_analise(motivo: MotivoSemAnalise) -> &'static str {
+    match motivo {
+        MotivoSemAnalise::NotasInsuficientes => "Registre mais notas para analisarmos seu progresso",
+        MotivoSemAnalise::SemRoadmapAtivo => "Aceite a primeira fase do seu roadmap para analisar",
+        MotivoSemAnalise::SemChaveDeIa => "Configure sua chave de IA para continuar",
+    }
 }
 
 impl From<ErroRepositorio> for ErroAplicacao {

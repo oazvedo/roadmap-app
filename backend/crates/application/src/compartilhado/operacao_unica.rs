@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
-use serde_json::Value;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::{ErroAplicacao, Relogio, RepositorioIdempotencia, RequisicaoIdempotente, Reserva};
@@ -27,12 +27,22 @@ impl OperacaoUnica {
         requisicao: RequisicaoIdempotente,
         operacao: impl Future<Output = Result<Uuid, ErroAplicacao>>,
     ) -> Result<Uuid, ErroAplicacao> {
+        let operacao = async { Ok(json!({ "id": operacao.await? })) };
+        ler_id(&self.executar_com_resposta(requisicao, operacao).await?)
+    }
+
+    /// Para o que não cria um só registro: a resposta inteira é guardada e devolvida na repetição.
+    pub async fn executar_com_resposta(
+        &self,
+        requisicao: RequisicaoIdempotente,
+        operacao: impl Future<Output = Result<Value, ErroAplicacao>>,
+    ) -> Result<Value, ErroAplicacao> {
         let agora = self.relogio.agora();
         match self.idempotencia.reservar(&requisicao, agora).await? {
             Reserva::Nova => {}
             Reserva::EmAndamento => return Err(ErroAplicacao::RequisicaoEmAndamento),
             Reserva::RequisicaoDiferente => return Err(ErroAplicacao::ChaveIdempotenciaReutilizada),
-            Reserva::Concluida { resposta } => return ler_id(&resposta),
+            Reserva::Concluida { resposta } => return Ok(resposta),
         }
 
         let mut chave_reservada = ChaveReservada {

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH fase AS (\n                SELECT p.id, p.status FROM roadmaps r\n                JOIN phases p ON p.roadmap_id = r.id\n                WHERE r.user_id = $1 AND r.status = 'active' AND p.status <> 'completed'\n                ORDER BY p.order_index LIMIT 1\n             )\n             SELECT s.id, s.name AS nome\n             FROM fase\n             JOIN skills s ON s.phase_id = fase.id\n             WHERE fase.status IN ('accepted', 'in_progress') AND s.status <> 'mastered'\n             ORDER BY s.created_at, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nome",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d0c1e0f8f3cf564f67db45bb2db475d8775d3ee5b07c84c0313e618886771d78"
+}

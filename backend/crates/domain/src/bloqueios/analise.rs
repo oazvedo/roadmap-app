@@ -1,6 +1,7 @@
 use time::{Date, Duration};
 
 pub const PERIODO_DA_ANALISE_EM_DIAS: i64 = 14;
+pub const MAXIMO_DE_NOTAS_ANALISADAS: i64 = 50;
 const MINIMO_DE_NOTAS: u64 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
