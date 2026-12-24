@@ -92,6 +92,7 @@ impl FaseExistente {
                 tipo: "practice".to_string(),
                 obrigatoria: true,
                 status: "todo".to_string(),
+                origem: None,
             });
         }
         let mut skills = Vec::new();

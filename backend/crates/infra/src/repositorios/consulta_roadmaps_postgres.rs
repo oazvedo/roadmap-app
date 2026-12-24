@@ -53,7 +53,8 @@ impl ConsultaRoadmapsPostgres {
     async fn buscar_tarefas(&self, fase_id: Uuid) -> Result<Vec<DetalhesTarefa>, ErroRepositorio> {
         sqlx::query_as!(
             DetalhesTarefa,
-            "SELECT id, title AS titulo, type AS tipo, is_required AS obrigatoria, status
+            "SELECT id, title AS titulo, type AS tipo, is_required AS obrigatoria, status,
+                NULLIF(origin, 'roadmap') AS origem
              FROM tasks
              WHERE phase_id = $1
              ORDER BY order_index",

@@ -6,13 +6,13 @@ use super::texto::limpar;
 const MAXIMO_TITULO_FASE: usize = 160;
 const MAXIMO_OBJETIVO: usize = 2000;
 const MAXIMO_TOPICO: usize = 120;
-const MAXIMO_TITULO_TAREFA: usize = 200;
+pub(super) const MAXIMO_TITULO_TAREFA: usize = 200;
 const MAXIMO_NOME_SKILL: usize = 160;
 const MAXIMO_SEMANAS: u8 = 52;
 const MINIMO_ITENS_DA_IA: usize = 3;
 const MINIMO_ITENS_DA_PESSOA: usize = 1;
 const MAXIMO_TOPICOS: usize = 12;
-const MAXIMO_TAREFAS: usize = 15;
+pub(super) const MAXIMO_TAREFAS: usize = 15;
 const MAXIMO_SKILLS: usize = 12;
 
 /// Quem escreveu a fase: da IA se exige mais do que da pessoa (RF-04).

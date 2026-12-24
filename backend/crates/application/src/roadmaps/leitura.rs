@@ -48,6 +48,8 @@ pub struct DetalhesTarefa {
     pub tipo: String,
     pub obrigatoria: bool,
     pub status: String,
+    /// `None` para a tarefa que veio com o roadmap.
+    pub origem: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
