@@ -15,6 +15,7 @@ const API = "http://api.teste";
 const SUGESTAO = "Ensaiar a conversa com alguém";
 
 let tarefaId: string | null;
+let podeRemover: boolean;
 let status: Bloqueio["status"];
 let chaves: (string | null)[];
 let corpos: unknown[];
@@ -27,7 +28,7 @@ function bloqueio(): Bloqueio {
         summary: "O feedback vem sendo adiado.",
         origin: { type: "task", id: "t1", name: "Dar feedback" },
         evidences: [],
-        suggestions: [{ text: SUGESTAO, taskId: tarefaId }],
+        suggestions: [{ text: SUGESTAO, taskId: tarefaId, removable: tarefaId !== null && podeRemover }],
         detectedAt: "2026-03-06T12:00:00Z",
         resolvedAt: null,
     };
@@ -76,6 +77,7 @@ function botao(nome: string) {
 
 beforeEach(() => {
     tarefaId = null;
+    podeRemover = true;
     status = "open";
     chaves = [];
     corpos = [];
@@ -137,16 +139,32 @@ describe("adicionar sugestão às tarefas", () => {
         expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
     });
 
-    it("mantém a tarefa que já está em uso", async () => {
+    it("quando a tarefa passa a estar em uso, avisa e tira o Desfazer", async () => {
         tarefaId = "t9";
         const message = "A tarefa já foi usada.";
-        servidorMsw.use(http.delete(`${API}/blockers/b1/tasks/t9`, () => HttpResponse.json({ error: { code: "task_in_use", message } }, { status: 409 })));
+        servidorMsw.use(
+            http.delete(`${API}/blockers/b1/tasks/t9`, () => {
+                podeRemover = false;
+                return HttpResponse.json({ error: { code: "task_in_use", message } }, { status: 409 });
+            }),
+        );
         renderizar();
         await userEvent.click(await botao("Desfazer"));
 
         expect(await screen.findByText(message)).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument());
         expect(screen.getByText("Está nas tarefas")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+    });
+
+    it("com a tarefa que não pode mais sair, só informa", async () => {
+        tarefaId = "t9";
+        podeRemover = false;
+        renderizar();
+
+        expect(await screen.findByText("Está nas tarefas")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Adicionar às tarefas" })).not.toBeInTheDocument();
     });
 
     it("em bloqueio resolvido só informa, sem ações", async () => {
