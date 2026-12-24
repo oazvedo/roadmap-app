@@ -1,6 +1,7 @@
 //! EVAL-01 (ADR-0007). Como rodar: evals/README.md.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod bloqueios;
 mod caso;
 mod execucao;
 mod juiz;
