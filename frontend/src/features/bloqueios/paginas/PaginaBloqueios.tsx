@@ -54,6 +54,7 @@ export function PaginaBloqueios() {
                 status={status}
                 numeroDaPagina={numeroDaPagina}
                 aoMudarPagina={setNumeroDaPagina}
+                tarefasDaFase={resumo?.currentPhaseTasks}
                 vazio={!semVazio && <SemBloqueios {...VAZIOS[status]} />}
             />
         </div>
