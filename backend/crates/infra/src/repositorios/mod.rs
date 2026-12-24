@@ -9,6 +9,7 @@ mod repositorio_idempotencia_postgres;
 mod repositorio_notas_postgres;
 mod repositorio_roadmaps_postgres;
 mod repositorio_sessoes_postgres;
+mod repositorio_tarefas_de_conselho_postgres;
 mod repositorio_trilha_postgres;
 mod repositorio_usuarios_postgres;
 
@@ -21,5 +22,6 @@ pub use repositorio_idempotencia_postgres::RepositorioIdempotenciaPostgres;
 pub use repositorio_notas_postgres::RepositorioNotasPostgres;
 pub use repositorio_roadmaps_postgres::RepositorioRoadmapsPostgres;
 pub use repositorio_sessoes_postgres::RepositorioSessoesPostgres;
+pub use repositorio_tarefas_de_conselho_postgres::RepositorioTarefasDeConselhoPostgres;
 pub use repositorio_trilha_postgres::RepositorioTrilhaPostgres;
 pub use repositorio_usuarios_postgres::RepositorioUsuariosPostgres;

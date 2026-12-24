@@ -1,10 +1,13 @@
 use async_trait::async_trait;
 use domain::bloqueios::{BloqueioId, StatusBloqueio};
-use domain::compartilhado::UsuarioId;
+use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
+use domain::roadmaps::{TarefaDeConselho, TarefaId};
 use time::{Date, OffsetDateTime};
+use uuid::Uuid;
 
 use crate::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio};
 use crate::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
+use crate::roadmaps::leitura::DetalhesTarefa;
 
 #[async_trait]
 pub trait RepositorioBloqueios: Send + Sync {
@@ -32,4 +35,29 @@ pub trait RepositorioBloqueios: Send + Sync {
         usuario_id: UsuarioId,
         notas_desde: Date,
     ) -> Result<ContagensDoResumo, ErroRepositorio>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdicaoDeTarefa {
+    /// Vale também para a sugestão que já tinha virado tarefa.
+    Adicionada(Uuid),
+    SemFaseAtual,
+    FaseCheia,
+}
+
+#[async_trait]
+pub trait RepositorioTarefasDeConselho: Send + Sync {
+    /// Põe a tarefa no fim da fase atual e conclui a chave na mesma transação.
+    async fn adicionar(
+        &self,
+        (usuario_id, bloqueio_id): (UsuarioId, BloqueioId),
+        tarefa: &TarefaDeConselho,
+        chave: ChaveIdempotencia,
+        agora: OffsetDateTime,
+    ) -> Result<AdicaoDeTarefa, ErroRepositorio>;
+    async fn buscar(
+        &self,
+        usuario_id: UsuarioId,
+        tarefa_id: TarefaId,
+    ) -> Result<Option<DetalhesTarefa>, ErroRepositorio>;
 }
