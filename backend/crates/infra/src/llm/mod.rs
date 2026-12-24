@@ -11,5 +11,5 @@ pub use gerador_http::{GeradorHttp, ModeloPadrao};
 pub use http::UrlsProvedores;
 pub use ip_publico::ip_publico;
 pub use mapeamento_erros::classificar_resposta;
-pub use prompts::{prompt_fase, prompt_roadmap};
+pub use prompts::{prompt_bloqueios, prompt_fase, prompt_roadmap};
 pub use testador_chave_http::TestadorChaveHttp;

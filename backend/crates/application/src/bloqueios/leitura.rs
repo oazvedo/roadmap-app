@@ -51,3 +51,34 @@ pub struct ResumoDosBloqueios {
     pub contagens: ContagensDoResumo,
     pub motivo_para_nao_analisar: Option<MotivoSemAnalise>,
 }
+
+/// O que vai para a IA, e a única coisa a que a resposta dela pode se referir (CA-06.1).
+#[derive(Debug, Clone, Default)]
+pub struct MaterialDaAnalise {
+    pub tarefas: Vec<TarefaAnalisada>,
+    pub skills: Vec<SkillAnalisada>,
+    pub notas: Vec<NotaAnalisada>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TarefaAnalisada {
+    pub id: Uuid,
+    pub titulo: String,
+    pub status: String,
+    /// Só para a tarefa em andamento.
+    pub dias_sem_avanco: Option<i64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SkillAnalisada {
+    pub id: Uuid,
+    pub nome: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct NotaAnalisada {
+    pub id: Uuid,
+    pub data: Date,
+    pub conteudo: String,
+    pub tarefas: Vec<Uuid>,
+}
