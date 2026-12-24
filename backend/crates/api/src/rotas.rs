@@ -2,7 +2,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderName, HeaderValue, Method, Request, header};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
@@ -103,6 +103,10 @@ fn rotas_do_diario() -> Router<EstadoApp> {
         .route(
             "/blockers/{id}/tasks",
             post(bloqueios::handlers::adicionar_tarefa),
+        )
+        .route(
+            "/blockers/{id}/tasks/{tarefa_id}",
+            delete(bloqueios::handlers::desfazer_tarefa),
         )
 }
 

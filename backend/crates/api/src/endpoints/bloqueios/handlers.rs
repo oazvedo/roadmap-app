@@ -4,6 +4,7 @@ use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::{Method, StatusCode};
 use domain::bloqueios::{BloqueioId, StatusBloqueio};
+use domain::roadmaps::{ErroTrilha, TarefaId};
 use uuid::Uuid;
 
 use super::requisicoes::{FiltroBloqueios, RequisicaoAdicionarSugestao};
@@ -76,6 +77,23 @@ pub async fn adicionar_tarefa(
         .await?;
 
     Ok((StatusCode::CREATED, Json(tarefa.into())))
+}
+
+pub async fn desfazer_tarefa(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    ids: Result<Path<(Uuid, Uuid)>, PathRejection>,
+) -> Result<StatusCode, ErroApi> {
+    let Ok(Path((id, tarefa_id))) = ids else {
+        return Err(ErroAplicacao::Trilha(ErroTrilha::TarefaNaoEncontrada).into());
+    };
+    estado
+        .bloqueios
+        .desfazer_sugestao
+        .executar(usuario.id, BloqueioId::from(id), TarefaId::from(tarefa_id))
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<BloqueioId, ErroApi> {

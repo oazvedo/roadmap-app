@@ -1,10 +1,10 @@
-use application::bloqueios::portas::{AdicaoDeTarefa, RepositorioTarefasDeConselho};
+use application::bloqueios::portas::{AdicaoDeTarefa, RemocaoDeTarefa, RepositorioTarefasDeConselho};
 use application::compartilhado::ErroRepositorio;
 use application::roadmaps::leitura::DetalhesTarefa;
 use async_trait::async_trait;
 use domain::bloqueios::BloqueioId;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
-use domain::roadmaps::{TarefaDeConselho, TarefaId, cabe_mais_uma_tarefa};
+use domain::roadmaps::{StatusTarefa, TarefaDeConselho, TarefaId, cabe_mais_uma_tarefa, pode_desfazer};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -91,6 +91,57 @@ impl RepositorioTarefasDeConselho for RepositorioTarefasDeConselhoPostgres {
         .fetch_optional(&self.pool)
         .await
         .map_err(converter_erro)
+    }
+
+    async fn remover(
+        &self,
+        (usuario_id, bloqueio_id): (UsuarioId, BloqueioId),
+        tarefa_id: TarefaId,
+        agora: OffsetDateTime,
+    ) -> Result<RemocaoDeTarefa, ErroRepositorio> {
+        let mut transacao = self.pool.begin().await.map_err(converter_erro)?;
+        // Travar a tarefa impede que uma nota seja ligada a ela antes da exclusão.
+        let tarefa = sqlx::query!(
+            "SELECT t.status, t.phase_id
+             FROM tasks t
+             JOIN phases p ON p.id = t.phase_id
+             JOIN roadmaps r ON r.id = p.roadmap_id
+             WHERE t.id = $1 AND t.origin = 'blocker' AND t.origin_id = $2 AND r.user_id = $3
+             FOR UPDATE OF r, t",
+            tarefa_id.para_uuid(),
+            bloqueio_id.para_uuid(),
+            usuario_id.para_uuid(),
+        )
+        .fetch_optional(&mut *transacao)
+        .await
+        .map_err(converter_erro)?;
+        let Some(tarefa) = tarefa else {
+            return Ok(RemocaoDeTarefa::Inexistente);
+        };
+
+        let tem_notas = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM note_tasks WHERE task_id = $1) AS "existe!""#,
+            tarefa_id.para_uuid(),
+        )
+        .fetch_one(&mut *transacao)
+        .await
+        .map_err(converter_erro)?;
+        let Some(status) = StatusTarefa::de_texto(&tarefa.status) else {
+            return Err(ErroRepositorio::Falha(
+                "status de tarefa desconhecido".to_string(),
+            ));
+        };
+        if !pode_desfazer(status, tem_notas) {
+            return Ok(RemocaoDeTarefa::EmUso);
+        }
+
+        sqlx::query!("DELETE FROM tasks WHERE id = $1", tarefa_id.para_uuid())
+            .execute(&mut *transacao)
+            .await
+            .map_err(converter_erro)?;
+        marcar_fase_alterada(&mut transacao, tarefa.phase_id, agora).await?;
+        transacao.commit().await.map_err(converter_erro)?;
+        Ok(RemocaoDeTarefa::Removida)
     }
 }
 

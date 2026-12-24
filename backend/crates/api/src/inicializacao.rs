@@ -6,7 +6,7 @@ use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
 use application::bloqueios::casos_de_uso::{
-    AdicionarSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
+    AdicionarSugestao, DesfazerSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
 };
 use application::bloqueios::portas::{RepositorioBloqueios, RepositorioTarefasDeConselho};
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
@@ -190,11 +190,12 @@ fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>
             relogio.clone(),
         )),
         adicionar_sugestao: Arc::new(AdicionarSugestao::new(
-            repositorio,
-            tarefas,
+            repositorio.clone(),
+            tarefas.clone(),
             operacao_unica,
-            relogio,
+            relogio.clone(),
         )),
+        desfazer_sugestao: Arc::new(DesfazerSugestao::new(repositorio, tarefas, relogio)),
     }
 }
 

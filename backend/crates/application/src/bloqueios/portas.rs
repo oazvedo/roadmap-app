@@ -45,6 +45,14 @@ pub enum AdicaoDeTarefa {
     FaseCheia,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemocaoDeTarefa {
+    Removida,
+    EmUso,
+    /// Não existe, ou não veio deste bloqueio.
+    Inexistente,
+}
+
 #[async_trait]
 pub trait RepositorioTarefasDeConselho: Send + Sync {
     /// Põe a tarefa no fim da fase atual e conclui a chave na mesma transação.
@@ -60,4 +68,10 @@ pub trait RepositorioTarefasDeConselho: Send + Sync {
         usuario_id: UsuarioId,
         tarefa_id: TarefaId,
     ) -> Result<Option<DetalhesTarefa>, ErroRepositorio>;
+    async fn remover(
+        &self,
+        (usuario_id, bloqueio_id): (UsuarioId, BloqueioId),
+        tarefa_id: TarefaId,
+        agora: OffsetDateTime,
+    ) -> Result<RemocaoDeTarefa, ErroRepositorio>;
 }
