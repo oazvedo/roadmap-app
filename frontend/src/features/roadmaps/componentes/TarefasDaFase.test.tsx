@@ -46,4 +46,11 @@ describe("TarefasDaFase (RF-04)", () => {
         expect(screen.queryByText("Notas de Ler")).not.toBeInTheDocument();
         expect(aoMudar).not.toHaveBeenCalled();
     });
+
+    it("marca a tarefa vinda de um conselho como sugestão da IA (CA-04.11)", () => {
+        const conselho = { ...tarefa("Ensaiar", "todo"), isRequired: false, origin: "blocker" as const };
+        render(<TarefasDaFase tarefas={[conselho]} aoMudar={vi.fn()} />);
+
+        expect(screen.getByText("(Sugestão da IA, opcional)", { exact: false })).toBeInTheDocument();
+    });
 });

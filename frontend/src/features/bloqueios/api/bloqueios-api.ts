@@ -17,3 +17,11 @@ export function resolverBloqueio(id: string): Promise<Bloqueio> {
 export function analisarProgresso(chaveIdempotencia: string): Promise<ResultadoAnalise> {
     return clienteHttp.post<ResultadoAnalise>("/blockers/analyses", undefined, { chaveIdempotencia });
 }
+
+export function adicionarTarefa(bloqueioId: string, sugestao: string, chaveIdempotencia: string): Promise<{ id: string }> {
+    return clienteHttp.post<{ id: string }>(`/blockers/${bloqueioId}/tasks`, { suggestion: sugestao }, { chaveIdempotencia });
+}
+
+export function removerTarefa(bloqueioId: string, tarefaId: string): Promise<void> {
+    return clienteHttp.delete(`/blockers/${bloqueioId}/tasks/${tarefaId}`);
+}
