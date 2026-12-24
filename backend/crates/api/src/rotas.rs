@@ -100,6 +100,10 @@ fn rotas_do_diario() -> Router<EstadoApp> {
         .route("/blockers", get(bloqueios::handlers::listar))
         .route("/blockers/summary", get(bloqueios::handlers::resumir))
         .route("/blockers/{id}/resolve", post(bloqueios::handlers::resolver))
+        .route(
+            "/blockers/{id}/tasks",
+            post(bloqueios::handlers::adicionar_tarefa),
+        )
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

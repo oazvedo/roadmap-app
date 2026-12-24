@@ -5,8 +5,10 @@ use application::autenticacao::casos_de_uso::{AbrirSessao, BuscarUsuarioDaSessao
 use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
-use application::bloqueios::casos_de_uso::{ListarBloqueios, ResolverBloqueio, ResumirBloqueios};
-use application::bloqueios::portas::RepositorioBloqueios;
+use application::bloqueios::casos_de_uso::{
+    AdicionarSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
+};
+use application::bloqueios::portas::{RepositorioBloqueios, RepositorioTarefasDeConselho};
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
 use application::ia::casos_de_uso::{ObterChaveParaUso, ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::ia::portas::{CifradorChave, RepositorioConfigsLlm, TestadorChaveLlm};
@@ -31,7 +33,7 @@ use infra::repositorios::{
     ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
     RepositorioBloqueiosPostgres, RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres,
     RepositorioNotasPostgres, RepositorioRoadmapsPostgres, RepositorioSessoesPostgres,
-    RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
+    RepositorioTarefasDeConselhoPostgres, RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -171,13 +173,28 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
 }
 
 fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>) -> EstadoBloqueios {
-    let repositorio: Arc<dyn RepositorioBloqueios> = Arc::new(RepositorioBloqueiosPostgres::new(pool));
+    let repositorio: Arc<dyn RepositorioBloqueios> =
+        Arc::new(RepositorioBloqueiosPostgres::new(pool.clone()));
+    let tarefas: Arc<dyn RepositorioTarefasDeConselho> =
+        Arc::new(RepositorioTarefasDeConselhoPostgres::new(pool.clone()));
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool));
+    let operacao_unica = OperacaoUnica::new(idempotencia, relogio.clone());
 
     EstadoBloqueios {
         listar: Arc::new(ListarBloqueios::new(repositorio.clone())),
         resolver: Arc::new(ResolverBloqueio::new(repositorio.clone(), relogio.clone())),
-        resumir: Arc::new(ResumirBloqueios::new(repositorio, configs, relogio)),
+        resumir: Arc::new(ResumirBloqueios::new(
+            repositorio.clone(),
+            configs,
+            relogio.clone(),
+        )),
+        adicionar_sugestao: Arc::new(AdicionarSugestao::new(
+            repositorio,
+            tarefas,
+            operacao_unica,
+            relogio,
+        )),
     }
 }
 
