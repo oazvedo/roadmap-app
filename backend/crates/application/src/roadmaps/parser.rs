@@ -1,3 +1,4 @@
+use domain::bloqueios::ErroDeteccao;
 use domain::roadmaps::{
     CategoriaSkill, DadosFase, ErroConteudoRoadmap, Skill, Tarefa, TipoSkill, TipoTarefa,
 };
@@ -13,6 +14,8 @@ pub enum ErroSaida {
     ForaDoFormato(String),
     #[error(transparent)]
     ForaDasRegras(#[from] ErroConteudoRoadmap),
+    #[error(transparent)]
+    BloqueiosForaDasRegras(#[from] ErroDeteccao),
 }
 
 impl ErroSaida {
@@ -20,7 +23,7 @@ impl ErroSaida {
     pub fn codigo(&self) -> &'static str {
         match self {
             Self::JsonInvalido => "invalid_output",
-            Self::ForaDoFormato(_) | Self::ForaDasRegras(_) => "schema_violation",
+            _ => "schema_violation",
         }
     }
 }
@@ -102,7 +105,7 @@ pub fn interpretar_fase(texto: &str) -> Result<DadosFase, ErroSaida> {
 }
 
 /// Aceita texto ou cerca de Markdown em volta do objeto. As regras de negócio ficam no domínio.
-fn ler_objeto<T: DeserializeOwned>(texto: &str) -> Result<T, ErroSaida> {
+pub(crate) fn ler_objeto<T: DeserializeOwned>(texto: &str) -> Result<T, ErroSaida> {
     let (Some(inicio), Some(fim)) = (texto.find('{'), texto.rfind('}')) else {
         return Err(ErroSaida::JsonInvalido);
     };

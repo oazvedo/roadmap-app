@@ -17,9 +17,21 @@ pub fn prompt_fase() -> PromptLlm {
     }
 }
 
+/// Avaliado pelo EVAL-02.
+pub fn prompt_bloqueios() -> PromptLlm {
+    PromptLlm {
+        versao: "v1".to_string(),
+        instrucoes: include_str!("../../prompts/bloqueios/v1.md").to_string(),
+        schema: include_str!("../../schemas/bloqueios.v1.json").to_string(),
+    }
+}
+
 #[cfg(test)]
 mod testes {
+    use application::bloqueios::interpretar_bloqueios;
+    use application::bloqueios::leitura::{MaterialDaAnalise, SkillAnalisada};
     use application::roadmaps::interpretar;
+    use domain::bloqueios::ErroDeteccao;
     use serde_json::{Value, json};
 
     use super::*;
@@ -53,6 +65,30 @@ mod testes {
         let fase: Value = serde_json::from_str(&prompt_fase().schema).unwrap();
 
         assert_eq!(fase, schema()["properties"]["phases"]["items"]);
+    }
+
+    #[test]
+    fn o_schema_de_bloqueios_segue_as_regras_e_o_parser_o_entende() {
+        let schema: Value = serde_json::from_str(&prompt_bloqueios().schema).unwrap();
+        conferir(&schema);
+        let severidades = &schema["properties"]["blockers"]["items"]["properties"]["severity"];
+        let material = MaterialDaAnalise {
+            skills: vec![SkillAnalisada {
+                id: Default::default(),
+                nome: "a".to_string(),
+            }],
+            ..Default::default()
+        };
+
+        for severidade in severidades["enum"].as_array().unwrap() {
+            let resposta = json!({ "blockers": [{
+                "originRef": "s1", "severity": severidade, "summary": "b",
+                "noteRefs": [], "suggestions": ["c"],
+            }] });
+            let erro = interpretar_bloqueios(&resposta.to_string(), &material).unwrap_err();
+
+            assert_eq!(erro.to_string(), ErroDeteccao::SemEvidencia.to_string());
+        }
     }
 
     /// Cada valor de `enum` do schema precisa ser entendido pelo parser.

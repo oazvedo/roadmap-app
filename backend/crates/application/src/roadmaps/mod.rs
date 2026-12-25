@@ -14,4 +14,5 @@ mod fakes;
 
 pub use geracao_unica::GeracaoUnica;
 pub use gerador_com_tentativas::{DependenciasGerador, GeradorComTentativas, PromptLlm};
+pub(crate) use parser::ler_objeto;
 pub use parser::{ErroSaida, interpretar, interpretar_fase};
