@@ -39,8 +39,8 @@ struct RespostaEvidencia {
 #[serde(rename_all = "camelCase")]
 struct RespostaSugestao {
     text: String,
-    /// Sempre `null` até a sugestão poder virar tarefa.
     task_id: Option<Uuid>,
+    removable: bool,
 }
 
 impl From<DetalhesBloqueio> for RespostaBloqueio {
@@ -50,8 +50,12 @@ impl From<DetalhesBloqueio> for RespostaBloqueio {
             evidences.push(RespostaEvidencia::from(evidencia));
         }
         let mut suggestions = Vec::new();
-        for text in bloqueio.sugestoes {
-            suggestions.push(RespostaSugestao { text, task_id: None });
+        for sugestao in bloqueio.sugestoes {
+            suggestions.push(RespostaSugestao {
+                text: sugestao.texto,
+                task_id: sugestao.tarefa_id,
+                removable: sugestao.removivel,
+            });
         }
         Self {
             id: bloqueio.id,

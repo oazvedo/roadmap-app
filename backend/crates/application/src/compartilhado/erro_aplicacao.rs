@@ -27,6 +27,12 @@ pub enum ErroAplicacao {
     NotaNaoEncontrada,
     #[error("Bloqueio não encontrado.")]
     BloqueioNaoEncontrado,
+    #[error("Essa sugestão não está mais neste bloqueio.")]
+    SugestaoNaoEncontrada,
+    #[error("A fase atual já tem o máximo de 15 tarefas.")]
+    FaseCheia,
+    #[error("Aceite uma fase do seu roadmap para adicionar tarefas.")]
+    SemFaseAtual,
     #[error(transparent)]
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]

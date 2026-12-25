@@ -10,9 +10,17 @@ pub struct DetalhesBloqueio {
     pub resumo: String,
     pub origem: OrigemDoBloqueio,
     pub evidencias: Vec<Evidencia>,
-    pub sugestoes: Vec<String>,
+    pub sugestoes: Vec<Sugestao>,
     pub detectado_em: OffsetDateTime,
     pub resolvido_em: Option<OffsetDateTime>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Sugestao {
+    pub texto: String,
+    /// A tarefa criada a partir dela, se houver.
+    pub tarefa_id: Option<Uuid>,
+    pub removivel: bool,
 }
 
 #[derive(Debug, Clone)]

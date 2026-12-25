@@ -1,9 +1,12 @@
-use application::bloqueios::leitura::{ContagensDoResumo, DetalhesBloqueio, Evidencia, OrigemDoBloqueio};
+use application::bloqueios::leitura::{
+    ContagensDoResumo, DetalhesBloqueio, Evidencia, OrigemDoBloqueio, Sugestao,
+};
 use application::bloqueios::portas::RepositorioBloqueios;
 use application::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use async_trait::async_trait;
 use domain::bloqueios::{BloqueioId, StatusBloqueio, trecho_da_nota};
 use domain::compartilhado::UsuarioId;
+use domain::roadmaps::{StatusTarefa, pode_desfazer, texto_de_origem};
 use sqlx::PgPool;
 use sqlx::types::Json;
 use time::{Date, OffsetDateTime};
@@ -53,8 +56,11 @@ impl RepositorioBloqueios for RepositorioBloqueiosPostgres {
 
         let linhas = self.consultar(usuario_id, (Some(status), None), pagina).await?;
 
+        let mut itens = self.completar_com_evidencias(usuario_id, linhas).await?;
+        self.marcar_sugestoes_nas_tarefas(&mut itens).await?;
+
         Ok(ResultadoPaginado {
-            itens: self.completar_com_evidencias(usuario_id, linhas).await?,
+            itens,
             requisicao: pagina,
             total_de_itens: total.unsigned_abs(),
         })
@@ -70,6 +76,7 @@ impl RepositorioBloqueios for RepositorioBloqueiosPostgres {
             .consultar(usuario_id, (None, Some(bloqueio_id)), primeira)
             .await?;
         let mut bloqueios = self.completar_com_evidencias(usuario_id, linhas).await?;
+        self.marcar_sugestoes_nas_tarefas(&mut bloqueios).await?;
         Ok(bloqueios.pop())
     }
 
@@ -204,6 +211,43 @@ impl RepositorioBloqueiosPostgres {
         }
         Ok(bloqueios)
     }
+
+    async fn marcar_sugestoes_nas_tarefas(
+        &self,
+        bloqueios: &mut [DetalhesBloqueio],
+    ) -> Result<(), ErroRepositorio> {
+        let ids: Vec<Uuid> = bloqueios.iter().map(|bloqueio| bloqueio.id).collect();
+        let tarefas = sqlx::query!(
+            r#"SELECT id, origin_id AS "bloqueio_id!", origin_text AS "texto!", status,
+                EXISTS (SELECT 1 FROM note_tasks WHERE task_id = tasks.id) AS "tem_notas!"
+             FROM tasks
+             WHERE origin = 'blocker' AND origin_id = ANY($1)"#,
+            &ids,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(converter_erro)?;
+
+        for tarefa in tarefas {
+            let Some(status) = StatusTarefa::de_texto(&tarefa.status) else {
+                return Err(ErroRepositorio::Falha(
+                    "status de tarefa desconhecido".to_string(),
+                ));
+            };
+            for bloqueio in &mut *bloqueios {
+                if bloqueio.id != tarefa.bloqueio_id {
+                    continue;
+                }
+                for sugestao in &mut bloqueio.sugestoes {
+                    if texto_de_origem(&sugestao.texto) == tarefa.texto {
+                        sugestao.tarefa_id = Some(tarefa.id);
+                        sugestao.removivel = pode_desfazer(status, tarefa.tem_notas);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 fn para_detalhes(linha: LinhaBloqueio) -> Result<DetalhesBloqueio, ErroRepositorio> {
@@ -227,8 +271,20 @@ fn para_detalhes(linha: LinhaBloqueio) -> Result<DetalhesBloqueio, ErroRepositor
             nome: linha.nome_da_origem,
         },
         evidencias: Vec::new(),
-        sugestoes: linha.sugestoes.0,
+        sugestoes: montar_sugestoes(linha.sugestoes.0),
         detectado_em: linha.detectado_em,
         resolvido_em: linha.resolvido_em,
     })
+}
+
+fn montar_sugestoes(textos: Vec<String>) -> Vec<Sugestao> {
+    let mut sugestoes = Vec::new();
+    for texto in textos {
+        sugestoes.push(Sugestao {
+            texto,
+            tarefa_id: None,
+            removivel: false,
+        });
+    }
+    sugestoes
 }

@@ -55,7 +55,7 @@ async fn ca_06_2_devolve_a_origem_as_evidencias_e_as_sugestoes(pool: PgPool) {
     assert_eq!(item["evidences"][1]["noteDate"].as_str().unwrap().len(), 10);
     assert_eq!(
         item["suggestions"],
-        json!([{ "text": "Pedir ajuda", "taskId": null }])
+        json!([{ "text": "Pedir ajuda", "taskId": null, "removable": false }])
     );
     assert!(item["detectedAt"].is_string());
     assert_eq!(item["resolvedAt"], Value::Null);
