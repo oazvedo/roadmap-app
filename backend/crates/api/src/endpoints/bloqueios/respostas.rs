@@ -1,4 +1,4 @@
-use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, ResumoDosBloqueios};
+use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, ResumoDosBloqueios, SaldoDaAnalise};
 use domain::bloqueios::{MotivoSemAnalise, PERIODO_DA_ANALISE_EM_DIAS};
 use serde::Serialize;
 use time::OffsetDateTime;
@@ -105,6 +105,21 @@ impl From<ResumoDosBloqueios> for RespostaResumo {
             notes_in_period: resumo.contagens.notas_no_periodo,
             current_phase_tasks: resumo.contagens.tarefas_da_fase_atual.unwrap_or(0),
             unavailable_reason: resumo.motivo_para_nao_analisar.map(MotivoSemAnalise::codigo),
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct RespostaAnalise {
+    opened: u64,
+    updated: u64,
+}
+
+impl From<SaldoDaAnalise> for RespostaAnalise {
+    fn from(saldo: SaldoDaAnalise) -> Self {
+        Self {
+            opened: saldo.abertos,
+            updated: saldo.atualizados,
         }
     }
 }

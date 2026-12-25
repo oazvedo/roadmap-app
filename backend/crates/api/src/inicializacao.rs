@@ -6,7 +6,8 @@ use application::autenticacao::portas::{
     GeradorTokenSessao, HasherSenha, RepositorioBloqueiosLogin, RepositorioSessoes, RepositorioUsuarios,
 };
 use application::bloqueios::casos_de_uso::{
-    AdicionarSugestao, DesfazerSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
+    AdicionarSugestao, AnalisarProgresso, DependenciasDaAnalise, DesfazerSugestao, DetectarBloqueios,
+    ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
 };
 use application::bloqueios::portas::{RepositorioBloqueios, RepositorioTarefasDeConselho};
 use application::compartilhado::{ErroAplicacao, OperacaoUnica, Relogio};
@@ -26,14 +27,15 @@ use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
 use infra::banco;
 use infra::configuracao::{ChaveMestra, Configuracao, ErroConfiguracao};
-use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_fase, prompt_roadmap};
+use infra::llm::{GeradorHttp, TestadorChaveHttp, prompt_bloqueios, prompt_fase, prompt_roadmap};
 use infra::pausa::PausaTokio;
 use infra::relogio::RelogioSistema;
 use infra::repositorios::{
-    ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioBloqueiosLoginPostgres,
-    RepositorioBloqueiosPostgres, RepositorioConfigsLlmPostgres, RepositorioIdempotenciaPostgres,
-    RepositorioNotasPostgres, RepositorioRoadmapsPostgres, RepositorioSessoesPostgres,
-    RepositorioTarefasDeConselhoPostgres, RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
+    ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioAnalisesPostgres,
+    RepositorioBloqueiosLoginPostgres, RepositorioBloqueiosPostgres, RepositorioConfigsLlmPostgres,
+    RepositorioIdempotenciaPostgres, RepositorioNotasPostgres, RepositorioRoadmapsPostgres,
+    RepositorioSessoesPostgres, RepositorioTarefasDeConselhoPostgres, RepositorioTrilhaPostgres,
+    RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -109,8 +111,10 @@ pub fn montar_estado_app(
         cifrador: Arc::new(CifradorChaveAesGcm::new(chave_mestra)),
     };
     let ia = montar_estado_ia(&portas_ia, clientes.testador);
-    let bloqueios_de_progresso = montar_estado_bloqueios(pool.clone(), portas_ia.configs.clone());
-    let roadmaps = montar_estado_roadmaps(pool.clone(), portas_ia, clientes.gerador);
+    let gerador_llm = montar_gerador(pool.clone(), &portas_ia, clientes.gerador);
+    let bloqueios_de_progresso =
+        montar_estado_bloqueios(pool.clone(), portas_ia.configs.clone(), gerador_llm.clone());
+    let roadmaps = montar_estado_roadmaps(pool.clone(), gerador_llm);
     let notas = montar_estado_notas(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
@@ -172,13 +176,17 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
     }
 }
 
-fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>) -> EstadoBloqueios {
+fn montar_estado_bloqueios(
+    pool: PgPool,
+    configs: Arc<dyn RepositorioConfigsLlm>,
+    gerador: Arc<GeradorComTentativas>,
+) -> EstadoBloqueios {
     let repositorio: Arc<dyn RepositorioBloqueios> =
         Arc::new(RepositorioBloqueiosPostgres::new(pool.clone()));
     let tarefas: Arc<dyn RepositorioTarefasDeConselho> =
         Arc::new(RepositorioTarefasDeConselhoPostgres::new(pool.clone()));
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
-    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool));
+    let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));
     let operacao_unica = OperacaoUnica::new(idempotencia, relogio.clone());
 
     EstadoBloqueios {
@@ -186,7 +194,7 @@ fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>
         resolver: Arc::new(ResolverBloqueio::new(repositorio.clone(), relogio.clone())),
         resumir: Arc::new(ResumirBloqueios::new(
             repositorio.clone(),
-            configs,
+            configs.clone(),
             relogio.clone(),
         )),
         adicionar_sugestao: Arc::new(AdicionarSugestao::new(
@@ -195,22 +203,36 @@ fn montar_estado_bloqueios(pool: PgPool, configs: Arc<dyn RepositorioConfigsLlm>
             operacao_unica,
             relogio.clone(),
         )),
-        desfazer_sugestao: Arc::new(DesfazerSugestao::new(repositorio, tarefas, relogio)),
+        desfazer_sugestao: Arc::new(DesfazerSugestao::new(
+            repositorio.clone(),
+            tarefas,
+            relogio.clone(),
+        )),
+        analisar: Arc::new(AnalisarProgresso::new(DependenciasDaAnalise {
+            analises: Arc::new(RepositorioAnalisesPostgres::new(pool.clone())),
+            resumir: ResumirBloqueios::new(repositorio, configs, relogio.clone()),
+            detectar: DetectarBloqueios::new(gerador, prompt_bloqueios()),
+            idempotencia: Arc::new(RepositorioIdempotenciaPostgres::new(pool)),
+            relogio,
+        })),
     }
 }
 
-fn montar_estado_roadmaps(pool: PgPool, portas: PortasIa, gerador: GeradorHttp) -> EstadoRoadmaps {
+fn montar_gerador(pool: PgPool, portas: &PortasIa, gerador: GeradorHttp) -> Arc<GeradorComTentativas> {
+    let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador.clone());
+    Arc::new(GeradorComTentativas::new(DependenciasGerador {
+        chaves: Arc::new(chaves),
+        configs: portas.configs.clone(),
+        gerador: Arc::new(gerador),
+        usos: Arc::new(RegistroUsoLlmPostgres::new(pool)),
+        relogio: Arc::new(RelogioSistema),
+        pausa: Arc::new(PausaTokio),
+    }))
+}
+
+fn montar_estado_roadmaps(pool: PgPool, gerador: Arc<GeradorComTentativas>) -> EstadoRoadmaps {
     let consulta: Arc<dyn ConsultaRoadmaps> = Arc::new(ConsultaRoadmapsPostgres::new(pool.clone()));
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
-    let chaves = ObterChaveParaUso::new(portas.configs.clone(), portas.cifrador);
-    let gerador = Arc::new(GeradorComTentativas::new(DependenciasGerador {
-        chaves: Arc::new(chaves),
-        configs: portas.configs,
-        gerador: Arc::new(gerador),
-        usos: Arc::new(RegistroUsoLlmPostgres::new(pool.clone())),
-        relogio: relogio.clone(),
-        pausa: Arc::new(PausaTokio),
-    }));
     let roadmaps = Arc::new(RepositorioRoadmapsPostgres::new(pool.clone()));
     let gerar = GerarRoadmap::new(gerador.clone(), roadmaps, relogio.clone(), prompt_roadmap());
     let idempotencia = Arc::new(RepositorioIdempotenciaPostgres::new(pool.clone()));

@@ -98,6 +98,7 @@ fn rotas_do_diario() -> Router<EstadoApp> {
             put(notas::handlers::editar).delete(notas::handlers::excluir),
         )
         .route("/blockers", get(bloqueios::handlers::listar))
+        .route("/blockers/analyses", post(bloqueios::handlers::analisar))
         .route("/blockers/summary", get(bloqueios::handlers::resumir))
         .route("/blockers/{id}/resolve", post(bloqueios::handlers::resolver))
         .route(
