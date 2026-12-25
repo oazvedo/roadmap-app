@@ -69,6 +69,8 @@ impl IntoResponse for ErroApi {
     }
 }
 
+const RECUSADO: StatusCode = StatusCode::UNPROCESSABLE_ENTITY;
+
 fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
     let mensagem = erro.to_string();
     let (status, codigo) = match erro {
@@ -94,14 +96,13 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::SugestaoNaoEncontrada => (StatusCode::NOT_FOUND, "suggestion_not_found"),
         ErroAplicacao::FaseCheia => (StatusCode::UNPROCESSABLE_ENTITY, "phase_full"),
         ErroAplicacao::SemFaseAtual => (StatusCode::UNPROCESSABLE_ENTITY, "no_current_phase"),
+        ErroAplicacao::TarefaEmUso => (StatusCode::CONFLICT, "task_in_use"),
         ErroAplicacao::Trilha(erro) => descrever_trilha(erro),
         ErroAplicacao::FaseMudou => (StatusCode::CONFLICT, "phase_changed"),
         ErroAplicacao::OutroRoadmapAtivo => (StatusCode::CONFLICT, "active_roadmap_exists"),
         ErroAplicacao::RequisicaoEmAndamento => (StatusCode::CONFLICT, "request_in_progress"),
         ErroAplicacao::GeracaoEmAndamento => (StatusCode::CONFLICT, "generation_in_progress"),
-        ErroAplicacao::ChaveIdempotenciaReutilizada => {
-            (StatusCode::UNPROCESSABLE_ENTITY, "idempotency_key_reused")
-        }
+        ErroAplicacao::ChaveIdempotenciaReutilizada => (RECUSADO, "idempotency_key_reused"),
         ErroAplicacao::IaNaoConfigurada => (StatusCode::CONFLICT, "ai_not_configured"),
         ErroAplicacao::EmailEmUso => (StatusCode::CONFLICT, "email_in_use"),
         ErroAplicacao::CredenciaisInvalidas => (StatusCode::UNAUTHORIZED, "invalid_credentials"),

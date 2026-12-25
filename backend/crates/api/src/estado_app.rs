@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use application::autenticacao::casos_de_uso::{BuscarUsuarioDaSessao, Cadastrar, Entrar, Sair};
 use application::bloqueios::casos_de_uso::{
-    AdicionarSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
+    AdicionarSugestao, DesfazerSugestao, ListarBloqueios, ResolverBloqueio, ResumirBloqueios,
 };
 use application::ia::casos_de_uso::{ObterConfigLlm, RemoverConfigLlm, SalvarConfigLlm};
 use application::notas::casos_de_uso::{CriarNota, EditarNota, ExcluirNota, ListarNotas};
@@ -31,6 +31,7 @@ pub struct EstadoBloqueios {
     pub resolver: Arc<ResolverBloqueio>,
     pub resumir: Arc<ResumirBloqueios>,
     pub adicionar_sugestao: Arc<AdicionarSugestao>,
+    pub desfazer_sugestao: Arc<DesfazerSugestao>,
 }
 
 #[derive(Clone)]

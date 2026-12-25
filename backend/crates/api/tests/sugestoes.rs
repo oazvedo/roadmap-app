@@ -195,3 +195,58 @@ async fn rnf_09_so_vale_a_sugestao_de_um_bloqueio_da_propria_pessoa(pool: PgPool
     assert_eq!(inventada.1["error"]["code"], "suggestion_not_found");
     assert_eq!(contar_tarefas(&pool).await, 1);
 }
+
+async fn desfazer(preparo: &Preparo, cookie: &str, tarefa: &Value) -> (StatusCode, Value) {
+    let rota = format!(
+        "/blockers/{}/tasks/{}",
+        preparo.bloqueio,
+        tarefa["id"].as_str().unwrap()
+    );
+    let (status, _, corpo) = preparo
+        .cenario
+        .chamar(Method::DELETE, &rota, cookie, Value::Null)
+        .await;
+    (status, corpo)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desfazer_tira_a_tarefa_e_repetir_nao_e_erro(pool: PgPool) {
+    let preparo = preparar(&pool).await;
+    let (_, tarefa) = adicionar(&preparo, &preparo.ana, "Pedir ajuda", Some(&chave())).await;
+
+    let primeira = desfazer(&preparo, &preparo.ana, &tarefa).await;
+    let repetida = desfazer(&preparo, &preparo.ana, &tarefa).await;
+
+    assert_eq!(primeira.0, StatusCode::NO_CONTENT);
+    assert_eq!(repetida.0, StatusCode::NO_CONTENT);
+    assert_eq!(contar_tarefas(&pool).await, 1);
+    assert_eq!(sugestoes(&preparo).await[0]["taskId"], Value::Null);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desfazer_mantem_a_tarefa_em_uso(pool: PgPool) {
+    let preparo = preparar(&pool).await;
+    let (_, tarefa) = adicionar(&preparo, &preparo.ana, "Pedir ajuda", Some(&chave())).await;
+    sqlx::query("UPDATE tasks SET status = 'in_progress' WHERE origin = 'blocker'")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let resposta = desfazer(&preparo, &preparo.ana, &tarefa).await;
+
+    assert_eq!(resposta.0, StatusCode::CONFLICT);
+    assert_eq!(resposta.1["error"]["code"], "task_in_use");
+    assert_eq!(contar_tarefas(&pool).await, 2);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rnf_09_outra_pessoa_nao_desfaz(pool: PgPool) {
+    let preparo = preparar(&pool).await;
+    let bia = preparo.cenario.pessoa("bia@example.com").await;
+    let (_, tarefa) = adicionar(&preparo, &preparo.ana, "Pedir ajuda", Some(&chave())).await;
+
+    let resposta = desfazer(&preparo, &bia, &tarefa).await;
+
+    assert_eq!(resposta.0, StatusCode::NOT_FOUND);
+    assert_eq!(contar_tarefas(&pool).await, 2);
+}

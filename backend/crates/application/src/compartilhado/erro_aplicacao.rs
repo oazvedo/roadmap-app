@@ -33,6 +33,8 @@ pub enum ErroAplicacao {
     FaseCheia,
     #[error("Aceite uma fase do seu roadmap para adicionar tarefas.")]
     SemFaseAtual,
+    #[error("A tarefa já foi começada ou tem notas, então fica no roadmap.")]
+    TarefaEmUso,
     #[error(transparent)]
     Trilha(#[from] ErroTrilha),
     #[error("Você já tem um roadmap ativo. Confirme para arquivá-lo e seguir com este.")]

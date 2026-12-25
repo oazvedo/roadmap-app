@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.status, t.phase_id\n             FROM tasks t\n             JOIN phases p ON p.id = t.phase_id\n             JOIN roadmaps r ON r.id = p.roadmap_id\n             WHERE t.id = $1 AND t.origin = 'blocker' AND t.origin_id = $2 AND r.user_id = $3\n             FOR UPDATE OF r, t",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "phase_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "phase_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7857ba6f32be3e5c7e789e8c627257262bfafe1b711a5a67bfd5620f6d1da0a4"
+}
