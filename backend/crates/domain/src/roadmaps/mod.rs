@@ -1,3 +1,4 @@
+mod conselho;
 mod edicao_fase;
 mod erro_roadmap;
 mod fase;
@@ -6,6 +7,7 @@ mod roadmap;
 mod texto;
 mod trilha;
 
+pub use conselho::{TarefaDeConselho, cabe_mais_uma_tarefa, pode_desfazer, texto_de_origem};
 pub use edicao_fase::{EdicaoFase, EntradaEdicaoFase, SkillId};
 pub use erro_roadmap::{ErroConteudoRoadmap, ErroPedidoRoadmap, ErroTrilha};
 pub use fase::{

@@ -113,12 +113,13 @@ impl From<DetalhesFase> for RespostaFase {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct RespostaTarefa {
+pub struct RespostaTarefa {
     id: Uuid,
     title: String,
     r#type: String,
     is_required: bool,
     status: String,
+    origin: Option<String>,
 }
 
 impl From<DetalhesTarefa> for RespostaTarefa {
@@ -129,6 +130,7 @@ impl From<DetalhesTarefa> for RespostaTarefa {
             r#type: tarefa.tipo,
             is_required: tarefa.obrigatoria,
             status: tarefa.status,
+            origin: tarefa.origem,
         }
     }
 }
