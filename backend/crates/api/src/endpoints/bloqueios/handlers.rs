@@ -1,15 +1,19 @@
-use application::compartilhado::ErroAplicacao;
+use application::compartilhado::{ErroAplicacao, RequisicaoIdempotente};
 use axum::Json;
-use axum::extract::rejection::{PathRejection, QueryRejection};
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
+use axum::http::{Method, StatusCode};
 use domain::bloqueios::{BloqueioId, StatusBloqueio};
 use uuid::Uuid;
 
-use super::requisicoes::FiltroBloqueios;
+use super::requisicoes::{FiltroBloqueios, RequisicaoAdicionarSugestao};
 use super::respostas::{RespostaBloqueio, RespostaResumo};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
+use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
+use crate::endpoints::roadmaps::respostas::RespostaTarefa;
 use crate::erros::ErroApi;
 use crate::estado_app::EstadoApp;
+use crate::extratores::idempotencia::ChaveDaRequisicao;
 use crate::extratores::paginacao::Paginacao;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
@@ -47,6 +51,31 @@ pub async fn resolver(
     let bloqueio = estado.bloqueios.resolver.executar(usuario.id, id).await?;
 
     Ok(Json(bloqueio.into()))
+}
+
+pub async fn adicionar_tarefa(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    ChaveDaRequisicao(chave): ChaveDaRequisicao,
+    id: Result<Path<Uuid>, PathRejection>,
+    corpo: Result<Json<RequisicaoAdicionarSugestao>, JsonRejection>,
+) -> Result<(StatusCode, Json<RespostaTarefa>), ErroApi> {
+    let id = ler_id(id)?;
+    let Json(requisicao) = corpo?;
+    let idempotente = RequisicaoIdempotente {
+        usuario_id: usuario.id,
+        chave,
+        metodo: Method::POST.to_string(),
+        caminho: format!("/blockers/{}/tasks", id.para_uuid()),
+        hash_do_corpo: hash_do_corpo(&requisicao)?,
+    };
+    let tarefa = estado
+        .bloqueios
+        .adicionar_sugestao
+        .executar(idempotente, id, &requisicao.suggestion)
+        .await?;
+
+    Ok((StatusCode::CREATED, Json(tarefa.into())))
 }
 
 fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<BloqueioId, ErroApi> {
