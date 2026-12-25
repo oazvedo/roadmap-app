@@ -1,4 +1,4 @@
-use application::compartilhado::ErroAplicacao;
+use application::compartilhado::{ErroAnalise, ErroAplicacao};
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
@@ -89,6 +89,7 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         ErroAplicacao::TesteChaveFalhou(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
         ErroAplicacao::FalhaIa(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
         ErroAplicacao::GeracaoFalhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
+        ErroAplicacao::Analise(erro) => descrever_analise(erro),
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
         ErroAplicacao::NotaNaoEncontrada => (StatusCode::NOT_FOUND, "note_not_found"),
@@ -121,6 +122,14 @@ fn descrever_inesperado(detalhe: &str) -> (StatusCode, &'static str, String) {
         "internal_error",
         "Algo deu errado. Tente de novo.".to_string(),
     )
+}
+
+fn descrever_analise(erro: ErroAnalise) -> (StatusCode, &'static str) {
+    match erro {
+        ErroAnalise::SemCondicoes(motivo) => (StatusCode::UNPROCESSABLE_ENTITY, motivo.codigo()),
+        ErroAnalise::EmAndamento => (StatusCode::CONFLICT, "analysis_in_progress"),
+        ErroAnalise::Falhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
+    }
 }
 
 fn descrever_trilha(erro: ErroTrilha) -> (StatusCode, &'static str) {

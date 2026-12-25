@@ -3,6 +3,7 @@ use application::roadmaps::portas::RepositorioRoadmaps;
 use async_trait::async_trait;
 use domain::compartilhado::{ChaveIdempotencia, UsuarioId};
 use domain::roadmaps::{Fase, Roadmap, Skill, StatusFase, Tarefa};
+use serde_json::{Value, json};
 use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
@@ -190,13 +191,22 @@ pub(super) async fn concluir_chave(
     id_criado: Uuid,
     chave: ChaveIdempotencia,
 ) -> Result<(), ErroRepositorio> {
+    concluir_chave_com(transacao, usuario_id, json!({ "id": id_criado }), chave).await
+}
+
+pub(super) async fn concluir_chave_com(
+    transacao: &mut Transacao<'_>,
+    usuario_id: UsuarioId,
+    resposta: Value,
+    chave: ChaveIdempotencia,
+) -> Result<(), ErroRepositorio> {
     let resultado = sqlx::query!(
         "UPDATE idempotency_keys
-         SET status = 'completed', response_status = 201, response_body = jsonb_build_object('id', $3::uuid)
+         SET status = 'completed', response_status = 201, response_body = $3
          WHERE user_id = $1 AND key = $2 AND status = 'processing'",
         usuario_id.para_uuid(),
         chave.para_uuid(),
-        id_criado,
+        resposta,
     )
     .execute(&mut **transacao)
     .await

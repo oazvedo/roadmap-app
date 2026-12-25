@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH fase AS (\n                SELECT p.id, p.status FROM roadmaps r\n                JOIN phases p ON p.roadmap_id = r.id\n                WHERE r.user_id = $1 AND r.status = 'active' AND p.status <> 'completed'\n                ORDER BY p.order_index LIMIT 1\n             )\n             SELECT t.id, t.title, t.status,\n                CASE WHEN t.status = 'in_progress' THEN\n                    $2::date - GREATEST(\n                        (t.updated_at AT TIME ZONE 'UTC')::date,\n                        (SELECT max(n.note_date) FROM note_tasks nt\n                         JOIN notes n ON n.id = nt.note_id\n                         WHERE nt.task_id = t.id AND n.user_id = $1))\n                END AS dias_sem_avanco\n             FROM fase\n             JOIN tasks t ON t.phase_id = fase.id\n             WHERE fase.status IN ('accepted', 'in_progress') AND t.status IN ('todo', 'in_progress')\n             ORDER BY t.order_index",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tasks",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "dias_sem_avanco",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1349f75982a2915c3489be261dbb9ae7c58fcd8eefcfe5e4838f66a58df8a05b"
+}

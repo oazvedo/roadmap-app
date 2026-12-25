@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE idempotency_keys\n         SET status = 'completed', response_status = 201, response_body = $3\n         WHERE user_id = $1 AND key = $2 AND status = 'processing'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cebf6d5fa1fd68eba16919bc2023f58f01839f68c00b16102f60bb471889d347"
+}

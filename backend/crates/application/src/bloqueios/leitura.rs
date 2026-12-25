@@ -1,4 +1,5 @@
 use domain::bloqueios::MotivoSemAnalise;
+use serde_json::{Value, json};
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
@@ -81,4 +82,25 @@ pub struct NotaAnalisada {
     pub data: Date,
     pub conteudo: String,
     pub tarefas: Vec<Uuid>,
+}
+
+/// Quantos bloqueios a análise abriu e quantos abertos ela atualizou.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SaldoDaAnalise {
+    pub abertos: u64,
+    pub atualizados: u64,
+}
+
+impl SaldoDaAnalise {
+    /// O que fica guardado na chave de idempotência e é devolvido na repetição.
+    pub fn para_resposta(self) -> Value {
+        json!({ "opened": self.abertos, "updated": self.atualizados })
+    }
+
+    pub fn de_resposta(resposta: &Value) -> Option<Self> {
+        Some(Self {
+            abertos: resposta["opened"].as_u64()?,
+            atualizados: resposta["updated"].as_u64()?,
+        })
+    }
 }
