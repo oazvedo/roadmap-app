@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ARRAY(SELECT s.status::text FROM skills s WHERE s.phase_id = p.id) AS \"status!\"\n             FROM phases p\n             JOIN roadmaps r ON r.id = p.roadmap_id\n             WHERE p.id = $1 AND r.id = $2 AND r.user_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "95016a3741d9d74b966bca9ddcfef79035844dc7c41052c6813f3d419b08d8a5"
+}
