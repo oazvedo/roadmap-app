@@ -23,7 +23,7 @@ use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
 use application::roadmaps::{DependenciasGerador, GeracaoUnica, GeradorComTentativas};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
-use application::skills::casos_de_uso::{ListarSkills, ResumirSkills};
+use application::skills::casos_de_uso::{DesfazerStatusSkill, ListarSkills, MudarStatusSkill, ResumirSkills};
 use application::skills::portas::RepositorioSkills;
 use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
@@ -187,9 +187,13 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
 fn montar_estado_skills(pool: PgPool) -> EstadoSkills {
     let skills: Arc<dyn RepositorioSkills> = Arc::new(RepositorioSkillsPostgres::new(pool));
 
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+
     EstadoSkills {
         listar: Arc::new(ListarSkills::new(skills.clone())),
-        resumir: Arc::new(ResumirSkills::new(skills)),
+        resumir: Arc::new(ResumirSkills::new(skills.clone())),
+        mudar_status: Arc::new(MudarStatusSkill::new(skills.clone(), relogio.clone())),
+        desfazer_status: Arc::new(DesfazerStatusSkill::new(skills, relogio)),
     }
 }
 
