@@ -26,3 +26,8 @@ export type ResumoBloqueios = {
     currentPhaseTasks: number;
     unavailableReason: MotivoSemAnalise | null;
 };
+
+export type ResultadoAnalise = {
+    opened: number;
+    updated: number;
+};

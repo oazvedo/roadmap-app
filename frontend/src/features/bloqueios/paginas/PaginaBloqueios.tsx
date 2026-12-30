@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CabecalhoPagina } from "@/compartilhado/componentes/CabecalhoPagina";
 import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { EstadoErro } from "@/compartilhado/componentes/EstadoErro";
+import { AnalisarProgresso } from "../componentes/AnalisarProgresso";
 import { FiltroDeBloqueios } from "../componentes/FiltroDeBloqueios";
 import { ListaBloqueios } from "../componentes/ListaBloqueios";
 import { ResumoDosBloqueios } from "../componentes/ResumoDosBloqueios";
@@ -33,6 +34,7 @@ export function PaginaBloqueios() {
         return (
             <>
                 <ResumoDosBloqueios resumo={resumo} />
+                <AnalisarProgresso motivo={resumo.unavailableReason} />
                 {motivo && <SemAnalise motivo={motivo} resumo={resumo} />}
             </>
         );
