@@ -1,10 +1,14 @@
 #![allow(clippy::unwrap_used)]
 
-use application::compartilhado::RequisicaoPagina;
+use std::sync::Arc;
+
+use application::compartilhado::{ErroAplicacao, Relogio, RequisicaoPagina};
+use application::skills::casos_de_uso::{DesfazerStatusSkill, MudarStatusSkill};
 use application::skills::portas::{FaseDoRoadmap, RepositorioSkills};
 use domain::compartilhado::UsuarioId;
-use domain::roadmaps::{FaseId, RoadmapId};
-use domain::skills::StatusSkill;
+use domain::roadmaps::{ErroTrilha, FaseId, RoadmapId, SkillId};
+use domain::skills::{OrigemStatusSkill, StatusSkill};
+use infra::relogio::RelogioSistema;
 use infra::repositorios::RepositorioSkillsPostgres;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -65,4 +69,51 @@ async fn rnf_09_so_a_dona_da_fase_le_as_skills(pool: PgPool) {
     assert_eq!(status, Some(vec![StatusSkill::Missing]));
     assert!(skills.listar(outra, fase, pagina).await.unwrap().is_none());
     assert_eq!(skills.status_da_fase(outra, fase).await.unwrap(), None);
+}
+
+async fn preparar(pool: &PgPool) -> (UsuarioId, SkillId, MudarStatusSkill, DesfazerStatusSkill) {
+    let (ana, fase) = criar_skill(pool).await;
+    sqlx::query("UPDATE phases SET status = 'accepted'")
+        .execute(pool)
+        .await
+        .unwrap();
+    let skills = Arc::new(RepositorioSkillsPostgres::new(pool.clone()));
+    let pagina = skills.listar(ana, fase, RequisicaoPagina::primeiro()).await;
+    let skill = SkillId::from(pagina.unwrap().unwrap().itens[0].id);
+    let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
+    let mudar = MudarStatusSkill::new(skills.clone(), relogio.clone());
+    (ana, skill, mudar, DesfazerStatusSkill::new(skills, relogio))
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn dois_pedidos_ao_mesmo_tempo_nao_perdem_o_estado_anterior(pool: PgPool) {
+    let (ana, skill, mudar, desfazer) = preparar(&pool).await;
+
+    let (primeiro, segundo) = tokio::join!(
+        mudar.executar(ana, skill, StatusSkill::InProgress),
+        mudar.executar(ana, skill, StatusSkill::Mastered),
+    );
+    primeiro.unwrap();
+    segundo.unwrap();
+    let desfeita = desfazer.executar(ana, skill).await.unwrap();
+
+    // Sem a trava, os dois leriam o padrão e o desfazer voltaria para ele.
+    assert_eq!(desfeita.historico.atual.origem, OrigemStatusSkill::User);
+    assert_eq!(desfeita.historico.anterior, None);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn so_a_dona_muda_o_status_e_o_roadmap_arquivado_recusa(pool: PgPool) {
+    let (ana, skill, mudar, desfazer) = preparar(&pool).await;
+    let outra = UsuarioId::from(Uuid::new_v4());
+
+    let de_outra = mudar.executar(outra, skill, StatusSkill::Mastered).await;
+    assert_eq!(de_outra.unwrap_err(), ErroAplicacao::SkillNaoEncontrada);
+    sqlx::query("UPDATE roadmaps SET status = 'archived'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let arquivada = desfazer.executar(ana, skill).await.unwrap_err();
+
+    assert_eq!(arquivada, ErroAplicacao::Trilha(ErroTrilha::RoadmapEncerrado));
 }

@@ -1,11 +1,12 @@
 use application::compartilhado::{ErroRepositorio, RequisicaoPagina, ResultadoPaginado};
 use application::skills::leitura::{SkillDaFase, TarefaLigada};
-use application::skills::portas::{FaseDoRoadmap, RepositorioSkills};
+use application::skills::portas::{FaseDoRoadmap, RepositorioSkills, SkillAberta};
 use async_trait::async_trait;
 use domain::compartilhado::UsuarioId;
-use domain::roadmaps::StatusTarefa;
-use domain::skills::{AvaliacaoSkill, OrigemStatusSkill, StatusSkill};
-use sqlx::PgPool;
+use domain::roadmaps::{FaseId, RoadmapId, SkillId, StatusFase, StatusRoadmap, StatusTarefa};
+use domain::skills::{AvaliacaoSkill, HistoricoDaSkill, OrigemStatusSkill, StatusSkill};
+use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::erro::converter_erro;
@@ -28,6 +29,9 @@ struct LinhaSkill {
     status: String,
     origem: String,
     sugestao: Option<String>,
+    status_anterior: Option<String>,
+    origem_anterior: Option<String>,
+    sugestao_anterior: Option<String>,
     ids_das_tarefas: Vec<Uuid>,
     status_das_tarefas: Vec<String>,
 }
@@ -58,7 +62,7 @@ impl RepositorioSkills for RepositorioSkillsPostgres {
             return Ok(None);
         };
 
-        let linhas = self.consultar(usuario_id, fase, pagina).await?;
+        let linhas = consultar(&self.pool, usuario_id, (fase, None), pagina).await?;
 
         let mut itens = Vec::new();
         for linha in linhas {
@@ -98,19 +102,112 @@ impl RepositorioSkills for RepositorioSkillsPostgres {
         }
         Ok(Some(status))
     }
-}
 
-impl RepositorioSkillsPostgres {
-    async fn consultar(
+    async fn abrir(
         &self,
         usuario_id: UsuarioId,
-        fase: FaseDoRoadmap,
-        pagina: RequisicaoPagina,
-    ) -> Result<Vec<LinhaSkill>, ErroRepositorio> {
-        sqlx::query_as!(
-            LinhaSkill,
-            r#"SELECT s.id, s.name AS nome, s.kind AS tipo, s.category AS categoria, s.status,
+        skill_id: SkillId,
+    ) -> Result<Option<Box<dyn SkillAberta>>, ErroRepositorio> {
+        let mut transacao = self.pool.begin().await.map_err(converter_erro)?;
+        let dona = sqlx::query!(
+            "SELECT p.id AS fase_id, p.status AS fase, r.id AS roadmap_id, r.status AS roadmap
+             FROM skills s
+             JOIN phases p ON p.id = s.phase_id
+             JOIN roadmaps r ON r.id = p.roadmap_id
+             WHERE s.id = $1 AND r.user_id = $2
+             FOR UPDATE OF s",
+            skill_id.para_uuid(),
+            usuario_id.para_uuid(),
+        )
+        .fetch_optional(&mut *transacao)
+        .await
+        .map_err(converter_erro)?;
+        let Some(dona) = dona else {
+            return Ok(None);
+        };
+        let Some(status_da_fase) = StatusFase::de_texto(&dona.fase) else {
+            return Err(valor_desconhecido(&dona.fase));
+        };
+        let Some(status_do_roadmap) = StatusRoadmap::de_texto(&dona.roadmap) else {
+            return Err(valor_desconhecido(&dona.roadmap));
+        };
+
+        let fase = FaseDoRoadmap {
+            roadmap_id: RoadmapId::from(dona.roadmap_id),
+            fase_id: FaseId::from(dona.fase_id),
+        };
+        let filtro = (fase, Some(skill_id));
+        let pagina = RequisicaoPagina::primeiro();
+        let mut linhas = consultar(&mut *transacao, usuario_id, filtro, pagina).await?;
+        let Some(linha) = linhas.pop() else {
+            return Ok(None);
+        };
+
+        Ok(Some(Box::new(SkillAbertaPostgres {
+            transacao,
+            situacao: (status_da_fase, status_do_roadmap),
+            skill: para_skill(linha)?,
+        })))
+    }
+}
+
+struct SkillAbertaPostgres {
+    transacao: Transaction<'static, Postgres>,
+    situacao: (StatusFase, StatusRoadmap),
+    skill: SkillDaFase,
+}
+
+#[async_trait]
+impl SkillAberta for SkillAbertaPostgres {
+    fn situacao(&self) -> (StatusFase, StatusRoadmap) {
+        self.situacao
+    }
+
+    fn skill(&self) -> SkillDaFase {
+        self.skill.clone()
+    }
+
+    async fn salvar(
+        mut self: Box<Self>,
+        historico: HistoricoDaSkill,
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroRepositorio> {
+        let HistoricoDaSkill { atual, anterior } = historico;
+        sqlx::query!(
+            "UPDATE skills SET status = $2, status_source = $3, ai_suggested_status = $4,
+                previous_status = $5, previous_status_source = $6, previous_suggested_status = $7,
+                updated_at = $8
+             WHERE id = $1",
+            self.skill.id,
+            atual.status.como_texto(),
+            atual.origem.como_texto(),
+            atual.sugestao_da_ia.map(StatusSkill::como_texto),
+            anterior.map(|avaliacao| avaliacao.status.como_texto()),
+            anterior.map(|avaliacao| avaliacao.origem.como_texto()),
+            anterior
+                .and_then(|avaliacao| avaliacao.sugestao_da_ia)
+                .map(StatusSkill::como_texto),
+            agora,
+        )
+        .execute(&mut *self.transacao)
+        .await
+        .map_err(converter_erro)?;
+        self.transacao.commit().await.map_err(converter_erro)
+    }
+}
+
+async fn consultar<'e>(
+    executor: impl PgExecutor<'e>,
+    usuario_id: UsuarioId,
+    (fase, skill_id): (FaseDoRoadmap, Option<SkillId>),
+    pagina: RequisicaoPagina,
+) -> Result<Vec<LinhaSkill>, ErroRepositorio> {
+    sqlx::query_as!(
+        LinhaSkill,
+        r#"SELECT s.id, s.name AS nome, s.kind AS tipo, s.category AS categoria, s.status,
                 s.status_source AS origem, s.ai_suggested_status AS sugestao,
+                s.previous_status AS status_anterior, s.previous_status_source AS origem_anterior,
+                s.previous_suggested_status AS sugestao_anterior,
                 ARRAY(
                     SELECT t.id FROM skill_tasks st JOIN tasks t ON t.id = st.task_id
                     WHERE st.skill_id = s.id ORDER BY t.order_index, t.id
@@ -123,18 +220,19 @@ impl RepositorioSkillsPostgres {
              JOIN phases p ON p.id = s.phase_id
              JOIN roadmaps r ON r.id = p.roadmap_id
              WHERE p.id = $1 AND r.id = $2 AND r.user_id = $3
+                AND ($4::uuid IS NULL OR s.id = $4)
              ORDER BY s.kind, lower(s.name), s.id
-             LIMIT $4 OFFSET $5"#,
-            fase.fase_id.para_uuid(),
-            fase.roadmap_id.para_uuid(),
-            usuario_id.para_uuid(),
-            i64::from(pagina.tamanho()),
-            pagina.deslocamento(),
-        )
-        .fetch_all(&self.pool)
-        .await
-        .map_err(converter_erro)
-    }
+             LIMIT $5 OFFSET $6"#,
+        fase.fase_id.para_uuid(),
+        fase.roadmap_id.para_uuid(),
+        usuario_id.para_uuid(),
+        skill_id.map(SkillId::para_uuid),
+        i64::from(pagina.tamanho()),
+        pagina.deslocamento(),
+    )
+    .fetch_all(executor)
+    .await
+    .map_err(converter_erro)
 }
 
 fn para_skill(linha: LinhaSkill) -> Result<SkillDaFase, ErroRepositorio> {
@@ -145,12 +243,21 @@ fn para_skill(linha: LinhaSkill) -> Result<SkillDaFase, ErroRepositorio> {
         };
         tarefas.push(TarefaLigada { id, status });
     }
+    let atual = ler_avaliacao(&linha.status, &linha.origem, linha.sugestao.as_deref())?;
+    let anterior = match (linha.status_anterior, linha.origem_anterior) {
+        (Some(status), Some(origem)) => Some(ler_avaliacao(
+            &status,
+            &origem,
+            linha.sugestao_anterior.as_deref(),
+        )?),
+        _ => None,
+    };
     Ok(SkillDaFase {
         id: linha.id,
         nome: linha.nome,
         tipo: linha.tipo,
         categoria: linha.categoria,
-        avaliacao: ler_avaliacao(&linha.status, &linha.origem, linha.sugestao.as_deref())?,
+        historico: HistoricoDaSkill { atual, anterior },
         tarefas,
     })
 }

@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS fase_id, p.status AS fase, r.id AS roadmap_id, r.status AS roadmap\n             FROM skills s\n             JOIN phases p ON p.id = s.phase_id\n             JOIN roadmaps r ON r.id = p.roadmap_id\n             WHERE s.id = $1 AND r.user_id = $2\n             FOR UPDATE OF s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fase_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "fase",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "phases",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "roadmap_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "roadmap",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roadmaps",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "263f263f5fa218bc89ef1212c1b7770c39d266a71535ffa709545ec47593ef8f"
+}

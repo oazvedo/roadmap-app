@@ -1,5 +1,5 @@
 use domain::roadmaps::StatusTarefa;
-use domain::skills::{AvaliacaoSkill, progresso_da_skill};
+use domain::skills::{HistoricoDaSkill, progresso_da_skill};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -8,7 +8,7 @@ pub struct SkillDaFase {
     pub nome: String,
     pub tipo: String,
     pub categoria: Option<String>,
-    pub avaliacao: AvaliacaoSkill,
+    pub historico: HistoricoDaSkill,
     pub tarefas: Vec<TarefaLigada>,
 }
 
@@ -24,6 +24,6 @@ impl SkillDaFase {
         for tarefa in &self.tarefas {
             status.push(tarefa.status);
         }
-        progresso_da_skill(self.avaliacao.status, &status)
+        progresso_da_skill(self.historico.atual.status, &status)
     }
 }

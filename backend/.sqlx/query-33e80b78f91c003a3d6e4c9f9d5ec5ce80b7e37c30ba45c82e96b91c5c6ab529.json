@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE skills SET status = $2, status_source = $3, ai_suggested_status = $4,\n                previous_status = $5, previous_status_source = $6, previous_suggested_status = $7,\n                updated_at = $8\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "33e80b78f91c003a3d6e4c9f9d5ec5ce80b7e37c30ba45c82e96b91c5c6ab529"
+}

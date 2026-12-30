@@ -26,6 +26,8 @@ pub enum ErroAplicacao {
     Nota(#[from] ErroNota),
     #[error("Nota não encontrada.")]
     NotaNaoEncontrada,
+    #[error("Skill não encontrada.")]
+    SkillNaoEncontrada,
     #[error("Bloqueio não encontrado.")]
     BloqueioNaoEncontrado,
     #[error("Essa sugestão não está mais neste bloqueio.")]
