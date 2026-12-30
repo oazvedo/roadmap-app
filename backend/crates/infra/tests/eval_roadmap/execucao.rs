@@ -33,7 +33,7 @@ pub struct Avaliado {
 }
 
 /// Faz o papel do banco para uma pessoa só; a chave fica em memória.
-struct Ambiente {
+pub struct Ambiente {
     config: ConfigLlm,
     chave: String,
     usos: Mutex<Vec<UsoLlm>>,
@@ -108,7 +108,7 @@ impl Pausa for Ambiente {
     }
 }
 
-fn montar_gerador(ambiente: &Arc<Ambiente>, padrao: ModeloPadrao) -> Arc<GeradorComTentativas> {
+pub fn montar_gerador(ambiente: &Arc<Ambiente>, padrao: ModeloPadrao) -> Arc<GeradorComTentativas> {
     Arc::new(GeradorComTentativas::new(DependenciasGerador {
         chaves: Arc::new(ObterChaveParaUso::new(ambiente.clone(), ambiente.clone())),
         configs: ambiente.clone(),
@@ -169,6 +169,27 @@ async fn gerar(
     })
 }
 
+pub fn montar_ambiente(chave: &str, provedor: ProvedorLlm) -> Arc<Ambiente> {
+    let chave_api = ChaveApi::new(chave).unwrap();
+    let entrada = EntradaConfigLlm {
+        usuario_id: UsuarioId::new(),
+        provedor,
+        modelo: None,
+        url_base: None,
+    };
+    Arc::new(Ambiente {
+        config: ConfigLlm::nova(entrada, &chave_api, OffsetDateTime::now_utc()).unwrap(),
+        chave: chave.to_string(),
+        usos: Mutex::default(),
+    })
+}
+
+impl Ambiente {
+    pub fn usuario_id(&self) -> UsuarioId {
+        self.config.usuario_id()
+    }
+}
+
 pub async fn executar_caso(
     caso: Caso,
     chave: &str,
@@ -176,19 +197,7 @@ pub async fn executar_caso(
     padrao: ModeloPadrao,
 ) -> Resultado {
     let chave_api = ChaveApi::new(chave).unwrap();
-    let usuario_id = UsuarioId::new();
-    let agora = OffsetDateTime::now_utc();
-    let entrada = EntradaConfigLlm {
-        usuario_id,
-        provedor,
-        modelo: None,
-        url_base: None,
-    };
-    let ambiente = Arc::new(Ambiente {
-        config: ConfigLlm::nova(entrada, &chave_api, agora).unwrap(),
-        chave: chave.to_string(),
-        usos: Mutex::default(),
-    });
+    let ambiente = montar_ambiente(chave, provedor);
     let gerador = montar_gerador(&ambiente, padrao);
 
     let inicio = Instant::now();
