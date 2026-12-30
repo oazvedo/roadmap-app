@@ -1,6 +1,6 @@
 # Skills de terceiros
 
-Skills de agente copiadas de repositórios públicos, revisadas antes de entrar aqui: só texto (markdown), sem scripts, sem acesso à rede e sem instruções para mudar configurações do agente. Atualizar uma skill é uma cópia nova, revisada de novo, num PR `chore:`.
+Skills de agente copiadas de repositórios públicos, revisadas antes de entrar aqui: sem acesso à rede ao serem carregadas e sem instruções para mudar configurações do agente. A regra é só texto (markdown); as exceções, com scripts locais lidos antes de entrar, são `ui-ux-pro-max`, `ui-ux-master` e `scrolltide-ai-studio`, instaladas a pedido do André. Atualizar uma skill é uma cópia nova, revisada de novo, num PR `chore:`.
 
 ## Regra de precedência
 
@@ -17,6 +17,9 @@ As skills são guias gerais. **A spec do projeto prevalece** quando houver confl
 | `supabase-postgres-best-practices` tem regras de RLS e notas do Supabase | Isolamento por usuário na aplicação (ADR-0004); ignore `security-rls-*` |
 | `postgres-database-migration` sugere "fork" do banco (recurso da Timescale) | Testar a migration num banco de teste local |
 | `animate` sugere a biblioteca Motion para molas e gestos | CSS ou `element.animate()`; dependência nova só com justificativa no PR |
+| `ui-ux-pro-max` sugere estilos, paletas e fontes por tipo de produto; `ui-ux-master` pede uma fonte e um fundo diferentes por rascunho; `scrolltide-ai-studio` traz cores e fontes próprias | Tokens, fontes e componentes do [11 — Identidade Visual](../../docs/11-VISUAL-IDENTITY.md) |
+| `ui-ux-master` pede três rascunhos e ajudantes que julgam a tela | Vale para telas novas e redesenhos; agentes extras só se o André pedir |
+| `scrolltide-ai-studio` é feita para sites que contam uma história com a rolagem, e sugere Lenis | Usar na página pública. No app, só ideias pontuais, como a linha que se desenha; dependência nova só com justificativa no PR |
 | `animate` e `review-animations` citam skills do mesmo pacote que não trouxemos (`choreograph`, `pick-ui-library`, `improve-animations`) | Ignore a referência; componentes vêm do Untitled UI ([08](../../docs/08-FRONTEND-ARCHITECTURE.md)) |
 
 ## Origem
@@ -29,6 +32,9 @@ As skills são guias gerais. **A spec do projeto prevalece** quando houver confl
 | `web-design-guidelines` | Revisão de interface e acessibilidade | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `18e8440` | MIT |
 | `animate` | Criar animações: se vale animar, propriedade, curva e duração | [emilkowalski/skills](https://github.com/emilkowalski/skills) `82d613b`, `skills/animate` | MIT |
 | `review-animations` | Revisar animações prontas; só roda quando chamada pelo nome | [emilkowalski/skills](https://github.com/emilkowalski/skills) `82d613b`, `skills/review-animations` | MIT |
+| `ui-ux-pro-max` | Regras de UX, com busca por assunto (celular, toque, formulários, gráficos) | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) `c5bf3c9`, `.claude/skills/ui-ux-pro-max` | MIT |
+| `ui-ux-master` | Processo de desenho: três primeiras telas, escolher, usar e conferir | [vibecodooor/ui-ux-master](https://github.com/vibecodooor/ui-ux-master) `a626d85`, `ui-ux-master` | MIT |
+| `scrolltide-ai-studio` | Páginas guiadas pela rolagem | [scrolltide/ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) `c8c10b2`, `skills/scrolltide-ai-studio` | MIT (sem a `library/`, que tem licença própria) |
 | `tanstack-query` | Regras do TanStack Query v5 | [pproenca/dot-skills](https://github.com/pproenca/dot-skills) `cf93c57`, `skills/.curated/tanstack-query` | MIT |
 | `rust-best-practices` | Rust idiomático, clippy e erros | [apollographql/skills](https://github.com/apollographql/skills) `7bb6475` | MIT |
 | `rust-write-tests` | Testes em Rust guiados por invariantes | [pproenca/dot-skills](https://github.com/pproenca/dot-skills) `cf93c57`, `skills/.curated/rust-write-tests` | MIT |
@@ -39,7 +45,13 @@ As skills são guias gerais. **A spec do projeto prevalece** quando houver confl
 
 Cada pasta traz o arquivo `LICENSE` da origem.
 
-**Alterações feitas nas cópias:** removida a linha `allowed-tools` do `SKILL.md` de `rust-best-practices` e de `security-review`, para que as skills não liberem comandos sem confirmação. Nada mais foi alterado.
+**Alterações feitas nas cópias:** removida a linha `allowed-tools` do `SKILL.md` de `rust-best-practices` e de `security-review`, para que as skills não liberem comandos sem confirmação. Nas três skills de UI com scripts:
+
+- `ui-ux-pro-max`: sem os testes, o validador de dados e dois arquivos que só ele usa.
+- `ui-ux-master`: sem as fontes, `face.py` e `studio.py` (este precisa do Blender). `look.py`, `audit.py` e `fold.py` pedem Python com Playwright e Pillow.
+- `scrolltide-ai-studio`: sem a pasta `library/`, cuja licença proíbe redistribuir, e sem a seção que mandava o agente divulgar os planos pagos do Scrolltide.
+
+Nada mais foi alterado.
 
 Do pacote `emilkowalski/skills` vieram só as duas skills de animação; o resto ficou de fora.
 
