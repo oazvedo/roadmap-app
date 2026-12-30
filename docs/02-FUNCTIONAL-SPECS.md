@@ -363,6 +363,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - **Antes do aceite:** a próxima fase a aceitar mostra também o mapa e as suas tarefas, com as opcionais identificadas. As ações de aceitar, editar, pedir outra versão e rejeitar ficam entre o mapa e as colunas.
 - **Fase atual:** a primeira fase aceita que ainda não foi concluída.
 - **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com as notas vinculadas (RF-05). A descrição aparece junto; nas tarefas antigas, que não têm descrição, só as notas.
+- **No celular:** o mapa ocupa a tela, e a tarefa abre em tela própria, com as outras tarefas do tópico no topo. Não há colunas: o passo aparece no ícone e no texto. Na tarefa de uma fase aceita, a pessoa escreve uma nota já vinculada a ela, sem ir ao diário ([11 §7.3](./11-VISUAL-IDENTITY.md#73-mapa-do-roadmap)).
 - **Fim da fase:** "Concluir fase" aparece quando não resta tarefa obrigatória em aberto. Tarefa opcional em aberto não impede. Concluir não pode ser desfeito. Depois, a tela oferece gerar o texto do portfólio (RF-10) e ir para a próxima fase, para revisar ou começar.
 
 **Prazo da fase**
@@ -391,7 +392,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - CA-04.10: Ajustar as datas muda o fim da fase atual e das seguintes, sem alterar tarefas e sem chamada ao LLM; "Desfazer" devolve as datas anteriores.
 - CA-04.11: Tarefa vinda de um conselho entra na fase atual como opcional, e repetir a ação não cria outra.
 - CA-04.12: Com 15 tarefas na fase ou sem fase atual, não é possível adicionar uma sugestão, nem pela API.
-- CA-04.13: A tela abre na fase atual, no tópico da tarefa atual, com a frase do tópico e as três colunas.
+- CA-04.13: A tela abre na fase atual, no tópico da tarefa atual, com a frase do tópico e as três colunas; no celular, sem as colunas.
 - CA-04.14: Escolher um ponto do mapa abre o tópico e a tarefa dele, com o mouse, o toque e o teclado.
 - CA-04.15: Marcar uma tarefa avança o mapa e atualiza a contagem do tópico, sem recarregar a tela.
 - CA-04.16: Fase criada antes desta regra abre sem erro, com as tarefas em "Outras tarefas" e os tópicos listados.
@@ -911,6 +912,7 @@ Funcionalidade: RF-11 Exportação e exclusão de dados
 - **Volta depois de uma pausa:** com roadmap ativo e 7 dias ou mais sem escrever nota nem concluir tarefa, a fase atual mostra "Você parou aqui", com a data da última atividade, a tarefa ligada à última nota e um trecho dela. Se a nota não tiver tarefa em aberto, ou se não houver nota, mostra a primeira tarefa em aberto da fase.
 - **Prazo vencido:** quando o prazo da fase atual passa (RF-04), o painel mostra "O prazo da fase N passou em dd/mm", quantas tarefas faltam, "Ajustar as datas" e "Manter as datas". Manter tira o aviso daquela fase até o prazo mudar.
 - **Prazo sugerido:** o ajuste já vem com as semanas que as tarefas em aberto pedem no ritmo da pessoa, que é o número de tarefas concluídas na fase por semana, do começo dela até a última atividade. O valor é arredondado para cima, entre 1 e 52. Sem tarefa concluída, a sugestão é a duração estimada da fase.
+- **No celular:** "Esta semana" vira a tarefa de agora e as duas próximas, em "Depois". Das notas recentes, aparece só a última.
 - O texto da volta não cobra nem fala em atraso da pessoa.
 - **Cartões:** cada um leva à sua tela. Sem dados, o cartão continua visível e diz isso: "Nenhum bloqueio aberto", "Nenhuma skill dominada ainda", "Nenhuma entrevista feita".
 - **Falha ao carregar:** mostra uma mensagem de erro com "Tentar novamente"; o menu continua utilizável.

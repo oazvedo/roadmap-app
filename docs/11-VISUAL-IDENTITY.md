@@ -32,10 +32,15 @@ Cores de apoio:
 |---|---|---|
 | Ação, mouse em cima | `#1B3F90` | Botão principal |
 | Destaque, mouse em cima | `#BFDDFF` | Botão sobre a Noite |
+| Azul-gelo | `#EEF5FF` | No celular: tópico atual, balão e aviso |
+| Apoio no celular | `#41506F` | Descrições e datas sobre branco e azul claro |
+| Contorno no celular | `#7089BB` | Borda de campo, borda tracejada e pontilhado |
 | Botão secundário | `#E2E6EE` (mouse em cima: `#D3D9E5`) | Botão secundário, trilho do seletor |
 | Texto na faixa | `#C0CAE0` | Texto de apoio sobre a Noite |
 | Pontilhado na faixa | `#7E8FB8` | Fases propostas sobre a Noite |
 | Trilha de progresso | `#CBD2E0` | Tarefas e skills por fazer |
+
+No celular, o branco predomina e o azul fica nos detalhes. As trocas estão no [§7.8](#78-visual-no-celular).
 
 Regras:
 - No máximo **um** botão principal por área da tela.
@@ -57,6 +62,11 @@ Regras:
 | `#B3261E` sobre `#FFFFFF` / `#EFF1F5` / `#E2E6EE` | 6,5:1 / 5,8:1 / 5,2:1 | 4,5:1 |
 | `#7A8295` sobre `#FFFFFF` / `#EFF1F5` (contorno) | 3,8:1 / 3,4:1 | 3:1 |
 | `#7E8FB8` sobre `#14213F` (pontilhado) | 4,9:1 | 3:1 |
+| `#14213F` sobre `#FFFFFF` / `#EEF5FF` / `#E1EFFF` (celular) | 15,9:1 / 14,5:1 / 13,6:1 | 4,5:1 |
+| `#41506F` sobre `#FFFFFF` / `#EEF5FF` / `#E1EFFF` (celular) | 8,1:1 / 7,4:1 / 6,9:1 | 4,5:1 |
+| `#535B6E` sobre `#EEF5FF` / `#E1EFFF` (celular) | 6,2:1 / 5,8:1 | 4,5:1 |
+| `#2450B2` sobre `#EEF5FF` (celular) | 6,7:1 | 4,5:1 |
+| `#7089BB` sobre `#FFFFFF` / `#EEF5FF` / `#E1EFFF` (contorno no celular) | 3,5:1 / 3,2:1 / 3,0:1 | 3:1 |
 
 Cor nova ou par novo só entra com o contraste medido nesta tabela.
 
@@ -193,11 +203,19 @@ O ícone diz o passo: livro para Entender, lápis para Praticar e balão para Mo
 
 **Ações.** Aceitar, editar, pedir outra versão, rejeitar e concluir ficam num bloco Céu claro entre o mapa e o cartão. Só a fase atual tem o prazo, com "Ajustar datas" ao lado, no resumo. Depois de concluir, o foco vai para "Gerar o texto".
 
-**Celular.** A fase é escolhida no `<select>` padrão. Os círculos têm 48 px, e o mapa rola na horizontal até o tópico escolhido, sem fazer a página rolar para o lado. As colunas ficam empilhadas. Com movimento reduzido, o mapa vai direto ao tópico, sem animação.
+**Celular.** O mapa ocupa a tela, e a tarefa abre em tela própria. As colunas dão lugar aos ícones do caminho:
 
-Referência: telas 5.2, 5.4 e 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.3, 3.7 e 3.8 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+- **Topo:** o nome da fase abre uma folha com todas as fases e o estado de cada uma. Ao lado ficam o sino, a lixeira e as opções. Abaixo, "Fase 2 de 5", o progresso, o prazo e a legenda dos três passos.
+- **Caminho:** sobe do primeiro tópico, embaixo, ao último, em cima, e troca de lado a cada tarefa. A linha é cheia e Azul-tinta no que foi feito e pontilhada no que vem. Abre com a tarefa atual no meio da tela.
+- **Pontos:** 48 px. Feita: fundo Azul-tinta, ícone branco. A fazer: branco com borda tracejada. Dispensada: a palavra "Dispensada" abaixo do título, e a linha passa cheia por ela. Atual: 64 px, borda Azul-tinta e anel Céu, com o passo, o título e "Continuar" ao lado.
+- **Tópicos:** o nome e a contagem ficam no lado livre do caminho. A frase aparece no tópico atual e nas fases propostas. O tópico atual tem fundo Azul-gelo.
+- **Fim da fase:** no alto do caminho ficam a próxima fase, o objetivo e as skills. Em fase proposta, o objetivo e as skills ficam embaixo, onde a tela abre, e "Mais opções" e "Aceitar fase" ficam presos acima da barra.
+- **Tarefa:** no topo, o caminho do tópico, para trocar de tarefa. Depois, o passo, o título, a descrição, o campo "Onde você travou?", as notas e "Dispensar tarefa". "Concluir", "Reabrir" ou, na dispensada, "Voltar para a lista" fica preso acima da barra. Em fase proposta, só leitura.
+- **Ao concluir:** a tela volta ao caminho, e o trecho novo é desenhado em 900 ms. Com movimento reduzido, aparece pronto.
 
-**Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um ícone de lixeira vermelho, em `#FF6B60` e sem fundo, com área de toque de 46 px e o nome "Excluir roadmap". Esse tom é só para a faixa Noite, onde o Alerta não tem contraste suficiente (2,4:1, contra 5,7:1). Com o mouse em cima, ganha um fundo claro translúcido. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.12 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+Referência: telas 5.2, 5.4 e 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.3 (Roadmap e Tarefa aberta), 3.7 e 3.8 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
+
+**Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um ícone de lixeira vermelho, em `#FF6B60` e sem fundo, com área de toque de 46 px e o nome "Excluir roadmap". Esse tom é só para a faixa Noite, onde o Alerta não tem contraste suficiente (2,4:1, contra 5,7:1). Com o mouse em cima, ganha um fundo claro translúcido. No celular, que não tem a faixa, a lixeira fica no topo do Roadmap, em Alerta. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.12 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
 
 ### 7.4 Conversa de roadmap (RF-03)
 
@@ -229,7 +247,7 @@ No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-
 - **Bloqueios (RF-06):** cada bloqueio tem topo Céu na severidade alta e `#E2E6EE` nas outras, com a severidade por escrito; dentro, os trechos das notas com data e o que fazer agora.
 - **Entrevistas (RF-09):** a pergunta ocupa a faixa Noite, com um ponto por pergunta; a resposta e o feedback vêm abaixo. O resultado abre com a nota e a recomendação.
 - **Portfólio (RF-10):** o texto editável é o principal; ao lado, os ajustes e as contagens de onde ele veio.
-- **Configurações (RF-13):** Perfil, Chave de IA e Conta e dados têm o título "Configurações" e, logo abaixo, as três abas num trilho `#E2E6EE`, com a aba atual em cápsula branca. A frase da seção vem depois das abas. No celular, o trilho ocupa a largura toda e quebra em duas linhas quando o texto não cabe.
+- **Configurações (RF-13):** Perfil, Chave de IA e Conta e dados têm o título "Configurações" e, logo abaixo, as três abas num trilho `#E2E6EE`, com a aba atual em cápsula branca. A frase da seção vem depois das abas. No celular, as abas ocupam a largura toda, sem trilho, e a atual tem um traço Azul-tinta embaixo.
 - **Conta e dados (RF-11):** cartões numa coluna de até 860 px. Excluir pede o e-mail digitado antes do botão em Alerta.
 - **Perfil (RF-18):** a faixa Noite traz as iniciais num círculo Céu, o nome, "Dev Pleno, a caminho de Tech Lead" e a linha do roadmap. Abaixo, "Sobre você" e "Seu momento hoje", com um só "Salvar perfil"; "Descartar mudanças" aparece quando algo mudou. Cada item da stack é uma cápsula Céu claro com botão para tirar. Referência: telas 8.4 e 4.10 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
 
@@ -237,10 +255,35 @@ No celular, os cartões dão lugar ao dropdown do [§7.7](#77-acessibilidade-no-
 
 > Referência visual: [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X). Vale abaixo de 960 px.
 
-- **Um só dropdown:** toda escolha de lista usa o mesmo componente: provedor, modelo, tipo, nível, fase e número de perguntas da entrevista, formato e tom do portfólio e status da skill. Por ser nativo, ele abre a lista do próprio aparelho e já funciona com leitor de tela.
+- **Um só dropdown:** toda escolha de lista usa o mesmo componente, menos a fase do Roadmap no celular ([§7.3](#73-mapa-do-roadmap)): provedor, modelo, tipo, nível, fase e número de perguntas da entrevista, formato e tom do portfólio e status da skill. Por ser nativo, ele abre a lista do próprio aparelho e já funciona com leitor de tela.
 - **Texto ampliado:** tamanhos de letra em `rem`, para acompanhar o tamanho escolhido no aparelho. Em 200%, nenhuma tela perde conteúdo nem rola para o lado. O zoom do navegador nunca é bloqueado.
 - **Toque:** botões, links, campos e itens de menu têm área de pelo menos 44 × 44 px.
 - **Barra inferior:** a aba atual muda de cor e de forma, com fundo Azul-tinta e ícone branco, além de `aria-current="page"`.
+- **Caminho do roadmap no celular:** é uma lista na ordem de estudo, do primeiro tópico ao último, mesmo com o desenho subindo. Cada ponto é um botão com o passo, o estado e o título no nome acessível.
+- **Folhas e tela da tarefa:** ao abrir, o foco vai para o título; ao fechar, volta a quem abriu. Esc fecha.
+
+### 7.8 Visual no celular
+
+> Referência visual: [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X). Vale abaixo de 960 px, nas telas internas.
+
+O branco é a cor predominante, e o azul marca o que importa: caminho feito, ícones concluídos, botões e aba atual. O texto usa a Noite (`#14213F`), e o de apoio, Grafite ou `#41506F`.
+
+| No computador | No celular |
+|---|---|
+| Fundo Chão | Branco |
+| Faixa Noite | Branca, com texto Noite |
+| Cartão com cantos de 26 px | Bloco de borda a borda, separado por uma linha de 1 px em `#D5DEEE` |
+| Contorno `#7A8295` | `#7089BB` |
+| Botão secundário `#E2E6EE` | Branco, com contorno Azul-tinta de 2 px |
+| Bloco Céu | Céu claro |
+| Balão e aviso em Chão | Azul-gelo (`#EEF5FF`) |
+
+- **Tamanhos:** título de tela 1,125 rem; título principal 1,625 rem; título de bloco 1,125 a 1,1875 rem; texto 1 rem; apoio 0,875 rem. Botões de 48 px e topo de 52 px.
+- **Estrutura:** topo, ação principal e barra inferior ficam parados, e só o conteúdo rola. A ação principal fica presa acima da barra quando a tela tem uma, menos no Painel, no Diário e no caminho, onde fica junto do conteúdo.
+- **Folhas:** opções e formulários curtos sobem da borda de baixo, com o movimento do menu "Mais" ([§11](#11-movimento-e-transições)).
+- **Painel (RF-12):** a fase inteira numa linha só, a tarefa de agora com "Continuar", as duas próximas em "Depois" e a última nota. O resto do painel vem abaixo.
+- **Diário (RF-05):** abre com "O que você fez hoje?", a data, as tarefas ligadas, recolhidas, e o campo. As notas anteriores ficam numa linha do tempo, cada uma com a sua tarefa.
+- **Toasts:** continuam em Noite.
 
 ## 8. Estados vazios
 
@@ -306,6 +349,8 @@ O movimento mostra de onde a coisa veio ou o que mudou. Quanto mais rara a açã
 | Conversa | A mensagem sobe 8 px; a resposta começa 180 ms depois | 380 ms |
 | Fase concluída | Sobe 12 px e vai de 98% a 100% | 650 ms |
 | Tarefa marcada ou fase aceita | Só a cor muda | 220 ms na tarefa, 360 ms no cartão da fase |
+| Tarefa no celular | A tela da tarefa entra pela direita, como num fluxo | 450 ms |
+| Tarefa concluída no celular | O trecho novo do caminho é desenhado, 250 ms depois de a tela voltar | 900 ms |
 
 Progresso da geração no [§7.4](#74-conversa-de-roadmap-rf-03), tour no [§9](#9-tour-guiado) e toasts no [§10](#10-notificações-e-toasts).
 
