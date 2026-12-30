@@ -9,12 +9,21 @@ use uuid::Uuid;
 use super::requisicoes::{RequisicaoGerarRoadmap, hash_do_corpo};
 use super::respostas::{RespostaResumoRoadmap, RespostaRoadmap};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::ChaveDaRequisicao;
 use crate::extratores::paginacao::Paginacao;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    post,
+    path = "/roadmaps",
+    tag = "roadmaps",
+    params(("Idempotency-Key" = Uuid, Header)),
+    request_body = RequisicaoGerarRoadmap,
+    responses((status = 201, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn gerar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -37,6 +46,14 @@ pub async fn gerar(
     Ok((StatusCode::CREATED, Json(roadmap.into())))
 }
 
+#[utoipa::path(
+    get,
+    path = "/roadmaps",
+    tag = "roadmaps",
+    params(("page" = Option<u32>, Query), ("pageSize" = Option<u32>, Query)),
+    responses((status = 200, body = RespostaPaginada<RespostaResumoRoadmap>), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn listar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -47,6 +64,14 @@ pub async fn listar(
     Ok(Json(RespostaPaginada::montar(resultado)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/roadmaps/{id}",
+    tag = "roadmaps",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn obter(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,

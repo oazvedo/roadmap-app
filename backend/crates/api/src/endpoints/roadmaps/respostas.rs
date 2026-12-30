@@ -3,9 +3,10 @@ use application::roadmaps::leitura::{
 };
 use serde::Serialize;
 use time::OffsetDateTime;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaResumoRoadmap {
     id: Uuid,
@@ -30,7 +31,7 @@ impl From<ResumoRoadmap> for RespostaResumoRoadmap {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaRoadmap {
     id: Uuid,
@@ -69,7 +70,7 @@ impl From<DetalhesRoadmap> for RespostaRoadmap {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct RespostaFase {
     id: Uuid,
@@ -111,7 +112,7 @@ impl From<DetalhesFase> for RespostaFase {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaTarefa {
     id: Uuid,
@@ -135,7 +136,7 @@ impl From<DetalhesTarefa> for RespostaTarefa {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct RespostaSkill {
     id: Uuid,
