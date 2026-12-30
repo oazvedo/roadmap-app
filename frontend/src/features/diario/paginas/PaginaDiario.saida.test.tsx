@@ -89,10 +89,10 @@ describe("aviso de nota não salva", () => {
         await sairPeloLink();
         await escolher("Salvar e sair");
         expect(await screen.findByText("A nota não foi salva")).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
         expect(screen.getByRole("textbox", { name: /^Sua nota/ })).toHaveValue("Travei no deploy");
         expect(screen.queryByRole("heading", { name: "Outra tela" })).not.toBeInTheDocument();
 
-        await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
         await sairPeloLink();
         await escolher("Salvar e sair");
         expect(await screen.findByRole("heading", { name: "Outra tela" })).toBeInTheDocument();
