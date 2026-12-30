@@ -223,7 +223,16 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 **Regras**
 - O roadmap é criado com status `draft`; as fases nascem com status `proposed`.
 - Saída do LLM em JSON validado contra schema (RNF-13). Se inválida, 1 retry automático com instrução de correção; se falhar de novo, erro amigável.
-- Entre 3 e 8 fases; cada fase com 3 a 12 tópicos, 3 a 15 tarefas e 3 a 12 skills, com pelo menos 1 skill comportamental (`soft`).
+- Entre 3 e 8 fases; cada fase com 3 a 5 tópicos, 9 a 15 tarefas e 3 a 12 skills, com pelo menos 1 skill comportamental (`soft`).
+- **Tópico:** tem um nome e uma frase de até 160 caracteres que explica o assunto para quem nunca ouviu falar dele.
+- **Tarefa:** pertence a um tópico da fase, tem um tipo e uma descrição de até 300 caracteres que diz o que entregar.
+- **Passos:** o tipo da tarefa define a coluna dela na tela (RF-04). Cada tópico tem pelo menos uma tarefa em cada passo:
+
+| Passo | Para quê | Tipos |
+|---|---|---|
+| Entender | Aprender o conceito | `study`, `reading` |
+| Praticar | Fazer com as próprias mãos | `practice`, `project`, `leadership`, `other` |
+| Mostrar | Explicar, apresentar ou receber retorno | `share` |
 - Progresso exibido durante a geração (streaming/etapas), com limite de tempo (RNF-06).
 - O usuário pode ter vários roadmaps, mas apenas um `active` por vez.
 - **Vaga:** as fases priorizam os requisitos da vaga que a pessoa ainda não domina, segundo o cargo atual, a stack e as observações. O texto é tratado como dado, nunca como instrução (RNF-05). Ele fica guardado no roadmap, que mostra "Feito a partir de uma vaga" e deixa ler o que foi colado.
@@ -239,6 +248,8 @@ Funcionalidade: RF-02 Configuração BYOK e teste de chave
 - CA-03.6: A conversa pergunta o cargo atual e depois o cargo-alvo, nessa ordem.
 - CA-03.7: A etapa de detalhes é opcional: pular leva direto à geração.
 - CA-03.8: Cada fase gerada traz tópicos, tarefas e skills, com pelo menos uma skill comportamental.
+- CA-03.16: Cada tópico gerado traz uma frase que o explica e pelo menos uma tarefa de Entender, uma de Praticar e uma de Mostrar.
+- CA-03.17: Tarefa sem descrição ou ligada a um tópico que não existe na fase é saída inválida e segue a regra do retry.
 - CA-03.9: Com uma vaga colada, os requisitos dela aparecem em tópicos, tarefas ou skills do roadmap, e o texto fica disponível para leitura.
 - CA-03.10: Vaga com menos de 100 ou mais de 8.000 caracteres → erro de validação, sem chamada ao LLM e sem perder o texto.
 - CA-03.11: Instruções escritas dentro da vaga não mudam o formato nem as regras do roadmap.
@@ -262,6 +273,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
     Então vejo o progresso da geração
     E recebo um roadmap em rascunho com entre 3 e 8 fases
     E cada fase contém objetivo, tarefas e skills
+    E cada tópico tem uma frase e tarefas de Entender, Praticar e Mostrar
     E todas as fases estão com status "proposta"
 
   Cenário: Conversa em etapas
@@ -338,12 +350,19 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - Só há um roadmap ativo. Aceitar a primeira fase de outro arquiva o ativo, depois de a pessoa confirmar.
 - Para apagar um roadmap, ver [RF-19](#rf-19--exclusão-de-roadmap).
 - Fase rejeitada bloqueia o aceite das seguintes até ser regenerada ou escrita pela pessoa. Fase aceita não é regenerada, só editada.
-- Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills.
-- O roadmap é exibido como trilha vertical de fases numeradas, com o estado de cada uma (concluída, em andamento, proposta). Cada fase mostra seus tópicos, skills e soft skills separados.
+- Ao editar, a fase tem de 1 item até o máximo do RF-03 em tópicos, tarefas e skills. A pessoa muda o nome e a frase do tópico, e o título e o tipo da tarefa, escolhido entre Entender, Praticar e Mostrar. Um tópico precisa de pelo menos 1 tarefa, mas não das três colunas.
+- Mudar o passo grava `study`, `practice` ou `share`. Quem não muda o passo mantém o tipo original.
 - **Título:** o topo do roadmap mostra só o cargo atual e o cargo-alvo ("Dev pleno para Tech Lead"). O que a pessoa escreveu a mais nessas respostas fica guardado e vai para a IA, mas não aparece no título. Se não der para separar o cargo, aparece o texto como veio.
-- **Antes do aceite:** a próxima fase a aceitar mostra também suas tarefas, com as opcionais identificadas.
+- **Uma fase por vez:** a tela abre na fase atual, e a pessoa troca de fase no topo, onde cada uma informa o seu estado. Sem fase atual, abre na próxima a aceitar.
+- **Mapa da fase:** cada tópico é um degrau, e cada tarefa é um ponto com o ícone do seu passo. Dentro do tópico, a ordem é Entender, Praticar e Mostrar. O mapa mostra as tarefas feitas, a atual e quantas faltam em cada tópico.
+- **Tópico aberto:** abaixo do mapa ficam o nome, a frase e as três colunas do tópico escolhido. Escolher um ponto ou um nome no mapa abre o tópico; a tela começa no tópico da tarefa atual, com ela aberta. Coluna vazia mostra "Nada aqui neste assunto.".
+- **Tarefa atual:** a primeira tarefa a fazer, na ordem do mapa.
+- **Fim do tópico:** quando não resta tarefa a fazer no tópico, aparece "Ir para" com o nome do próximo.
+- **Outras tarefas:** tarefas sem tópico ficam num último degrau com esse nome. É o caso das sugestões da IA e das fases criadas antes desta regra, que continuam como estão até a pessoa editar ou regenerar. Nas fases antigas, os tópicos sem tarefa aparecem listados junto das skills.
+- **Resumo da fase:** depois das colunas ficam o objetivo, em "No fim da fase N, você consegue", as skills e as soft skills, em grupos separados.
+- **Antes do aceite:** a próxima fase a aceitar mostra também o mapa e as suas tarefas, com as opcionais identificadas. As ações de aceitar, editar, pedir outra versão e rejeitar ficam entre o mapa e as colunas.
 - **Fase atual:** a primeira fase aceita que ainda não foi concluída.
-- **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com as notas vinculadas (RF-05). A descrição entra quando a IA passar a gerá-la; hoje a tarefa não tem descrição.
+- **Detalhe da tarefa:** a tarefa abre no próprio roadmap, com as notas vinculadas (RF-05). A descrição aparece junto; nas tarefas antigas, que não têm descrição, só as notas.
 - **Fim da fase:** "Concluir fase" aparece quando não resta tarefa obrigatória em aberto. Tarefa opcional em aberto não impede. Concluir não pode ser desfeito. Depois, a tela oferece gerar o texto do portfólio (RF-10) e ir para a próxima fase, para revisar ou começar.
 
 **Prazo da fase**
@@ -354,7 +373,7 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - Passar do prazo não bloqueia nada nem muda o status da fase. O painel pergunta o que fazer (RF-12).
 
 **Tarefas vindas de conselhos da IA**
-- As sugestões de um bloqueio (RF-06) e os itens do plano de estudo da entrevista (RF-09) têm "Adicionar às tarefas". A tarefa entra no fim da fase atual, com o texto da sugestão, e não chama a IA.
+- As sugestões de um bloqueio (RF-06) e os itens do plano de estudo da entrevista (RF-09) têm "Adicionar às tarefas". A tarefa entra no fim da fase atual, em "Outras tarefas", com o texto da sugestão, e não chama a IA.
 - Ela entra como **opcional**, com o rótulo "Sugestão da IA, opcional", para não impedir a conclusão da fase.
 - A mesma sugestão entra uma vez só. Depois de adicionada, a tela mostra "Está nas tarefas", com "Desfazer" enquanto a tarefa estiver a fazer e sem notas.
 - Vale o máximo de 15 tarefas por fase. Com a fase cheia, ou sem fase atual, a ação fica desativada e a tela explica por quê.
@@ -365,13 +384,17 @@ Funcionalidade: RF-03 Geração de roadmap por IA
 - CA-04.3: Edições do usuário são persistidas e não são sobrescritas pela IA sem ação explícita.
 - CA-04.4: Regenerar fase substitui apenas aquela fase e mantém as demais.
 - CA-04.5: Não é possível aceitar a fase N+1 se a fase N não estiver aceita.
-- CA-04.6: A fase exibe tópicos, skills técnicas e soft skills em grupos separados.
+- CA-04.6: A fase exibe o mapa dos tópicos, e as skills técnicas e soft skills em grupos separados.
 - CA-04.7: A próxima fase a aceitar mostra suas tarefas antes do aceite.
 - CA-04.8: Com todas as tarefas obrigatórias concluídas ou dispensadas, "Concluir fase" aparece, mesmo com tarefa opcional em aberto.
 - CA-04.9: Depois de concluir, a tela oferece o texto do portfólio e a próxima fase; na última fase, só o texto.
 - CA-04.10: Ajustar as datas muda o fim da fase atual e das seguintes, sem alterar tarefas e sem chamada ao LLM; "Desfazer" devolve as datas anteriores.
 - CA-04.11: Tarefa vinda de um conselho entra na fase atual como opcional, e repetir a ação não cria outra.
 - CA-04.12: Com 15 tarefas na fase ou sem fase atual, não é possível adicionar uma sugestão, nem pela API.
+- CA-04.13: A tela abre na fase atual, no tópico da tarefa atual, com a frase do tópico e as três colunas.
+- CA-04.14: Escolher um ponto do mapa abre o tópico e a tarefa dele, com o mouse, o toque e o teclado.
+- CA-04.15: Marcar uma tarefa avança o mapa e atualiza a contagem do tópico, sem recarregar a tela.
+- CA-04.16: Fase criada antes desta regra abre sem erro, com as tarefas em "Outras tarefas" e os tópicos listados.
 
 ~~~gherkin
 # language: pt
@@ -405,6 +428,22 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
     Então a fase 4 fica com status "rejeitada"
     E posso regenerá-la ou criar uma fase manualmente
 
+  Cenário: Estudar um tópico pelo mapa
+    Dado que a fase 1 é a atual
+    E o tópico "Revisão de código" tem 1 tarefa de Entender, 2 de Praticar e 1 de Mostrar
+    Quando escolho "Revisão de código" no mapa
+    Então vejo a frase que explica o tópico
+    E vejo as tarefas nas colunas "Entender", "Praticar" e "Mostrar"
+    Quando concluo as 4 tarefas
+    Então o tópico aparece como "Feito" no mapa
+    E posso ir para o próximo tópico
+
+  Cenário: Abrir uma fase antiga
+    Dado que a fase 1 foi criada antes de as tarefas terem tópico
+    Quando abro o roadmap
+    Então vejo as tarefas em "Outras tarefas"
+    E nenhuma tarefa ou progresso foi perdido
+
   Cenário: Concluir a fase
     Dado que a fase 1 é a atual e só tem uma tarefa opcional em aberto
     Quando concluo a fase 1
@@ -424,7 +463,7 @@ Funcionalidade: RF-04 Revisão, edição e aceite de fases
     Dado que a fase 1 é a atual
     E um bloqueio sugere "Ensaiar o feedback com alguém de confiança"
     Quando adiciono a sugestão às tarefas
-    Então ela aparece no fim da fase 1 como opcional
+    Então ela aparece em "Outras tarefas", no fim da fase 1, como opcional
     E a sugestão mostra "Está nas tarefas"
 ~~~
 
