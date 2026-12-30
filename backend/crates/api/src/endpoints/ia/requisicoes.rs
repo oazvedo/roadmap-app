@@ -1,9 +1,10 @@
 use application::ia::casos_de_uso::EntradaSalvarConfigLlm;
 use domain::compartilhado::UsuarioId;
 use serde::Deserialize;
+use utoipa::ToSchema;
 
 // Sem Debug de propósito: o corpo carrega a chave.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoConfigIa {
     provider: String,

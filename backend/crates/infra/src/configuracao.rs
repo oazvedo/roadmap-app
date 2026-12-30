@@ -60,6 +60,7 @@ pub struct Configuracao {
     pub horas_validade_sessao: u16,
     pub dias_limite_sessao: u16,
     pub chave_mestra: ChaveMestra,
+    pub documentacao_habilitada: bool,
 }
 
 /// Função que busca o valor de uma variável. Nos testes, é trocada por uma com valores fixos.
@@ -80,6 +81,8 @@ impl Configuracao {
 
         let chave_mestra = ler_chave_mestra(leitor)?;
 
+        let documentacao_habilitada = ler_opcao(leitor, "API_DOCS_ENABLED")?;
+
         Ok(Self {
             url_banco,
             porta_api,
@@ -87,6 +90,7 @@ impl Configuracao {
             horas_validade_sessao,
             dias_limite_sessao,
             chave_mestra,
+            documentacao_habilitada,
         })
     }
 }
@@ -109,6 +113,14 @@ fn ler_prazo(leitor: LeitorVariavel, nome: &'static str, padrao: u16) -> Result<
     match texto.parse::<u16>() {
         Ok(prazo) if prazo > 0 => Ok(prazo),
         _ => Err(ErroConfiguracao::ValorInvalido(nome)),
+    }
+}
+
+fn ler_opcao(leitor: LeitorVariavel, nome: &'static str) -> Result<bool, ErroConfiguracao> {
+    match leitor(nome).as_deref() {
+        None | Some("") | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        Some(_) => Err(ErroConfiguracao::ValorInvalido(nome)),
     }
 }
 
@@ -269,6 +281,22 @@ mod testes {
         let erro = Configuracao::carregar_com(com_versao_da_kek_zero).unwrap_err();
 
         assert!(matches!(erro, ErroConfiguracao::ValorInvalido("KEK_VERSION")));
+    }
+
+    fn com_documentacao(nome: &str) -> Option<String> {
+        match nome {
+            "API_DOCS_ENABLED" => Some("true".to_string()),
+            _ => variaveis_validas(nome),
+        }
+    }
+
+    #[test]
+    fn documentacao_so_liga_quando_pedida() {
+        let padrao = Configuracao::carregar_com(variaveis_validas).unwrap();
+        let ligada = Configuracao::carregar_com(com_documentacao).unwrap();
+
+        assert!(!padrao.documentacao_habilitada);
+        assert!(ligada.documentacao_habilitada);
     }
 
     #[test]

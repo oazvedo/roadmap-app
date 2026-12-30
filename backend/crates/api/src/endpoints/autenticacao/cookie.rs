@@ -4,7 +4,7 @@ use axum_extra::extract::cookie::{Cookie, SameSite};
 use domain::sessoes::TokenSessao;
 use time::Duration;
 
-const NOME: &str = "sessao";
+pub const NOME: &str = "sessao";
 
 pub fn criar(token: String, validade: Duration) -> Cookie<'static> {
     Cookie::build((NOME, token))

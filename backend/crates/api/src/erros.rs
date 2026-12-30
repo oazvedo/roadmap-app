@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use domain::roadmaps::ErroTrilha;
 use serde::Serialize;
+use utoipa::ToSchema;
 
 #[derive(Debug)]
 pub enum ErroApi {
@@ -13,13 +14,13 @@ pub enum ErroApi {
     OrigemProibida,
 }
 
-#[derive(Serialize)]
-struct CorpoErro {
+#[derive(Serialize, ToSchema)]
+pub struct CorpoErro {
     error: DetalheErro,
 }
 
-#[derive(Serialize)]
-struct DetalheErro {
+#[derive(Serialize, ToSchema)]
+pub struct DetalheErro {
     code: &'static str,
     message: String,
     #[serde(rename = "canSaveAnyway", skip_serializing_if = "std::ops::Not::not")]

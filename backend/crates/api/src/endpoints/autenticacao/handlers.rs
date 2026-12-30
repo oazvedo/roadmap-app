@@ -8,12 +8,19 @@ use axum_extra::extract::CookieJar;
 use super::cookie;
 use super::requisicoes::{RequisicaoCadastro, RequisicaoLogin};
 use super::respostas::RespostaUsuario;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
 type RespostaComSessao = (CookieJar, Json<RespostaUsuario>);
 
+#[utoipa::path(
+    post,
+    path = "/auth/signup",
+    tag = "autenticacao",
+    request_body = RequisicaoCadastro,
+    responses((status = 201, body = RespostaUsuario), (status = "4XX", body = CorpoErro))
+)]
 pub async fn cadastrar(
     State(estado): State<EstadoApp>,
     corpo: Result<Json<RequisicaoCadastro>, JsonRejection>,
@@ -24,6 +31,13 @@ pub async fn cadastrar(
     Ok((StatusCode::CREATED, responder_com_sessao(sessao)))
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/login",
+    tag = "autenticacao",
+    request_body = RequisicaoLogin,
+    responses((status = 200, body = RespostaUsuario), (status = "4XX", body = CorpoErro))
+)]
 pub async fn entrar(
     State(estado): State<EstadoApp>,
     corpo: Result<Json<RequisicaoLogin>, JsonRejection>,
@@ -34,6 +48,13 @@ pub async fn entrar(
     Ok(responder_com_sessao(sessao))
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/logout",
+    tag = "autenticacao",
+    responses((status = 204), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn sair(
     State(estado): State<EstadoApp>,
     cookies: CookieJar,
@@ -44,6 +65,13 @@ pub async fn sair(
     Ok((StatusCode::NO_CONTENT, cookies.remove(cookie::para_remover())))
 }
 
+#[utoipa::path(
+    get,
+    path = "/auth/me",
+    tag = "autenticacao",
+    responses((status = 200, body = RespostaUsuario), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn usuario_atual(usuario: UsuarioAutenticado) -> Json<RespostaUsuario> {
     Json(RespostaUsuario {
         id: usuario.id.para_uuid(),
