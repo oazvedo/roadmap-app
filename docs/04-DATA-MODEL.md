@@ -80,6 +80,7 @@ erDiagram
     TASK {
         uuid id PK
         uuid phase_id FK
+        uuid topic_id
         int order_index
         varchar title
         varchar type
@@ -273,7 +274,7 @@ erDiagram
 | title | VARCHAR(160) | NOT NULL |
 | objective | TEXT | NOT NULL |
 | description | TEXT | NULL |
-| topics | JSONB | NOT NULL, default `[]`, array de strings (3–12 itens de até 120 caracteres) |
+| topics | JSONB | NOT NULL, default `[]`, array de `{ id, name, summary }` (ver abaixo) |
 | estimated_weeks | SMALLINT | NULL, 1–52 |
 | status | VARCHAR(20) | NOT NULL, IN (`proposed`, `accepted`, `in_progress`, `completed`, `rejected`), default `proposed` |
 | generated_by | VARCHAR(10) | NOT NULL, IN (`ai`, `user`) |
@@ -286,16 +287,21 @@ erDiagram
 
 **Índices:** `UNIQUE(roadmap_id, order_index)`; `INDEX(roadmap_id, status)`.
 
+**Formato de `topics`:** `id` é UUID, único na fase; `name` tem até 120 caracteres; `summary` é a frase que explica o tópico, com até 160 caracteres, ou `null`. A ordem do array é a ordem do mapa (RF-04). A IA gera de 3 a 5 tópicos (RF-03).
+
+**Dados antigos:** a migration troca cada string por `{ id, name, summary: null }`, sem apagar nada. Fases com mais de 5 tópicos continuam válidas; o limite vale para gerar e para adicionar.
+
 ### 2.5 Task
 
 | Campo | Tipo | Restrições |
 |---|---|---|
 | id | UUID | PK |
 | phase_id | UUID | FK → Phase.id, NOT NULL, ON DELETE CASCADE |
+| topic_id | UUID | NULL (`id` de um item de `Phase.topics` da mesma fase, conferido no domínio; NULL vai para "Outras tarefas") |
 | order_index | SMALLINT | NOT NULL |
 | title | VARCHAR(200) | NOT NULL |
 | description | TEXT | NULL |
-| type | VARCHAR(20) | NOT NULL, IN (`study`, `project`, `practice`, `reading`, `leadership`, `other`) |
+| type | VARCHAR(20) | NOT NULL, IN (`study`, `project`, `practice`, `reading`, `leadership`, `share`, `other`); define a coluna na tela (RF-03) |
 | estimated_hours | NUMERIC(5,1) | NULL |
 | is_required | BOOLEAN | NOT NULL, default true |
 | origin | VARCHAR(20) | NOT NULL, IN (`roadmap`, `blocker`, `interview`), default `roadmap` |

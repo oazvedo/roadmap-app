@@ -173,11 +173,29 @@ Campos: e-mail (`autocomplete="email"`) e senha (`current-password` no login, `n
 - Tarefas de uma fase: **um ponto por tarefa**, cheio quando concluída e com miolo Céu na tarefa de agora, sempre com o texto "8 de 13 tarefas".
 - Cada skill tem a sua barra de 8 px com a porcentagem à direita (CA-07.5), com `role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` e `aria-label`. A fase mostra "4 de 9 dominadas (44%)".
 
-### 7.3 Roadmap em trilha
+### 7.3 Mapa do roadmap
 
-Fases numeradas numa linha vertical: contínua entre as aceitas, pontilhada até as propostas. O nó tem 40 px, cheio quando a fase foi aceita e pontilhado quando é proposta. Aceitar uma fase preenche o nó, a linha e o cartão. Tópicos, Skills e Soft skills aparecem em três colunas de texto.
+A tela mostra uma fase por vez, em três partes: o mapa na faixa Noite, o tópico aberto e o resumo da fase. Regras em RF-04.
 
-As tarefas ficam numa lista dentro da fase: marcar é um botão redondo à esquerda, e o título abre as notas ali mesmo (e a descrição, quando existir; RF-04). Só a fase atual tem o prazo, com "Ajustar datas" ao lado. Quando acabam as obrigatórias, "Concluir fase" vira a ação principal; depois de concluir, o foco vai para "Gerar o texto". Referência: telas 5.2 a 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR).
+**Mapa.** As fases ficam no topo da faixa, em cápsulas; a escolhida é Céu. Cada tópico é um degrau da linha, com o nome e a contagem embaixo. A linha é contínua até a tarefa atual e pontilhada depois; em fase proposta, é toda pontilhada. Cada tarefa é um círculo de 52 px:
+
+| Ponto | Aparência |
+|---|---|
+| Feita | Fundo Céu, ícone Noite |
+| Atual | Fundo branco, ícone Ação |
+| A fazer | Só contorno, ícone claro |
+| Dispensada | Contorno pontilhado |
+| Escolhida | Anel branco em volta, em qualquer estado |
+
+O ícone diz o passo: livro para Entender, lápis para Praticar e balão para Mostrar. São os mesmos ícones das colunas, então o mapa dispensa legenda. O nome acessível do ponto traz o passo, o título e o estado, porque cor e ícone não bastam sozinhos.
+
+**Tópico aberto.** Cartão com o nome, a frase e três colunas sobre Chão. O cartão é branco na fase aceita e pontilhado, sem fundo, na proposta. Marcar é um botão redondo à esquerda, e o título abre a descrição e as notas ali mesmo.
+
+**Ações.** Aceitar, editar, pedir outra versão, rejeitar e concluir ficam num bloco Céu claro entre o mapa e o cartão. Só a fase atual tem o prazo, com "Ajustar datas" ao lado, no resumo. Depois de concluir, o foco vai para "Gerar o texto".
+
+**Celular.** A fase é escolhida no `<select>` padrão. Os círculos têm 48 px, e o mapa rola na horizontal até o tópico escolhido, sem fazer a página rolar para o lado. As colunas ficam empilhadas. Com movimento reduzido, o mapa vai direto ao tópico, sem animação.
+
+Referência: telas 5.2, 5.4 e 5.5 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.3, 3.7 e 3.8 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
 
 **Excluir roadmap (RF-19):** no canto superior direito da faixa Noite, um ícone de lixeira vermelho, em `#FF6B60` e sem fundo, com área de toque de 46 px e o nome "Excluir roadmap". Esse tom é só para a faixa Noite, onde o Alerta não tem contraste suficiente (2,4:1, contra 5,7:1). Com o mouse em cima, ganha um fundo claro translúcido. A janela (`role="alertdialog"`) traz a pergunta, o título do roadmap, os blocos "O que será apagado" e "O que fica", o botão destrutivo e "Cancelar", que recebe o foco. Referência: telas 5.7 a 5.9 do [protótipo](https://claude.ai/artifact/RthDkfVTE9mUL8phNkBPuR) e 3.10 a 3.12 do [canvas de celular](https://claude.ai/artifact/L6ANsHsoQDt13rK3AZyd1X).
 
