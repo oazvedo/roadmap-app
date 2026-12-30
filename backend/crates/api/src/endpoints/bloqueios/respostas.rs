@@ -2,9 +2,10 @@ use application::bloqueios::leitura::{DetalhesBloqueio, Evidencia, ResumoDosBloq
 use domain::bloqueios::{MotivoSemAnalise, PERIODO_DA_ANALISE_EM_DIAS};
 use serde::Serialize;
 use time::OffsetDateTime;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaBloqueio {
     id: Uuid,
@@ -20,14 +21,14 @@ pub struct RespostaBloqueio {
     resolved_at: Option<OffsetDateTime>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct RespostaOrigem {
     r#type: String,
     id: Uuid,
     name: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct RespostaEvidencia {
     note_id: Uuid,
@@ -35,7 +36,7 @@ struct RespostaEvidencia {
     excerpt: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct RespostaSugestao {
     text: String,
@@ -85,7 +86,7 @@ impl From<Evidencia> for RespostaEvidencia {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaResumo {
     open_total: u64,
@@ -109,7 +110,7 @@ impl From<ResumoDosBloqueios> for RespostaResumo {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct RespostaAnalise {
     opened: u64,
     updated: u64,

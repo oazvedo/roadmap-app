@@ -12,12 +12,20 @@ use super::respostas::{RespostaAnalise, RespostaBloqueio, RespostaResumo};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
 use crate::endpoints::roadmaps::respostas::RespostaTarefa;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::ChaveDaRequisicao;
 use crate::extratores::paginacao::Paginacao;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    get,
+    path = "/blockers",
+    tag = "bloqueios",
+    params(("status" = Option<String>, Query), ("page" = Option<u32>, Query), ("pageSize" = Option<u32>, Query)),
+    responses((status = 200, body = RespostaPaginada<RespostaBloqueio>), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn listar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -34,6 +42,13 @@ pub async fn listar(
     Ok(Json(RespostaPaginada::montar(resultado)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/blockers/summary",
+    tag = "bloqueios",
+    responses((status = 200, body = RespostaResumo), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn resumir(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -43,6 +58,14 @@ pub async fn resumir(
     Ok(Json(resumo.into()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/blockers/analyses",
+    tag = "bloqueios",
+    params(("Idempotency-Key" = Uuid, Header)),
+    responses((status = 201, body = RespostaAnalise), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn analisar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -61,6 +84,14 @@ pub async fn analisar(
     Ok((StatusCode::CREATED, Json(saldo.into())))
 }
 
+#[utoipa::path(
+    post,
+    path = "/blockers/{id}/resolve",
+    tag = "bloqueios",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = RespostaBloqueio), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn resolver(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -72,6 +103,15 @@ pub async fn resolver(
     Ok(Json(bloqueio.into()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/blockers/{id}/tasks",
+    tag = "bloqueios",
+    params(("id" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = RequisicaoAdicionarSugestao,
+    responses((status = 201, body = RespostaTarefa), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn adicionar_tarefa(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -97,6 +137,14 @@ pub async fn adicionar_tarefa(
     Ok((StatusCode::CREATED, Json(tarefa.into())))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/blockers/{id}/tasks/{tarefa_id}",
+    tag = "bloqueios",
+    params(("id" = Uuid, Path), ("tarefa_id" = Uuid, Path)),
+    responses((status = 204), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn desfazer_tarefa(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
