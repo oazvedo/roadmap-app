@@ -1,11 +1,7 @@
+import { type ReactNode, Suspense, lazy } from "react";
 import { Outlet, type RouteObject, ScrollRestoration } from "react-router";
+import { EstadoCarregando } from "@/compartilhado/componentes/EstadoCarregando";
 import { RegiaoToasts } from "@/compartilhado/toasts/RegiaoToasts";
-import { PaginaCadastro, PaginaEntrar, PaginaPrivacidade } from "@/features/autenticacao";
-import { PaginaBloqueios } from "@/features/bloqueios";
-import { PaginaChaveIa } from "@/features/chave-ia";
-import { NotasDaTarefa, PaginaDiario } from "@/features/diario";
-import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
-import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
 import { RotaProtegida } from "./RotaProtegida";
 import { RotaSomenteVisitante } from "./RotaSomenteVisitante";
@@ -16,8 +12,23 @@ import { ContextoMovimento, useMovimentoDaNavegacao } from "./movimento/moviment
 const TELA_ENTRAR: DadosTelaPublica = { tituloDaFaixa: "Do cargo de hoje ao cargo que você quer", jaComecou: true };
 const TELA_CADASTRO: DadosTelaPublica = { tituloDaFaixa: "Comece pelo cargo que você quer", jaComecou: false };
 
-function mostrarNotasDaTarefa(tarefaId: string) {
-    return <NotasDaTarefa tarefaId={tarefaId} />;
+const PaginaCadastro = lazy(() => import("@/features/autenticacao/paginas/PaginaCadastro").then(({ PaginaCadastro }) => ({ default: PaginaCadastro })));
+const PaginaEntrar = lazy(() => import("@/features/autenticacao/paginas/PaginaEntrar").then(({ PaginaEntrar }) => ({ default: PaginaEntrar })));
+const PaginaPrivacidade = lazy(() =>
+    import("@/features/autenticacao/paginas/PaginaPrivacidade").then(({ PaginaPrivacidade }) => ({ default: PaginaPrivacidade })),
+);
+const PaginaBloqueios = lazy(() => import("@/features/bloqueios/paginas/PaginaBloqueios").then(({ PaginaBloqueios }) => ({ default: PaginaBloqueios })));
+const PaginaChaveIa = lazy(() => import("@/features/chave-ia/paginas/PaginaChaveIa").then(({ PaginaChaveIa }) => ({ default: PaginaChaveIa })));
+const PaginaDiario = lazy(() => import("@/features/diario/paginas/PaginaDiario").then(({ PaginaDiario }) => ({ default: PaginaDiario })));
+const PaginaCriarRoadmap = lazy(() =>
+    import("@/features/roadmaps/paginas/PaginaCriarRoadmap").then(({ PaginaCriarRoadmap }) => ({ default: PaginaCriarRoadmap })),
+);
+const PaginaRoadmap = lazy(() => import("@/features/roadmaps/paginas/PaginaRoadmap").then(({ PaginaRoadmap }) => ({ default: PaginaRoadmap })));
+const NotasDaTarefa = lazy(() => import("@/features/diario").then(({ NotasDaTarefa }) => ({ default: NotasDaTarefa })));
+const PaginaInicialComConvite = lazy(() => import("./PaginaInicialComConvite").then(({ PaginaInicialComConvite }) => ({ default: PaginaInicialComConvite })));
+
+function comCarregamento(pagina: ReactNode) {
+    return <Suspense fallback={<EstadoCarregando mensagem="Carregando a página..." />}>{pagina}</Suspense>;
 }
 
 const rotasDoApp: RouteObject[] = [
@@ -27,11 +38,11 @@ const rotasDoApp: RouteObject[] = [
             {
                 element: <RotaSomenteVisitante />,
                 children: [
-                    { path: "/entrar", handle: TELA_ENTRAR, element: <PaginaEntrar /> },
-                    { path: "/criar-conta", handle: TELA_CADASTRO, element: <PaginaCadastro /> },
+                    { path: "/entrar", handle: TELA_ENTRAR, element: comCarregamento(<PaginaEntrar />) },
+                    { path: "/criar-conta", handle: TELA_CADASTRO, element: comCarregamento(<PaginaCadastro />) },
                 ],
             },
-            { path: "/privacidade", element: <PaginaPrivacidade /> },
+            { path: "/privacidade", element: comCarregamento(<PaginaPrivacidade />) },
         ],
     },
     {
@@ -40,13 +51,13 @@ const rotasDoApp: RouteObject[] = [
             {
                 element: <LayoutApp />,
                 children: [
-                    { path: "/", element: <PaginaInicialComConvite /> },
-                    { path: "/roadmap", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
-                    { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
-                    { path: "/roadmap/:id", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
-                    { path: "/diario", element: <PaginaDiario /> },
-                    { path: "/bloqueios", element: <PaginaBloqueios /> },
-                    { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
+                    { path: "/", element: comCarregamento(<PaginaInicialComConvite />) },
+                    { path: "/roadmap", element: comCarregamento(<PaginaRoadmapCarregada />) },
+                    { path: "/roadmap/novo", element: comCarregamento(<PaginaCriarRoadmap />) },
+                    { path: "/roadmap/:id", element: comCarregamento(<PaginaRoadmapCarregada />) },
+                    { path: "/diario", element: comCarregamento(<PaginaDiario />) },
+                    { path: "/bloqueios", element: comCarregamento(<PaginaBloqueios />) },
+                    { path: "/configuracoes/ia", element: comCarregamento(<PaginaChaveIa />) },
                 ],
             },
         ],
@@ -56,6 +67,14 @@ const rotasDoApp: RouteObject[] = [
         children: [{ path: "*", element: <PaginaNaoEncontrada /> }],
     },
 ];
+
+function PaginaRoadmapCarregada() {
+    return <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} />;
+}
+
+function mostrarNotasDaTarefa(tarefaId: string) {
+    return <NotasDaTarefa tarefaId={tarefaId} />;
+}
 
 function AppComToasts() {
     const movimento = useMovimentoDaNavegacao();
