@@ -16,7 +16,7 @@
 | Estilo | Tailwind CSS (versão exigida pelo Untitled UI) | Sem CSS-in-JS. Tema com a identidade Rampa ([11](./11-VISUAL-IDENTITY.md)), não o roxo padrão |
 | Rotas | React Router | |
 | Estado do servidor | TanStack Query | Cache, loading/erro, paginação, invalidação |
-| Formulários | React Hook Form + Zod | Schemas Zod espelham as validações do backend |
+| Formulários | Estado e validação local por feature | React Hook Form e Zod não fazem parte das dependências atuais; considerar adoção quando houver formulários que justifiquem essa camada |
 | Testes | Vitest + Testing Library + MSW (mock de HTTP) | |
 | Lint/format | ESLint 9 + Prettier | O ESLint 10 ainda não é aceito pelas dependências do plugin de fronteiras |
 
@@ -85,8 +85,7 @@ features/roadmaps/
   paginas/
     PaginaRoadmap.tsx           # tela ligada a uma rota
     PaginaNovoRoadmap.tsx
-  schemas/
-    schema-gerar-roadmap.ts     # Zod
+  validacao.ts                  # validações locais para feedback rápido
   tipos.ts                      # tipos da feature (Roadmap, Fase, StatusFase...)
   index.ts                      # API pública da feature (o que outras partes podem importar)
 ```
@@ -97,7 +96,7 @@ features/roadmaps/
 app  ──►  features  ──►  compartilhado  ──►  components (Untitled UI)
 ```
 
-1. `app` importa as **páginas** das features (via `index.ts`) para montar as rotas.
+1. `app` importa as **páginas** das features para montar as rotas. Páginas são importadas diretamente de `paginas/` para permitir divisão por rota no build; os demais símbolos públicos continuam sendo importados via `index.ts`.
 2. Uma feature **não importa arquivos internos de outra feature**. Se precisar de algo, importa do `index.ts` dela. Se muitas features precisam, o código vai para `compartilhado`.
 3. `compartilhado` e `components` **nunca** importam de `features`.
 4. Regra garantida por lint (`eslint-plugin-boundaries`, em `frontend/eslint.config.js`) no QG-01.
@@ -110,7 +109,7 @@ app  ──►  features  ──►  compartilhado  ──►  components (Untit
 | `hooks/` | `useQuery`/`useMutation`, chaves de cache, invalidação | Chamar `fetch` direto |
 | `componentes/` | Exibe dados e emite eventos (props entram, callbacks saem) | Chamar API, regra de negócio |
 | `paginas/` | Junta hooks e componentes de uma tela; trata carregando/erro/vazio | Lógica de HTTP |
-| `schemas/` | Validação de formulário (Zod) | |
+| `validacao.ts` | Validação local dos dados do formulário | Regra de negócio autoritativa, que fica no backend |
 
 Regra de negócio é do backend. O frontend valida formulário para dar feedback rápido, mas a validação que vale é a do servidor.
 

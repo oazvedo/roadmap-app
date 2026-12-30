@@ -53,6 +53,10 @@ export default tseslint.config(
                             allow: { to: { element: { types: ["compartilhado", "untitledui"] } } },
                         },
                         {
+                            from: { element: { type: "app" } },
+                            allow: { to: { element: { type: "feature", fileInternalPath: "paginas/**" } } },
+                        },
+                        {
                             from: { element: { type: "feature" } },
                             allow: { to: { element: { types: ["compartilhado", "untitledui"] } } },
                         },
