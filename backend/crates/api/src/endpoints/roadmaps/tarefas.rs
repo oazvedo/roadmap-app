@@ -6,10 +6,19 @@ use axum::extract::rejection::JsonRejection;
 use super::caminho::{CaminhoDaTarefa, responder_com_roadmap};
 use super::requisicoes::RequisicaoStatusTarefa;
 use super::respostas::RespostaRoadmap;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    put,
+    path = "/roadmaps/{id}/tasks/{tarefa_id}/status",
+    tag = "tarefas",
+    params(("id" = Uuid, Path), ("tarefa_id" = Uuid, Path)),
+    request_body = RequisicaoStatusTarefa,
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn mudar_status(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,

@@ -9,10 +9,19 @@ use uuid::Uuid;
 use super::caminho::{CaminhoDaFase, responder_com_roadmap};
 use super::requisicoes_edicao::{RequisicaoConteudoFase, RequisicaoEditarFase, RequisicaoOrdemFases};
 use super::respostas::RespostaRoadmap;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    put,
+    path = "/roadmaps/{id}/phases/{fase_id}",
+    tag = "fases",
+    params(("id" = Uuid, Path), ("fase_id" = Uuid, Path)),
+    request_body = RequisicaoEditarFase,
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn editar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -31,6 +40,15 @@ pub async fn editar(
     responder_com_roadmap(&estado, usuario.id, roadmap_id).await
 }
 
+#[utoipa::path(
+    put,
+    path = "/roadmaps/{id}/phases/{fase_id}/manual",
+    tag = "fases",
+    params(("id" = Uuid, Path), ("fase_id" = Uuid, Path)),
+    request_body = RequisicaoConteudoFase,
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn escrever(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -48,6 +66,15 @@ pub async fn escrever(
     responder_com_roadmap(&estado, usuario.id, roadmap_id).await
 }
 
+#[utoipa::path(
+    put,
+    path = "/roadmaps/{id}/phases/order",
+    tag = "fases",
+    params(("id" = Uuid, Path)),
+    request_body = RequisicaoOrdemFases,
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn reordenar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,

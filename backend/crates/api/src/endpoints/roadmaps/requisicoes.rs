@@ -6,10 +6,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use time::Date;
 use time::format_description::well_known::Iso8601;
+use utoipa::ToSchema;
 
 use crate::erros::ErroApi;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoGerarRoadmap {
     current_role: String,
@@ -59,25 +60,25 @@ pub fn hash_do_corpo(requisicao: &impl Serialize) -> Result<String, ErroAplicaca
     Ok(hash)
 }
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Default, Deserialize, Serialize, ToSchema)]
 pub struct RequisicaoRegenerarFase {
     pub instructions: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoAceitarFase {
     #[serde(default)]
     pub archive_active: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RequisicaoStatusTarefa {
     pub status: StatusPedido,
 }
 
 /// Os status que a pessoa pode escolher.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StatusPedido {
     Todo,

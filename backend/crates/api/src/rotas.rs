@@ -52,12 +52,9 @@ fn registrar_rotas(estado: &EstadoApp) -> OpenApiRouter<EstadoApp> {
             ia::handlers::salvar,
             ia::handlers::remover
         ))
-        .route(
-            "/roadmaps",
-            get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
-        )
-        .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
-        .merge(rotas_da_trilha().into())
+        .routes(routes!(roadmaps::handlers::listar, roadmaps::handlers::gerar))
+        .routes(routes!(roadmaps::handlers::obter))
+        .merge(rotas_da_trilha())
         .merge(rotas_do_diario().into())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
@@ -89,34 +86,16 @@ fn aplicar_camadas(
     rotas.layer(camadas_http)
 }
 
-fn rotas_da_trilha() -> Router<EstadoApp> {
-    Router::new()
-        .route("/roadmaps/{id}/phases/order", put(roadmaps::edicao::reordenar))
-        .route("/roadmaps/{id}/phases/{fase_id}", put(roadmaps::edicao::editar))
-        .route(
-            "/roadmaps/{id}/phases/{fase_id}/manual",
-            put(roadmaps::edicao::escrever),
-        )
-        .route(
-            "/roadmaps/{id}/phases/{fase_id}/accept",
-            post(roadmaps::fases::aceitar),
-        )
-        .route(
-            "/roadmaps/{id}/phases/{fase_id}/reject",
-            post(roadmaps::fases::rejeitar),
-        )
-        .route(
-            "/roadmaps/{id}/phases/{fase_id}/regenerate",
-            post(roadmaps::regeneracao::regenerar),
-        )
-        .route(
-            "/roadmaps/{id}/phases/{fase_id}/complete",
-            post(roadmaps::fases::concluir),
-        )
-        .route(
-            "/roadmaps/{id}/tasks/{tarefa_id}/status",
-            put(roadmaps::tarefas::mudar_status),
-        )
+fn rotas_da_trilha() -> OpenApiRouter<EstadoApp> {
+    OpenApiRouter::new()
+        .routes(routes!(roadmaps::edicao::reordenar))
+        .routes(routes!(roadmaps::edicao::editar))
+        .routes(routes!(roadmaps::edicao::escrever))
+        .routes(routes!(roadmaps::fases::aceitar))
+        .routes(routes!(roadmaps::fases::rejeitar))
+        .routes(routes!(roadmaps::regeneracao::regenerar))
+        .routes(routes!(roadmaps::fases::concluir))
+        .routes(routes!(roadmaps::tarefas::mudar_status))
 }
 
 fn rotas_do_diario() -> Router<EstadoApp> {

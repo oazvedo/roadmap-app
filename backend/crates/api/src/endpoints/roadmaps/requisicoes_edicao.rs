@@ -3,11 +3,12 @@ use domain::roadmaps::{
 };
 use serde::Deserialize;
 use time::OffsetDateTime;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::erros::ErroApi;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoEditarFase {
     #[serde(with = "time::serde::rfc3339")]
@@ -16,7 +17,7 @@ pub struct RequisicaoEditarFase {
     pub conteudo: RequisicaoConteudoFase,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoConteudoFase {
     title: String,
@@ -27,7 +28,7 @@ pub struct RequisicaoConteudoFase {
     skills: Vec<RequisicaoSkill>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct RequisicaoTarefa {
     id: Option<Uuid>,
@@ -36,7 +37,7 @@ struct RequisicaoTarefa {
     is_required: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct RequisicaoSkill {
     id: Option<Uuid>,
     name: String,
@@ -47,7 +48,7 @@ struct RequisicaoSkill {
     tasks: Vec<usize>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoOrdemFases {
     pub phase_ids: Vec<Uuid>,

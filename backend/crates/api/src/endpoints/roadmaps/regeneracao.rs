@@ -8,11 +8,20 @@ use axum::http::Method;
 use super::caminho::{CaminhoDaFase, responder_com_roadmap};
 use super::requisicoes::{RequisicaoRegenerarFase, hash_do_corpo};
 use super::respostas::RespostaRoadmap;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::ChaveDaRequisicao;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    post,
+    path = "/roadmaps/{id}/phases/{fase_id}/regenerate",
+    tag = "fases",
+    params(("id" = Uuid, Path), ("fase_id" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = Option<RequisicaoRegenerarFase>,
+    responses((status = 200, body = RespostaRoadmap), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn regenerar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,

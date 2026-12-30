@@ -1,7 +1,8 @@
 use application::compartilhado::ResultadoPaginado;
 use serde::Serialize;
+use utoipa::ToSchema;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaPaginada<T> {
     items: Vec<T>,

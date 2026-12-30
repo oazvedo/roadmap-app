@@ -45,7 +45,15 @@ async fn publica_o_documento_quando_ligada() {
 
     assert_eq!(status, StatusCode::OK);
     let documento: Value = serde_json::from_slice(&corpo).unwrap();
-    for caminho in ["/health", "/auth/login", "/auth/me", "/ai-config"] {
+    for caminho in [
+        "/health",
+        "/auth/login",
+        "/auth/me",
+        "/ai-config",
+        "/roadmaps",
+        "/roadmaps/{id}/phases/{fase_id}/accept",
+        "/roadmaps/{id}/tasks/{tarefa_id}/status",
+    ] {
         assert!(documento["paths"][caminho].is_object(), "falta {caminho}");
     }
 }
