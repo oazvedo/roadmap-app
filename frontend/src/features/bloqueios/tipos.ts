@@ -10,7 +10,8 @@ export type Bloqueio = {
     origin: { type: "task" | "skill"; id: string; name: string };
     /** `noteDate` é AAAA-MM-DD, sem fuso. */
     evidences: { noteId: string; noteDate: string; excerpt: string }[];
-    suggestions: { text: string; taskId: string | null }[];
+    /** `removable`: a tarefa ainda está a fazer e sem notas. */
+    suggestions: { text: string; taskId: string | null; removable: boolean }[];
     detectedAt: string;
     resolvedAt: string | null;
 };
