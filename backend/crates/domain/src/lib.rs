@@ -7,4 +7,5 @@ pub mod ia;
 pub mod notas;
 pub mod roadmaps;
 pub mod sessoes;
+pub mod skills;
 pub mod usuarios;
