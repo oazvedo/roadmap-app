@@ -638,6 +638,8 @@ Funcionalidade: RF-06 Detecção de bloqueios por IA
 - Origem do status: `ai` | `user` | `evidence`.
 - Marcação manual do usuário tem precedência sobre avaliação automática posterior (a IA pode sugerir, mas não sobrescreve decisão do usuário).
 - A avaliação por IA só sugere `mastered` quando há evidência (tarefas concluídas, notas ou validação de link).
+- A IA também só sugere, sem mudar o status, quando a origem é `evidence`: o que foi comprovado não é rebaixado.
+- A pessoa muda o status nas fases aceitas, em andamento ou concluídas de um roadmap não arquivado. "Desfazer" devolve o status, a origem e a sugestão que a skill tinha antes da última mudança dela.
 - Tipo da skill: `hard` (técnica) ou `soft` (comportamental); o checklist mostra os dois grupos.
 - Cada skill pode ser ligada a tarefas da mesma fase. O **progresso individual** é derivado: tarefas `done` dividido pelas tarefas ligadas que não foram `skipped`, arredondado em número inteiro.
 - Skill `mastered` mostra sempre 100%, mesmo com tarefas abertas: a decisão do usuário ou a evidência prevalece. Skill sem tarefas ligadas mostra 0%, ou 100% se `mastered`.
