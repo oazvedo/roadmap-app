@@ -1,8 +1,9 @@
 use application::autenticacao::casos_de_uso::{EntradaCadastrar, EntradaEntrar};
 use serde::Deserialize;
+use utoipa::ToSchema;
 
 // Sem Debug de propósito: os dois corpos carregam a senha.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RequisicaoCadastro {
     email: String,
     password: String,
@@ -10,7 +11,7 @@ pub struct RequisicaoCadastro {
     aceitou_privacidade: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RequisicaoLogin {
     email: String,
     password: String,

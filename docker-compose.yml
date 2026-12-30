@@ -37,6 +37,7 @@ services:
       KEK_BASE64: ${KEK_BASE64:-}
       KEK_VERSION: ${KEK_VERSION:-1}
       RUST_LOG: ${RUST_LOG:-info}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

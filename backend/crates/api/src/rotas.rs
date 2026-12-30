@@ -8,7 +8,12 @@ use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, Span};
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+use utoipa_swagger_ui::SwaggerUi;
 
+use crate::documentacao::Documentacao;
 use crate::endpoints::{autenticacao, bloqueios, ia, notas, roadmaps, saude};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
@@ -16,8 +21,59 @@ use crate::middlewares::autenticar::autenticar;
 use crate::middlewares::conferir_origem::conferir_origem;
 
 const CABECALHO_ID_REQUISICAO: &str = "x-request-id";
+const CAMINHO_DO_SWAGGER: &str = "/swagger-ui";
+const CAMINHO_DO_OPENAPI: &str = "/api-docs/openapi.json";
 
 pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
+    let (rotas, _) = registrar_rotas(&estado).split_for_parts();
+
+    aplicar_camadas(rotas, origem_cors.clone(), vec![origem_cors]).with_state(estado)
+}
+
+/// O Swagger chama a API a partir da própria origem dela, que o `conferir_origem` precisa aceitar.
+pub fn montar_rotas_com_documentacao(estado: EstadoApp, origem_cors: HeaderValue, porta: u16) -> Router {
+    let (rotas, documento) = registrar_rotas(&estado).split_for_parts();
+    let swagger = SwaggerUi::new(CAMINHO_DO_SWAGGER).url(CAMINHO_DO_OPENAPI, documento);
+    let mut origens = vec![origem_cors.clone()];
+    for anfitriao in ["localhost", "127.0.0.1"] {
+        if let Ok(origem) = HeaderValue::from_str(&format!("http://{anfitriao}:{porta}")) {
+            origens.push(origem);
+        }
+    }
+
+    aplicar_camadas(rotas.merge(swagger), origem_cors, origens).with_state(estado)
+}
+
+fn registrar_rotas(estado: &EstadoApp) -> OpenApiRouter<EstadoApp> {
+    let rotas_autenticadas = OpenApiRouter::new()
+        .routes(routes!(autenticacao::handlers::usuario_atual))
+        .routes(routes!(
+            ia::handlers::obter,
+            ia::handlers::salvar,
+            ia::handlers::remover
+        ))
+        .route(
+            "/roadmaps",
+            get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
+        )
+        .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
+        .merge(rotas_da_trilha().into())
+        .merge(rotas_do_diario().into())
+        .route_layer(from_fn_with_state(estado.clone(), autenticar));
+
+    OpenApiRouter::with_openapi(Documentacao::openapi())
+        .routes(routes!(saude::handlers::verificar_saude))
+        .routes(routes!(autenticacao::handlers::cadastrar))
+        .routes(routes!(autenticacao::handlers::entrar))
+        .routes(routes!(autenticacao::handlers::sair))
+        .merge(rotas_autenticadas)
+}
+
+fn aplicar_camadas(
+    rotas: Router<EstadoApp>,
+    origem_cors: HeaderValue,
+    origens_aceitas: Vec<HeaderValue>,
+) -> Router<EstadoApp> {
     let camada_de_log = TraceLayer::new_for_http()
         .make_span_with(criar_span_da_requisicao)
         .on_response(DefaultOnResponse::new().level(Level::INFO));
@@ -27,34 +83,10 @@ pub fn montar_rotas(estado: EstadoApp, origem_cors: HeaderValue) -> Router {
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(camada_de_log)
         .layer(PropagateRequestIdLayer::x_request_id())
-        .layer(criar_camada_cors(origem_cors.clone()))
-        .layer(from_fn_with_state(origem_cors, conferir_origem));
+        .layer(criar_camada_cors(origem_cors))
+        .layer(from_fn_with_state(origens_aceitas, conferir_origem));
 
-    let rotas_autenticadas = Router::new()
-        .route("/auth/me", get(autenticacao::handlers::usuario_atual))
-        .route(
-            "/ai-config",
-            get(ia::handlers::obter)
-                .put(ia::handlers::salvar)
-                .delete(ia::handlers::remover),
-        )
-        .route(
-            "/roadmaps",
-            get(roadmaps::handlers::listar).post(roadmaps::handlers::gerar),
-        )
-        .route("/roadmaps/{id}", get(roadmaps::handlers::obter))
-        .merge(rotas_da_trilha())
-        .merge(rotas_do_diario())
-        .route_layer(from_fn_with_state(estado.clone(), autenticar));
-
-    Router::new()
-        .route("/health", get(saude::handlers::verificar_saude))
-        .route("/auth/signup", post(autenticacao::handlers::cadastrar))
-        .route("/auth/login", post(autenticacao::handlers::entrar))
-        .route("/auth/logout", post(autenticacao::handlers::sair))
-        .merge(rotas_autenticadas)
-        .layer(camadas_http)
-        .with_state(estado)
+    rotas.layer(camadas_http)
 }
 
 fn rotas_da_trilha() -> Router<EstadoApp> {

@@ -1,8 +1,9 @@
 use application::saude::casos_de_uso::verificar_saude::SaidaSaude;
 use serde::Serialize;
+use utoipa::ToSchema;
 
 /// Corpo do `GET /health`. Os nomes dos campos JSON são o contrato da API (ADR-0002).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct RespostaSaude {
     pub status: &'static str,
     #[serde(rename = "database")]

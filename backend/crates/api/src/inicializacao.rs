@@ -89,7 +89,11 @@ pub async fn iniciar_servidor() -> Result<(), ErroInicializacao> {
         gerador: GeradorHttp::new(),
     };
     let estado = montar_estado_app(pool, politica, configuracao.chave_mestra, clientes)?;
-    let app = rotas::montar_rotas(estado, origem_cors);
+    let app = if configuracao.documentacao_habilitada {
+        rotas::montar_rotas_com_documentacao(estado, origem_cors, configuracao.porta_api)
+    } else {
+        rotas::montar_rotas(estado, origem_cors)
+    };
 
     let endereco = SocketAddr::from(([0, 0, 0, 0], configuracao.porta_api));
     let listener = TcpListener::bind(endereco).await?;

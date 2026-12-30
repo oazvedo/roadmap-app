@@ -5,10 +5,17 @@ use axum::http::StatusCode;
 
 use super::requisicoes::RequisicaoConfigIa;
 use super::respostas::RespostaConfigIa;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    get,
+    path = "/ai-config",
+    tag = "chave de IA",
+    responses((status = 200, body = RespostaConfigIa), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn obter(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -18,6 +25,14 @@ pub async fn obter(
     Ok(Json(config.into()))
 }
 
+#[utoipa::path(
+    put,
+    path = "/ai-config",
+    tag = "chave de IA",
+    request_body = RequisicaoConfigIa,
+    responses((status = 200, body = RespostaConfigIa), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn salvar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -30,6 +45,13 @@ pub async fn salvar(
     Ok(Json(config.into()))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/ai-config",
+    tag = "chave de IA",
+    responses((status = 204), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn remover(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
