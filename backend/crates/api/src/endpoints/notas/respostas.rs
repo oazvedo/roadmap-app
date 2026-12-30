@@ -1,9 +1,10 @@
 use application::notas::leitura::DetalhesNota;
 use serde::Serialize;
 use time::OffsetDateTime;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RespostaNota {
     id: Uuid,
@@ -16,7 +17,7 @@ pub struct RespostaNota {
     updated_at: OffsetDateTime,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct RespostaTarefaDaNota {
     id: Uuid,
     title: String,

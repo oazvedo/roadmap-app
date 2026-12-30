@@ -53,6 +53,8 @@ async fn publica_o_documento_quando_ligada() {
         "/roadmaps",
         "/roadmaps/{id}/phases/{fase_id}/accept",
         "/roadmaps/{id}/tasks/{tarefa_id}/status",
+        "/notes/{id}",
+        "/blockers/{id}/tasks/{tarefa_id}",
     ] {
         assert!(documento["paths"][caminho].is_object(), "falta {caminho}");
     }

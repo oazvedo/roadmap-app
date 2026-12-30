@@ -2,7 +2,6 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderName, HeaderValue, Method, Request, header};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{delete, get, post, put};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
@@ -55,7 +54,7 @@ fn registrar_rotas(estado: &EstadoApp) -> OpenApiRouter<EstadoApp> {
         .routes(routes!(roadmaps::handlers::listar, roadmaps::handlers::gerar))
         .routes(routes!(roadmaps::handlers::obter))
         .merge(rotas_da_trilha())
-        .merge(rotas_do_diario().into())
+        .merge(rotas_do_diario())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     OpenApiRouter::with_openapi(Documentacao::openapi())
@@ -98,28 +97,16 @@ fn rotas_da_trilha() -> OpenApiRouter<EstadoApp> {
         .routes(routes!(roadmaps::tarefas::mudar_status))
 }
 
-fn rotas_do_diario() -> Router<EstadoApp> {
-    Router::new()
-        .route(
-            "/notes",
-            get(notas::handlers::listar).post(notas::handlers::criar),
-        )
-        .route(
-            "/notes/{id}",
-            put(notas::handlers::editar).delete(notas::handlers::excluir),
-        )
-        .route("/blockers", get(bloqueios::handlers::listar))
-        .route("/blockers/analyses", post(bloqueios::handlers::analisar))
-        .route("/blockers/summary", get(bloqueios::handlers::resumir))
-        .route("/blockers/{id}/resolve", post(bloqueios::handlers::resolver))
-        .route(
-            "/blockers/{id}/tasks",
-            post(bloqueios::handlers::adicionar_tarefa),
-        )
-        .route(
-            "/blockers/{id}/tasks/{tarefa_id}",
-            delete(bloqueios::handlers::desfazer_tarefa),
-        )
+fn rotas_do_diario() -> OpenApiRouter<EstadoApp> {
+    OpenApiRouter::new()
+        .routes(routes!(notas::handlers::listar, notas::handlers::criar))
+        .routes(routes!(notas::handlers::editar, notas::handlers::excluir))
+        .routes(routes!(bloqueios::handlers::listar))
+        .routes(routes!(bloqueios::handlers::analisar))
+        .routes(routes!(bloqueios::handlers::resumir))
+        .routes(routes!(bloqueios::handlers::resolver))
+        .routes(routes!(bloqueios::handlers::adicionar_tarefa))
+        .routes(routes!(bloqueios::handlers::desfazer_tarefa))
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

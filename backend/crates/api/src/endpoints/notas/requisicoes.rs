@@ -3,11 +3,12 @@ use domain::roadmaps::TarefaId;
 use serde::{Deserialize, Serialize};
 use time::Date;
 use time::format_description::well_known::Iso8601;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::erros::ErroApi;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoCriarNota {
     content: String,
@@ -17,7 +18,7 @@ pub struct RequisicaoCriarNota {
 }
 
 /// O `taskIds` é obrigatório: a falta dele não pode desfazer os vínculos.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RequisicaoEditarNota {
     content: String,

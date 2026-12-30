@@ -11,12 +11,21 @@ use super::requisicoes::{FiltroNotas, RequisicaoCriarNota, RequisicaoEditarNota}
 use super::respostas::RespostaNota;
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::requisicoes::hash_do_corpo;
-use crate::erros::ErroApi;
+use crate::erros::{CorpoErro, ErroApi};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::ChaveDaRequisicao;
 use crate::extratores::paginacao::Paginacao;
 use crate::extratores::usuario_autenticado::UsuarioAutenticado;
 
+#[utoipa::path(
+    post,
+    path = "/notes",
+    tag = "notas",
+    params(("Idempotency-Key" = Uuid, Header)),
+    request_body = RequisicaoCriarNota,
+    responses((status = 201, body = RespostaNota), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn criar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -38,6 +47,14 @@ pub async fn criar(
     Ok((StatusCode::CREATED, Json(nota.into())))
 }
 
+#[utoipa::path(
+    get,
+    path = "/notes",
+    tag = "notas",
+    params(("taskId" = Option<Uuid>, Query), ("page" = Option<u32>, Query), ("pageSize" = Option<u32>, Query)),
+    responses((status = 200, body = RespostaPaginada<RespostaNota>), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn listar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -57,6 +74,15 @@ pub async fn listar(
     Ok(Json(RespostaPaginada::montar(resultado)))
 }
 
+#[utoipa::path(
+    put,
+    path = "/notes/{id}",
+    tag = "notas",
+    params(("id" = Uuid, Path)),
+    request_body = RequisicaoEditarNota,
+    responses((status = 200, body = RespostaNota), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn editar(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
@@ -71,6 +97,14 @@ pub async fn editar(
     Ok(Json(nota.into()))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/notes/{id}",
+    tag = "notas",
+    params(("id" = Uuid, Path)),
+    responses((status = 204), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
 pub async fn excluir(
     State(estado): State<EstadoApp>,
     usuario: UsuarioAutenticado,
