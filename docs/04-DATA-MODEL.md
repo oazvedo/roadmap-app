@@ -361,7 +361,8 @@ erDiagram
 | kind | VARCHAR(10) | NOT NULL, IN (`hard`, `soft`), default `hard` (grupo exibido no checklist; `category` continua sendo o tema) |
 | status | VARCHAR(20) | NOT NULL, IN (`missing`, `in_progress`, `mastered`), default `missing` |
 | status_source | VARCHAR(10) | NOT NULL, IN (`ai`, `user`, `evidence`, `default`), default `default` |
-| ai_suggested_status | VARCHAR(20) | NULL (sugestão quando o usuário definiu manualmente) |
+| ai_suggested_status | VARCHAR(20) | NULL (sugestão quando a origem é `user` ou `evidence`) |
+| previous_status / previous_status_source / previous_suggested_status | VARCHAR | NULL, com os valores dos campos acima; estado antes da última mudança da pessoa, para "Desfazer" (RF-07) |
 | ai_rationale | TEXT | NULL |
 | evaluated_at | TIMESTAMPTZ | NULL |
 | created_at / updated_at | TIMESTAMPTZ | NOT NULL |
