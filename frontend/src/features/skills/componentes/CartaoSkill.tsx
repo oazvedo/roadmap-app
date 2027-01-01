@@ -1,6 +1,12 @@
+import { CampoSelecao } from "@/compartilhado/componentes/CampoSelecao";
+import { useMudarStatusSkill } from "../hooks/use-mudar-status-skill";
 import type { Skill, StatusSkill } from "../tipos";
 
-const NOMES_DO_STATUS: Record<StatusSkill, string> = { missing: "Faltante", in_progress: "Em andamento", mastered: "Dominada" };
+const OPCOES_DE_STATUS: { valor: StatusSkill; texto: string }[] = [
+    { valor: "missing", texto: "Faltante" },
+    { valor: "in_progress", texto: "Em andamento" },
+    { valor: "mastered", texto: "Dominada" },
+];
 
 type PropsCartaoSkill = {
     skill: Skill;
@@ -8,15 +14,22 @@ type PropsCartaoSkill = {
 
 export function CartaoSkill({ skill }: PropsCartaoSkill) {
     const { name, category, status, progress } = skill;
+    const { mudar, estaMudando } = useMudarStatusSkill(skill);
+
+    function aoEscolherStatus(valor: string) {
+        if (!estaMudando) {
+            mudar(valor as StatusSkill);
+        }
+    }
 
     return (
         <article className="flex flex-col gap-3 rounded-[26px] bg-primary px-7 py-5">
-            <div className="flex flex-col gap-0.5">
-                <h3 className="font-display text-cartao font-bold wrap-anywhere text-primary">{name}</h3>
-                <p className="text-sm text-tertiary">
-                    {NOMES_DO_STATUS[status]}
-                    {category && ` · ${category}`}
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h3 className="font-display text-cartao font-bold wrap-anywhere text-primary">{name}</h3>
+                    {category && <p className="text-sm text-tertiary">{category}</p>}
+                </div>
+                <CampoSelecao rotulo={`Status de ${name}`} valor={status} opcoes={OPCOES_DE_STATUS} aoMudar={aoEscolherStatus} />
             </div>
             <div className="flex items-center gap-3">
                 <div
