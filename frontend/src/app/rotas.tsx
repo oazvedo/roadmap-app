@@ -5,6 +5,7 @@ import { PaginaBloqueios } from "@/features/bloqueios";
 import { PaginaChaveIa } from "@/features/chave-ia";
 import { NotasDaTarefa, PaginaDiario } from "@/features/diario";
 import { PaginaCriarRoadmap, PaginaRoadmap } from "@/features/roadmaps";
+import { PaginaSkills } from "@/features/skills";
 import { PaginaInicialComConvite } from "./PaginaInicialComConvite";
 import { PaginaNaoEncontrada } from "./PaginaNaoEncontrada";
 import { RotaProtegida } from "./RotaProtegida";
@@ -45,6 +46,7 @@ const rotasDoApp: RouteObject[] = [
                     { path: "/roadmap/novo", element: <PaginaCriarRoadmap /> },
                     { path: "/roadmap/:id", element: <PaginaRoadmap detalheDaTarefa={mostrarNotasDaTarefa} /> },
                     { path: "/diario", element: <PaginaDiario /> },
+                    { path: "/skills", element: <PaginaSkills /> },
                     { path: "/bloqueios", element: <PaginaBloqueios /> },
                     { path: "/configuracoes/ia", element: <PaginaChaveIa /> },
                 ],
