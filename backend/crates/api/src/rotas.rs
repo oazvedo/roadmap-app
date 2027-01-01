@@ -13,7 +13,7 @@ use utoipa_axum::routes;
 use utoipa_swagger_ui::SwaggerUi;
 
 use crate::documentacao::Documentacao;
-use crate::endpoints::{autenticacao, bloqueios, ia, notas, roadmaps, saude};
+use crate::endpoints::{autenticacao, bloqueios, ia, notas, roadmaps, saude, skills};
 use crate::estado_app::EstadoApp;
 use crate::extratores::idempotencia::CABECALHO_IDEMPOTENCIA;
 use crate::middlewares::autenticar::autenticar;
@@ -55,6 +55,7 @@ fn registrar_rotas(estado: &EstadoApp) -> OpenApiRouter<EstadoApp> {
         .routes(routes!(roadmaps::handlers::obter))
         .merge(rotas_da_trilha())
         .merge(rotas_do_diario())
+        .merge(rotas_das_skills())
         .route_layer(from_fn_with_state(estado.clone(), autenticar));
 
     OpenApiRouter::with_openapi(Documentacao::openapi())
@@ -107,6 +108,12 @@ fn rotas_do_diario() -> OpenApiRouter<EstadoApp> {
         .routes(routes!(bloqueios::handlers::resolver))
         .routes(routes!(bloqueios::handlers::adicionar_tarefa))
         .routes(routes!(bloqueios::handlers::desfazer_tarefa))
+}
+
+fn rotas_das_skills() -> OpenApiRouter<EstadoApp> {
+    OpenApiRouter::new()
+        .routes(routes!(skills::handlers::listar))
+        .routes(routes!(skills::handlers::resumir))
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

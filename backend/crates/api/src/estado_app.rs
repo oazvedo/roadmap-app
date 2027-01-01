@@ -12,6 +12,7 @@ use application::roadmaps::casos_de_uso::{
     RegenerarFase, RejeitarFase, ReordenarFases, SolicitarRoadmap,
 };
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
+use application::skills::casos_de_uso::{ListarSkills, ResumirSkills};
 
 #[derive(Clone)]
 pub struct EstadoApp {
@@ -24,6 +25,13 @@ pub struct EstadoApp {
     pub roadmaps: EstadoRoadmaps,
     pub notas: EstadoNotas,
     pub bloqueios: EstadoBloqueios,
+    pub skills: EstadoSkills,
+}
+
+#[derive(Clone)]
+pub struct EstadoSkills {
+    pub listar: Arc<ListarSkills>,
+    pub resumir: Arc<ResumirSkills>,
 }
 
 #[derive(Clone)]

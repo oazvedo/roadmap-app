@@ -1,4 +1,4 @@
-mod caminho;
+pub mod caminho;
 pub mod edicao;
 pub mod fases;
 pub mod handlers;

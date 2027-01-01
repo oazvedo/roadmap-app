@@ -23,6 +23,8 @@ use application::roadmaps::portas::{ConsultaRoadmaps, RepositorioTrilha};
 use application::roadmaps::{DependenciasGerador, GeracaoUnica, GeradorComTentativas};
 use application::saude::casos_de_uso::verificar_saude::VerificarSaude;
 use application::saude::portas::VerificadorBanco;
+use application::skills::casos_de_uso::{ListarSkills, ResumirSkills};
+use application::skills::portas::RepositorioSkills;
 use axum::http::HeaderValue;
 use domain::sessoes::PoliticaSessao;
 use infra::banco;
@@ -34,8 +36,8 @@ use infra::repositorios::{
     ConsultaRoadmapsPostgres, RegistroUsoLlmPostgres, RepositorioAnalisesPostgres,
     RepositorioBloqueiosLoginPostgres, RepositorioBloqueiosPostgres, RepositorioConfigsLlmPostgres,
     RepositorioIdempotenciaPostgres, RepositorioNotasPostgres, RepositorioRoadmapsPostgres,
-    RepositorioSessoesPostgres, RepositorioTarefasDeConselhoPostgres, RepositorioTrilhaPostgres,
-    RepositorioUsuariosPostgres,
+    RepositorioSessoesPostgres, RepositorioSkillsPostgres, RepositorioTarefasDeConselhoPostgres,
+    RepositorioTrilhaPostgres, RepositorioUsuariosPostgres,
 };
 use infra::saude::VerificadorBancoPostgres;
 use infra::seguranca::{CifradorChaveAesGcm, GeradorTokenSessaoSistema, HasherSenhaArgon2};
@@ -44,7 +46,9 @@ use sqlx::migrate::MigrateError;
 use time::Duration;
 use tokio::net::TcpListener;
 
-use crate::estado_app::{EstadoApp, EstadoBloqueios, EstadoIa, EstadoNotas, EstadoRoadmaps, EstadoTrilha};
+use crate::estado_app::{
+    EstadoApp, EstadoBloqueios, EstadoIa, EstadoNotas, EstadoRoadmaps, EstadoSkills, EstadoTrilha,
+};
 use crate::rotas;
 
 #[derive(Debug, thiserror::Error)]
@@ -119,7 +123,6 @@ pub fn montar_estado_app(
     let bloqueios_de_progresso =
         montar_estado_bloqueios(pool.clone(), portas_ia.configs.clone(), gerador_llm.clone());
     let roadmaps = montar_estado_roadmaps(pool.clone(), gerador_llm);
-    let notas = montar_estado_notas(pool.clone());
     let relogio: Arc<dyn Relogio> = Arc::new(RelogioSistema);
     let hasher: Arc<dyn HasherSenha> = Arc::new(HasherSenhaArgon2::new()?);
     let gerador: Arc<dyn GeradorTokenSessao> = Arc::new(GeradorTokenSessaoSistema);
@@ -127,7 +130,7 @@ pub fn montar_estado_app(
     let sessoes: Arc<dyn RepositorioSessoes> = Arc::new(RepositorioSessoesPostgres::new(pool.clone()));
     let bloqueios: Arc<dyn RepositorioBloqueiosLogin> =
         Arc::new(RepositorioBloqueiosLoginPostgres::new(pool.clone()));
-    let verificador_banco: Arc<dyn VerificadorBanco> = Arc::new(VerificadorBancoPostgres::new(pool));
+    let verificador_banco: Arc<dyn VerificadorBanco> = Arc::new(VerificadorBancoPostgres::new(pool.clone()));
     let abrir_sessao = || AbrirSessao::new(sessoes.clone(), gerador.clone(), politica, relogio.clone());
 
     let cadastrar = Cadastrar::new(usuarios.clone(), hasher.clone(), abrir_sessao(), relogio.clone());
@@ -149,8 +152,9 @@ pub fn montar_estado_app(
         buscar_usuario_da_sessao: Arc::new(buscar_usuario_da_sessao),
         ia,
         roadmaps,
-        notas,
+        notas: montar_estado_notas(pool.clone()),
         bloqueios: bloqueios_de_progresso,
+        skills: montar_estado_skills(pool),
     })
 }
 
@@ -177,6 +181,15 @@ fn montar_estado_notas(pool: PgPool) -> EstadoNotas {
         listar: Arc::new(ListarNotas::new(notas.clone())),
         editar: Arc::new(EditarNota::new(notas.clone(), relogio)),
         excluir: Arc::new(ExcluirNota::new(notas)),
+    }
+}
+
+fn montar_estado_skills(pool: PgPool) -> EstadoSkills {
+    let skills: Arc<dyn RepositorioSkills> = Arc::new(RepositorioSkillsPostgres::new(pool));
+
+    EstadoSkills {
+        listar: Arc::new(ListarSkills::new(skills.clone())),
+        resumir: Arc::new(ResumirSkills::new(skills)),
     }
 }
 
