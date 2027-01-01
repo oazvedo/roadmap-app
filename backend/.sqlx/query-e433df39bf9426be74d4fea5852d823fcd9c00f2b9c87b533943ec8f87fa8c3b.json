@@ -1,0 +1,118 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.name AS nome, s.kind AS tipo, s.category AS categoria, s.status,\n                s.status_source AS origem, s.ai_suggested_status AS sugestao,\n                ARRAY(\n                    SELECT t.id FROM skill_tasks st JOIN tasks t ON t.id = st.task_id\n                    WHERE st.skill_id = s.id ORDER BY t.order_index, t.id\n                ) AS \"ids_das_tarefas!\",\n                ARRAY(\n                    SELECT t.status::text FROM skill_tasks st JOIN tasks t ON t.id = st.task_id\n                    WHERE st.skill_id = s.id ORDER BY t.order_index, t.id\n                ) AS \"status_das_tarefas!\"\n             FROM skills s\n             JOIN phases p ON p.id = s.phase_id\n             JOIN roadmaps r ON r.id = p.roadmap_id\n             WHERE p.id = $1 AND r.id = $2 AND r.user_id = $3\n             ORDER BY s.kind, lower(s.name), s.id\n             LIMIT $4 OFFSET $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nome",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "tipo",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "categoria",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "origem",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "status_source"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sugestao",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "skills",
+            "name": "ai_suggested_status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "ids_das_tarefas!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "status_das_tarefas!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "e433df39bf9426be74d4fea5852d823fcd9c00f2b9c87b533943ec8f87fa8c3b"
+}
