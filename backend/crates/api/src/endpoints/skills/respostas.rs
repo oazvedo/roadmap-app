@@ -16,6 +16,7 @@ pub struct RespostaSkill {
     suggested_status: Option<&'static str>,
     progress: u8,
     task_ids: Vec<Uuid>,
+    can_undo: bool,
 }
 
 impl From<SkillDaFase> for RespostaSkill {
@@ -30,11 +31,12 @@ impl From<SkillDaFase> for RespostaSkill {
             name: skill.nome,
             kind: skill.tipo,
             category: skill.categoria,
-            status: skill.avaliacao.status.como_texto(),
-            status_source: skill.avaliacao.origem.como_texto(),
-            suggested_status: skill.avaliacao.sugestao_da_ia.map(StatusSkill::como_texto),
+            status: skill.historico.atual.status.como_texto(),
+            status_source: skill.historico.atual.origem.como_texto(),
+            suggested_status: skill.historico.atual.sugestao_da_ia.map(StatusSkill::como_texto),
             progress,
             task_ids,
+            can_undo: skill.historico.anterior.is_some(),
         }
     }
 }

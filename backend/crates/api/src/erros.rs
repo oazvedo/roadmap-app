@@ -87,13 +87,13 @@ fn descrever(erro: ErroAplicacao) -> (StatusCode, &'static str, String) {
         | ErroAplicacao::FiltroInvalido
         | ErroAplicacao::ChaveIdempotenciaInvalida
         | ErroAplicacao::AceitePrivacidadeObrigatorio => (StatusCode::BAD_REQUEST, "validation_error"),
-        ErroAplicacao::TesteChaveFalhou(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
-        ErroAplicacao::FalhaIa(erro) => (StatusCode::UNPROCESSABLE_ENTITY, erro.codigo()),
+        ErroAplicacao::TesteChaveFalhou(erro) | ErroAplicacao::FalhaIa(erro) => (RECUSADO, erro.codigo()),
         ErroAplicacao::GeracaoFalhou => (StatusCode::UNPROCESSABLE_ENTITY, "generation_failed"),
         ErroAplicacao::Analise(erro) => descrever_analise(erro),
         ErroAplicacao::ConfigIaNaoEncontrada => (StatusCode::NOT_FOUND, "ai_config_not_found"),
         ErroAplicacao::RoadmapNaoEncontrado => (StatusCode::NOT_FOUND, "roadmap_not_found"),
         ErroAplicacao::NotaNaoEncontrada => (StatusCode::NOT_FOUND, "note_not_found"),
+        ErroAplicacao::SkillNaoEncontrada => (StatusCode::NOT_FOUND, "skill_not_found"),
         ErroAplicacao::BloqueioNaoEncontrado => (StatusCode::NOT_FOUND, "blocker_not_found"),
         ErroAplicacao::SugestaoNaoEncontrada => (StatusCode::NOT_FOUND, "suggestion_not_found"),
         ErroAplicacao::FaseCheia => (StatusCode::UNPROCESSABLE_ENTITY, "phase_full"),

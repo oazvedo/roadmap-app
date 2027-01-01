@@ -79,6 +79,7 @@ async fn ca_07_1_lista_as_skills_com_status_e_progresso(pool: PgPool) {
             "suggestedStatus": null,
             "progress": 75,
             "taskIds": tarefas,
+            "canUndo": false,
         }])
     );
 }
