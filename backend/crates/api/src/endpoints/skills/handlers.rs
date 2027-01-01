@@ -1,7 +1,13 @@
+use application::compartilhado::ErroAplicacao;
 use application::skills::portas::FaseDoRoadmap;
 use axum::Json;
-use axum::extract::State;
+use axum::extract::rejection::{JsonRejection, PathRejection};
+use axum::extract::{Path, State};
+use domain::roadmaps::SkillId;
+use domain::skills::StatusSkill;
+use uuid::Uuid;
 
+use super::requisicoes::RequisicaoStatusSkill;
 use super::respostas::{RespostaResumoDasSkills, RespostaSkill};
 use crate::endpoints::resposta_paginada::RespostaPaginada;
 use crate::endpoints::roadmaps::caminho::CaminhoDaFase;
@@ -53,6 +59,61 @@ pub async fn resumir(
         .await?;
 
     Ok(Json(resumo.into()))
+}
+
+#[utoipa::path(
+    put,
+    path = "/skills/{id}/status",
+    tag = "skills",
+    params(("id" = Uuid, Path)),
+    request_body = RequisicaoStatusSkill,
+    responses((status = 200, body = RespostaSkill), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
+pub async fn mudar_status(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    id: Result<Path<Uuid>, PathRejection>,
+    corpo: Result<Json<RequisicaoStatusSkill>, JsonRejection>,
+) -> Result<Json<RespostaSkill>, ErroApi> {
+    let id = ler_id(id)?;
+    let Json(requisicao) = corpo?;
+    let Some(status) = StatusSkill::de_texto(&requisicao.status) else {
+        return Err(ErroApi::CorpoInvalido);
+    };
+    let skill = estado
+        .skills
+        .mudar_status
+        .executar(usuario.id, id, status)
+        .await?;
+
+    Ok(Json(skill.into()))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/skills/{id}/status",
+    tag = "skills",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = RespostaSkill), (status = "4XX", body = CorpoErro)),
+    security(("cookie_de_sessao" = []))
+)]
+pub async fn desfazer_status(
+    State(estado): State<EstadoApp>,
+    usuario: UsuarioAutenticado,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<RespostaSkill>, ErroApi> {
+    let id = ler_id(id)?;
+    let skill = estado.skills.desfazer_status.executar(usuario.id, id).await?;
+
+    Ok(Json(skill.into()))
+}
+
+fn ler_id(id: Result<Path<Uuid>, PathRejection>) -> Result<SkillId, ErroApi> {
+    let Ok(Path(id)) = id else {
+        return Err(ErroAplicacao::SkillNaoEncontrada.into());
+    };
+    Ok(SkillId::from(id))
 }
 
 fn ler_fase(caminho: CaminhoDaFase) -> FaseDoRoadmap {

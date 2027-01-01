@@ -114,6 +114,10 @@ fn rotas_das_skills() -> OpenApiRouter<EstadoApp> {
     OpenApiRouter::new()
         .routes(routes!(skills::handlers::listar))
         .routes(routes!(skills::handlers::resumir))
+        .routes(routes!(
+            skills::handlers::mudar_status,
+            skills::handlers::desfazer_status
+        ))
 }
 
 fn criar_span_da_requisicao(requisicao: &Request<Body>) -> Span {

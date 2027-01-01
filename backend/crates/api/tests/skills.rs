@@ -186,3 +186,98 @@ async fn rnf_09_so_le_as_skills_das_proprias_fases(pool: PgPool) {
         assert_eq!(buscar(&cenario, "", &alvo).await.0, StatusCode::UNAUTHORIZED);
     }
 }
+
+async fn marcar(cenario: &Cenario, cookie: &str, id: &str, status: &str) -> (StatusCode, Value) {
+    let rota = format!("/skills/{id}/status");
+    let corpo = json!({ "status": status });
+    let (status, _, corpo) = cenario.chamar(Method::PUT, &rota, cookie, corpo).await;
+    (status, corpo)
+}
+
+async fn desfazer(cenario: &Cenario, cookie: &str, id: &str) -> (StatusCode, Value) {
+    let rota = format!("/skills/{id}/status");
+    let (status, _, corpo) = cenario.chamar(Method::DELETE, &rota, cookie, Value::Null).await;
+    (status, corpo)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ca_07_3_marca_o_status_e_desfazer_devolve_o_que_havia(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let trilha = criar_trilha(&pool, "ana@example.com").await;
+    let skill = criar_skill(&pool, &trilha, "Code review").await;
+    definir(&pool, skill, "status", "in_progress").await;
+    definir(&pool, skill, "status_source", "evidence").await;
+    definir(&pool, skill, "ai_suggested_status", "mastered").await;
+    let id = skill.to_string();
+    let (_, original) = buscar(&cenario, &ana, &rota_das_skills(&trilha)).await;
+
+    let (status, marcada) = marcar(&cenario, &ana, &id, "mastered").await;
+    let repetida = marcar(&cenario, &ana, &id, "mastered").await;
+    let desfeita = desfazer(&cenario, &ana, &id).await;
+    let desfeita_de_novo = desfazer(&cenario, &ana, &id).await;
+
+    assert_eq!(status, StatusCode::OK, "{marcada}");
+    assert_eq!(marcada["status"], "mastered");
+    assert_eq!(marcada["statusSource"], "user");
+    assert_eq!(marcada["suggestedStatus"], Value::Null);
+    assert_eq!(marcada["progress"], 100);
+    assert_eq!(marcada["canUndo"], true);
+    assert_eq!(repetida, (status, marcada));
+    assert_eq!(desfeita, (StatusCode::OK, original["items"][0].clone()));
+    assert_eq!(desfeita_de_novo, desfeita);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn recusa_fase_proposta_roadmap_arquivado_e_status_invalido(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let trilha = criar_trilha(&pool, "ana@example.com").await;
+    let id = criar_skill(&pool, &trilha, "Feedback").await.to_string();
+    let (status, erro) = marcar(&cenario, &ana, &id, "done").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{erro}");
+    assert_eq!(erro["error"]["code"], "validation_error");
+
+    for (mudanca, codigo) in [
+        ("UPDATE phases SET status = 'proposed'", "invalid_phase_status"),
+        ("UPDATE roadmaps SET status = 'archived'", "roadmap_closed"),
+    ] {
+        sqlx::query(mudanca).execute(&pool).await.unwrap();
+        for (status, erro) in [
+            marcar(&cenario, &ana, &id, "mastered").await,
+            desfazer(&cenario, &ana, &id).await,
+        ] {
+            assert_eq!(status, StatusCode::CONFLICT, "{erro}");
+            assert_eq!(erro["error"]["code"], codigo);
+        }
+    }
+    let (_, pagina) = buscar(&cenario, &ana, &rota_das_skills(&trilha)).await;
+    assert_eq!(pagina["items"][0]["statusSource"], "default");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rnf_09_nao_muda_a_skill_de_outra_pessoa(pool: PgPool) {
+    let cenario = Cenario::new(&pool).await;
+    let ana = cenario.pessoa("ana@example.com").await;
+    let bia = cenario.pessoa("bia@example.com").await;
+    let trilha = criar_trilha(&pool, "ana@example.com").await;
+    let id = criar_skill(&pool, &trilha, "Feedback").await.to_string();
+    let (_, marcada) = marcar(&cenario, &ana, &id, "in_progress").await;
+
+    for alvo in [id.as_str(), "abc", INEXISTENTE] {
+        for (status, erro) in [
+            marcar(&cenario, &bia, alvo, "mastered").await,
+            desfazer(&cenario, &bia, alvo).await,
+        ] {
+            assert_eq!(status, StatusCode::NOT_FOUND, "{erro}");
+            assert_eq!(erro["error"]["code"], "skill_not_found");
+        }
+    }
+    assert_eq!(
+        marcar(&cenario, "", &id, "mastered").await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(desfazer(&cenario, "", &id).await.0, StatusCode::UNAUTHORIZED);
+    let (_, pagina) = buscar(&cenario, &ana, &rota_das_skills(&trilha)).await;
+    assert_eq!(pagina["items"][0], marcada);
+}
